@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1795676248,
+    "firstCommitTimestamp": 1796096016,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 270704
+    "averageLinesAltered": 270695
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
-      "date": "2026-11-26",
-      "timestamp": 1795676282,
+      "date": "2026-12-01",
+      "timestamp": 1796096051,
       "commits": [
         {
-          "hash": "5673df9",
-          "message": "Merge pull request #103 from cptnbrando/ai-november2026/realistic-milkdrop-tips",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/5673df902258556e0dbcc191ca3129b3183a4644",
-          "timestamp": 1795676248,
-          "linesChanged": 270704
+          "hash": "812ef52",
+          "message": "feat(music): one tap on the disc fills the screen; the song text opens the list on a phone",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/812ef521253e8019490b0f32d39a4a707a010fac",
+          "timestamp": 1796096016,
+          "linesChanged": 270695
         }
       ]
     },
