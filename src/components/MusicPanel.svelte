@@ -1,5 +1,5 @@
 <script>
-  import { onMount, onDestroy, untrack, tick } from "svelte";
+  import { onMount, onDestroy, untrack } from "svelte";
   import * as THREE from "three";
   import {
     Play,
@@ -117,8 +117,6 @@
   const TV_KEY = "music_tv_v1";
   const TV_ON = "on";
   const TV_OFF = "off";
-  /** A second tap on the circle this soon after the first is a double tap. */
-  const DOUBLE_TAP_MS = 300;
   /** Full screen: the controls fade this long after the last touch or move. */
   const STAGE_IDLE_MS = 3200;
   const TAB_TRACKS = "tracks";
@@ -144,7 +142,6 @@
   let stageEl = $state(null);
   let stageIdle = $state(false);
   let stageIdleTimer = null;
-  let circleTapTimer = null;
   let listTab = $state(TAB_TRACKS);
   let visualizerEngine = null;
   let overlayPushed = false;
@@ -588,39 +585,26 @@
     }
   }
 
-  // The circle (record, tape or visualizer): one tap opens the song list, two
-  // go full screen. The single tap waits a moment to see whether a second comes.
+  // The circle (record, tape or visualizer): one tap fills the screen with it.
+  // A double tap there leaves again (handleStageTap).
   function handleRecordClick() {
-    if (circleTapTimer) {
-      clearTimeout(circleTapTimer);
-      circleTapTimer = null;
-      enterFullscreen();
-      return;
-    }
-    circleTapTimer = setTimeout(() => {
-      circleTapTimer = null;
-      openSongList();
-    }, DOUBLE_TAP_MS);
+    enterFullscreen();
   }
 
-  // Phones open the list as its own page. Wider screens already show it, so
-  // there the song that is playing is brought into view.
-  function openSongList() {
-    listTab = TAB_TRACKS;
-    if (window.innerWidth <= MOBILE_MAX_WIDTH) {
-      showMobileTracklist = true;
-      return;
-    }
-    focusedTrackId = currentTrack.id;
-    tick().then(scrollFocusedTrackIntoView);
+  // On a phone the song list is its own page over the player: this opens and
+  // closes it. A wider screen always shows the list, so there it does nothing.
+  function toggleSongList() {
+    if (window.innerWidth > MOBILE_MAX_WIDTH) return;
+    if (!showMobileTracklist) listTab = TAB_TRACKS;
+    showMobileTracklist = !showMobileTracklist;
   }
 
-  // The title / artist / album text opens the song list too, same as the
-  // circle. The share button lives in the same block, so only taps on the
-  // text rows count.
+  // The title / artist / album text opens the song list on a phone; the same
+  // text, in the bar at the top of the open list, closes it. The share button
+  // lives in the same block, so only taps on the text rows count.
   function handleTrackInfoClick(e) {
     if (!e.target.closest(".scroll-container")) return;
-    openSongList();
+    toggleSongList();
   }
 
   function toggleCrossfade() {
@@ -1042,7 +1026,7 @@
                     onclick={handleRecordClick}
                     role="button"
                     tabindex="0"
-                    aria-label="Open the song list. Double tap for full screen."
+                    aria-label="Full screen"
                   >
                     {#if !isFullscreenVisualizer}
                       {#key isMilkdrop}
@@ -1077,7 +1061,7 @@
                       onclick={handleRecordClick}
                       role="button"
                       tabindex="0"
-                      aria-label="Open tracklist"
+                      aria-label="Full screen"
                     >
                       <div class="vinyl-record" class:spinning={isAnimating}>
                         <div class="groove g1"></div>
@@ -1122,7 +1106,7 @@
                       onclick={handleRecordClick}
                       role="button"
                       tabindex="0"
-                      aria-label="Open tracklist"
+                      aria-label="Full screen"
                     >
                       <div class="cassette-tape">
                         <div
@@ -1166,7 +1150,7 @@
                       onclick={handleRecordClick}
                       role="button"
                       tabindex="0"
-                      aria-label="Open tracklist"
+                      aria-label="Full screen"
                     >
                       <div class="floppy-disk">
                         <div class="floppy-corner"></div>
@@ -1215,7 +1199,7 @@
                       onclick={handleRecordClick}
                       role="button"
                       tabindex="0"
-                      aria-label="Open tracklist"
+                      aria-label="Full screen"
                     >
                       <div class="music-box">
                         <div
@@ -1626,9 +1610,16 @@
             <div
               class="mobile-close-bar hidden py-2 px-4 border-b border-white/5 flex items-center justify-between"
             >
-              <span class="text-xs font-bold text-white/50">Track Library</span>
+              <!-- The song's text again, since the list covers it: tapping it closes the list -->
               <button
-                class="px-3 py-1 bg-white/5 text-white/75 rounded-lg text-xs font-bold"
+                class="mr-3 min-w-0 flex-1 truncate text-left text-xs font-bold text-white/75 sm:text-xs md:text-sm"
+                onclick={toggleSongList}
+                aria-label="Close the song list"
+              >
+                {currentTrack.title}<span class="font-normal text-white/45">{" · "}{currentTrack.artist || "WEAREDOGS"}</span>
+              </button>
+              <button
+                class="shrink-0 px-3 py-1 bg-white/5 text-white/75 rounded-lg text-xs font-bold"
                 onclick={() => {
                   showMobileTracklist = false;
                 }}
