@@ -9,10 +9,11 @@
  * spellings they go by) is looked for by name in the part before the first
  * dash that has a space beside it, or in the whole name when there is none.
  *
- * The links in that file were opened and checked by hand on the date it
- * gives. A maker with no page we could be sure of has none: a wrong link, or
- * a donation page that belongs to a stranger with the same nickname, is worse
- * than no link.
+ * Every link in that file was opened on the date it gives and names the
+ * maker. Most go to archives that hold their presets, since few of these
+ * people left a page of their own. A maker with no page we could be sure of
+ * has none: a wrong link, or a donation page that belongs to a stranger with
+ * the same nickname, is worse than no link.
  */
 import CREDITS from "../../data/music/presetCredits.json";
 

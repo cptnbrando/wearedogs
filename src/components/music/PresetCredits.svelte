@@ -82,7 +82,9 @@
 
   <p class="mt-4 font-mono text-[10px] leading-relaxed text-white/40 md:text-[11px] 2xl:text-[13px]">
     {#if wall.unnamed}{wall.unnamed} more {wall.unnamed === 1 ? "preset names" : "presets name"} no maker. {/if}Links checked {CREDITS_CHECKED}.
-    Made one of these, or know who did? Tell us and we will put it right.
+    Most links go to archives that keep these presets, because most of their makers left no page of their own; none of them asks for
+    money anywhere we could find. Made one of these, or know who did? Tell us and we will credit you properly, link your page, or take
+    your preset down.
   </p>
 </div>
 

@@ -1,22 +1,115 @@
 {
-  "checked": "",
+  "checked": "2026-11-30",
   "total": 442,
   "unnamed": 7,
-  "software": [],
+  "software": [
+    {
+      "name": "MilkDrop",
+      "by": "Ryan Geiss (Nullsoft)",
+      "what": "The Winamp music visualizer whose preset format everything here is written in.",
+      "licence": "BSD licence",
+      "links": [
+        {
+          "label": "MilkDrop home page (geisswerks.com)",
+          "url": "https://www.geisswerks.com/milkdrop/"
+        },
+        {
+          "label": "About MilkDrop, with the source download",
+          "url": "https://www.geisswerks.com/about_milkdrop.html"
+        },
+        {
+          "label": "MilkDrop 2 source code (SourceForge, git)",
+          "url": "https://sourceforge.net/projects/milkdrop2/"
+        }
+      ]
+    },
+    {
+      "name": "butterchurn",
+      "by": "Jordan Berg (jberg)",
+      "what": "The WebGL implementation of MilkDrop that plays the presets in a browser.",
+      "licence": "MIT licence",
+      "links": [
+        {
+          "label": "Repository (GitHub)",
+          "url": "https://github.com/jberg/butterchurn"
+        },
+        {
+          "label": "Author's GitHub profile",
+          "url": "https://github.com/jberg"
+        }
+      ]
+    },
+    {
+      "name": "butterchurn-presets",
+      "by": "Jordan Berg (jberg)",
+      "what": "MilkDrop presets converted to butterchurn's format; the package the site's presets come from.",
+      "licence": "MIT licence for the package, not the presets",
+      "links": [
+        {
+          "label": "Repository (GitHub)",
+          "url": "https://github.com/jberg/butterchurn-presets"
+        },
+        {
+          "label": "LICENSE file",
+          "url": "https://raw.githubusercontent.com/jberg/butterchurn-presets/master/LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "Cream of the Crop preset pack",
+      "by": "Jason Fletcher (ISOSCELES)",
+      "what": "A curated, sorted pack of 9,795 MilkDrop presets, now projectM's default pack; the collection these makers are most often credited through.",
+      "licence": "no formal licence; a preset is taken out when its maker asks",
+      "links": [
+        {
+          "label": "Repository (projectM on GitHub)",
+          "url": "https://github.com/projectM-visualizer/presets-cream-of-the-crop"
+        },
+        {
+          "label": "The pack's licence note",
+          "url": "https://raw.githubusercontent.com/projectM-visualizer/presets-cream-of-the-crop/master/LICENSE.md"
+        },
+        {
+          "label": "Curator's own site (ISOSCELES, VJ loop artist)",
+          "url": "https://www.jasonfletcher.info/vjloops/"
+        },
+        {
+          "label": "Curator's Patreon (support page)",
+          "url": "https://www.patreon.com/isoscelesvj"
+        }
+      ]
+    }
+  ],
   "makers": [
     {
       "name": "Martin",
-      "also": [],
-      "about": "",
-      "links": [],
+      "also": [
+        "nitorami"
+      ],
+      "about": "Posts as Nitorami. Has published MilkDrop presets since 2008, first on the Winamp forum.",
+      "links": [
+        {
+          "label": "His own thread with his whole collection (WACUP forum)",
+          "url": "https://getwacup.com/community/index.php?topic=2158"
+        },
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/martin"
+        }
+      ],
       "support": null,
-      "count": 116
+      "count": 117
     },
     {
       "name": "Flexi",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Singled out for special thanks among the preset creators in butterchurn's README.",
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/flexi"
+        }
+      ],
       "support": null,
       "count": 104
     },
@@ -25,16 +118,42 @@
       "also": [
         "Ryan Geiss"
       ],
-      "about": "",
-      "links": [],
+      "about": "Wrote MilkDrop.",
+      "links": [
+        {
+          "label": "His own site, Geisswerks",
+          "url": "https://www.geisswerks.com/"
+        },
+        {
+          "label": "MilkDrop on his site",
+          "url": "https://www.geisswerks.com/milkdrop/"
+        },
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/geiss"
+        }
+      ],
       "support": null,
       "count": 79
     },
     {
       "name": "Rovastar",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Ran the preset community site milkdrop.co.uk, for which MilkDrop's documentation thanks him, and is listed on the MilkDrop source projects on SourceForge.",
+      "links": [
+        {
+          "label": "His DeviantArt profile",
+          "url": "https://www.deviantart.com/rovastar"
+        },
+        {
+          "label": "His SourceForge profile",
+          "url": "https://sourceforge.net/u/rovastar/profile/"
+        },
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/rovastar"
+        }
+      ],
       "support": null,
       "count": 35
     },
@@ -42,7 +161,12 @@
       "name": "stahlregen",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/stahlregen"
+        }
+      ],
       "support": null,
       "count": 20
     },
@@ -50,7 +174,12 @@
       "name": "fiShbRaiN",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/fishbrain"
+        }
+      ],
       "support": null,
       "count": 20
     },
@@ -61,23 +190,38 @@
         "EoS"
       ],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/eo-s"
+        }
+      ],
       "support": null,
       "count": 24
     },
     {
       "name": "Aderrasi",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/aderrasi"
+        }
+      ],
       "support": null,
       "count": 17
     },
     {
       "name": "Zylot",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/zylot"
+        }
+      ],
       "support": null,
       "count": 15
     },
@@ -85,7 +229,12 @@
       "name": "Cope",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/cope"
+        }
+      ],
       "support": null,
       "count": 12
     },
@@ -93,7 +242,12 @@
       "name": "shifter",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/shifter"
+        }
+      ],
       "support": null,
       "count": 13
     },
@@ -101,7 +255,12 @@
       "name": "Royal",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/royal"
+        }
+      ],
       "support": null,
       "count": 11
     },
@@ -109,15 +268,25 @@
       "name": "ORB",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/orb"
+        }
+      ],
       "support": null,
       "count": 11
     },
     {
       "name": "Unchained",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/unchained"
+        }
+      ],
       "support": null,
       "count": 9
     },
@@ -125,7 +294,12 @@
       "name": "suksma",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/suksma"
+        }
+      ],
       "support": null,
       "count": 9
     },
@@ -133,7 +307,12 @@
       "name": "Phat",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/phat"
+        }
+      ],
       "support": null,
       "count": 13
     },
@@ -141,7 +320,12 @@
       "name": "amandio c",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/amandio-c"
+        }
+      ],
       "support": null,
       "count": 7
     },
@@ -149,15 +333,25 @@
       "name": "Yin",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/yin"
+        }
+      ],
       "support": null,
       "count": 6
     },
     {
       "name": "Krash",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/krash"
+        }
+      ],
       "support": null,
       "count": 5
     },
@@ -169,7 +363,12 @@
         "adam eatit fx"
       ],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/adamfx"
+        }
+      ],
       "support": null,
       "count": 10
     },
@@ -177,7 +376,12 @@
       "name": "LuxXx",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/luxxx"
+        }
+      ],
       "support": null,
       "count": 4
     },
@@ -185,7 +389,12 @@
       "name": "bdrv",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/bdrv"
+        }
+      ],
       "support": null,
       "count": 4
     },
@@ -195,7 +404,12 @@
         "beta106at"
       ],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/beta106i"
+        }
+      ],
       "support": null,
       "count": 5
     },
@@ -203,15 +417,25 @@
       "name": "Goody",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/goody"
+        }
+      ],
       "support": null,
       "count": 3
     },
     {
       "name": "Illusion",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/illusion"
+        }
+      ],
       "support": null,
       "count": 3
     },
@@ -219,15 +443,25 @@
       "name": "Loadus",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/loadus"
+        }
+      ],
       "support": null,
       "count": 3
     },
     {
       "name": "Telek",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/telek/"
+        }
+      ],
       "support": null,
       "count": 3
     },
@@ -235,7 +469,12 @@
       "name": "TonyMilkdrop",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/tonymilkdrop"
+        }
+      ],
       "support": null,
       "count": 3
     },
@@ -243,7 +482,12 @@
       "name": "baked",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/baked/"
+        }
+      ],
       "support": null,
       "count": 3
     },
@@ -252,8 +496,17 @@
       "also": [
         "Idiot24-7"
       ],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/idiot"
+        },
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/idiot24-7/"
+        }
+      ],
       "support": null,
       "count": 3
     },
@@ -261,7 +514,12 @@
       "name": "EVET",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/evet"
+        }
+      ],
       "support": null,
       "count": 2
     },
@@ -269,7 +527,12 @@
       "name": "Hexcollie",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/hexcollie"
+        }
+      ],
       "support": null,
       "count": 2
     },
@@ -277,7 +540,12 @@
       "name": "PieturP",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/pieturp"
+        }
+      ],
       "support": null,
       "count": 2
     },
@@ -295,7 +563,12 @@
       "name": "Mig",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/mig"
+        }
+      ],
       "support": null,
       "count": 11
     },
@@ -303,7 +576,12 @@
       "name": "Fumbling_Foo",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "His presets in projectM's pack (GitHub)",
+          "url": "https://github.com/projectM-visualizer/presets-en-d/tree/master/Fumbling%20Foo"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -319,7 +597,12 @@
       "name": "Ishan",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/ishan/"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -327,7 +610,12 @@
       "name": "Redi Jedi",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "One of their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/?preset=redi-jedi-i-dont-think-those-were-portabello-mushrooms"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -335,15 +623,25 @@
       "name": "Rocke",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/rocke/"
+        }
+      ],
       "support": null,
       "count": 1
     },
     {
       "name": "Che",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/che/"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -351,15 +649,25 @@
       "name": "Fvese",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/fvese/"
+        }
+      ],
       "support": null,
       "count": 1
     },
     {
       "name": "Rozzor",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/author/rozzor"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -367,7 +675,12 @@
       "name": "Shreyas",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/shreyas/"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -375,7 +688,12 @@
       "name": "Boz",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/boz/"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -383,7 +701,12 @@
       "name": "TEcHNO",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/techno/"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -391,7 +714,12 @@
       "name": "SandStorm",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/sandstorm/"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -399,7 +727,12 @@
       "name": "Vovan",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/vovan/"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -407,7 +740,12 @@
       "name": "ech0",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "One of their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/?preset=ech0-liquid-firesticks-i"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -415,23 +753,25 @@
       "name": "fed",
       "also": [],
       "about": "",
-      "links": [],
-      "support": null,
-      "count": 1
-    },
-    {
-      "name": "nitorami",
-      "also": [],
-      "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "One of their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/?preset=fed-slowfast-1-1"
+        }
+      ],
       "support": null,
       "count": 1
     },
     {
       "name": "tobias wolfboi",
       "also": [],
-      "about": "",
-      "links": [],
+      "about": "Thanked by name among the preset authors in MilkDrop's own documentation.",
+      "links": [
+        {
+          "label": "Their presets on milkdrop.org, an archive",
+          "url": "https://milkdrop.org/presets/authors/tobiaswolfboi/"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -439,7 +779,12 @@
       "name": "iMuS",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "One of their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/?preset=imus-and-rovastar-the-shroomery-psilobellum"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -447,7 +792,12 @@
       "name": "sto",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "One of their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/?preset=martin-flexi-fishbrain-sto-enterstate"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -455,7 +805,12 @@
       "name": "raron",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "One of their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/?preset=raron-fourth-state-of-milkdrop-2"
+        }
+      ],
       "support": null,
       "count": 1
     },
@@ -463,7 +818,12 @@
       "name": "rce-ordinary",
       "also": [],
       "about": "",
-      "links": [],
+      "links": [
+        {
+          "label": "One of their presets on toil.fyi, an archive",
+          "url": "https://toil.fyi/?preset=cotc-rce-ordinary-want-nevermore-mix"
+        }
+      ],
       "support": null,
       "count": 1
     }
