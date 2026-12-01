@@ -4,17 +4,22 @@
    * thumbs-down on each. "Hearts" narrows it to the listener's own list. A
    * turned-down preset leaves "All" and the show for the thumbs-down list,
    * where its thumb lets it back in. Tapping a name puts that
-   * preset on screen. Used by the player's PRESETS tab and by the full-screen
-   * deck (MilkdropControls); the deck itself is lib/visualizer/presetDeck.
+   * preset on screen. "Credits" swaps the list for the wall of everyone who
+   * made the presets (PresetCredits); tapping a maker there comes back to the
+   * list with their presets. Used by the player's PRESETS tab and by the
+   * full-screen deck (MilkdropControls); the deck itself is
+   * lib/visualizer/presetDeck.
    */
-  import { Search, Heart, ThumbsDown } from "lucide-svelte";
+  import { Search, Heart, ThumbsDown, Users } from "lucide-svelte";
   import { presetDeck } from "../../lib/visualizer/presetDeck.svelte.js";
+  import PresetCredits from "./PresetCredits.svelte";
 
   /** How many matching presets the list draws at once: enough to browse, cheap to draw. */
   const MAX_LISTED = 120;
   const FILTER_ALL = "all";
   const FILTER_HEARTS = "hearts";
   const FILTER_DISLIKED = "disliked";
+  const FILTER_CREDITS = "credits";
 
   let query = $state("");
   let filter = $state(FILTER_ALL);
@@ -37,6 +42,12 @@
     if (!presetDeck.names.length) return "Presets arrive when the visualizer starts. Press play.";
     return "No preset matches that.";
   });
+
+  /** From the wall: back to the list, searched for one maker's presets. @param {string} makerName */
+  function showMaker(makerName) {
+    query = makerName;
+    filter = FILTER_ALL;
+  }
 </script>
 
 <div class="preset-list flex min-h-0 flex-1 flex-col">
@@ -80,8 +91,22 @@
       >
         <ThumbsDown size={10} /> {presetDeck.disliked.length}
       </button>
+      <button
+        type="button"
+        class="filter-btn"
+        class:filter-on={filter === FILTER_CREDITS}
+        aria-pressed={filter === FILTER_CREDITS}
+        aria-label="Who made these presets"
+        title="Who made these presets"
+        onclick={() => (filter = filter === FILTER_CREDITS ? FILTER_ALL : FILTER_CREDITS)}
+      >
+        <Users size={10} /> <span class="hidden sm:inline md:inline lg:inline xl:inline 2xl:inline">Credits</span>
+      </button>
     </div>
   </div>
+  {#if filter === FILTER_CREDITS}
+    <PresetCredits names={presetDeck.names} onpick={showMaker} />
+  {:else}
   <ul class="preset-rows min-h-0 flex-1 overflow-y-auto py-1">
     {#each listed as name (name)}
       <li class="flex items-center">
@@ -126,6 +151,7 @@
       </li>
     {/if}
   </ul>
+  {/if}
 </div>
 
 <style lang="scss">
