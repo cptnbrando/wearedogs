@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796096016,
+    "firstCommitTimestamp": 1796231944,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 270695
+    "averageLinesAltered": 271889
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
-      "date": "2026-12-01",
-      "timestamp": 1796096051,
+      "date": "2026-12-02",
+      "timestamp": 1796232002,
       "commits": [
         {
-          "hash": "812ef52",
-          "message": "feat(music): one tap on the disc fills the screen; the song text opens the list on a phone",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/812ef521253e8019490b0f32d39a4a707a010fac",
-          "timestamp": 1796096016,
-          "linesChanged": 270695
+          "hash": "5ea057f",
+          "message": "Merge pull request #113 from cptnbrando/ai-december2026/music-choreography",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/5ea057fd585ccb8a8358f760764c1ce0d6ea8b97",
+          "timestamp": 1796231944,
+          "linesChanged": 271889
         }
       ]
     },
