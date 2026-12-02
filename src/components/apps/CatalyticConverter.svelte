@@ -2663,6 +2663,10 @@ dog 2 flow=line fs=2space kv=space block=track case=any punct=none bools=10</pre
           MOV, MKV, AVI, DOCX, PDF, ODT, RTF, HTML, TXT, DOC, DOG, JSON, YML,
           TS, JS, MD, Z64, V64, N64
         </p>
+        <p class="upload-bulk mt-2 text-xs font-mono text-[#4ade80]/80">
+          Bulk convert works very well: drop many files at once, or a .zip of
+          them, and they all convert in one go.
+        </p>
       </div>
 
       <!-- Supported formats legend -->
