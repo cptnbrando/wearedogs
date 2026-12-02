@@ -31,7 +31,9 @@ $header-chip-hover-bg: rgba(255, 255, 255, 0.15);
 
 // ── TV remote mode (lib/tvRemote): the chip lit, the strip across the top, the focus ring ──
 // Used by components/TvRemoteChip.svelte, components/TvRemoteStrip.svelte and app.scss.
-$color-tv-remote: var(--color-tv-remote, #00d7ff);
+// A plain color, not a custom property: the mode is for old TV browsers, and Chrome 40 has none
+// (it would drop the whole focus ring)
+$color-tv-remote: #00d7ff;
 $color-tv-remote-soft: rgba(0, 215, 255, 0.14);
 $color-tv-remote-line: rgba(0, 215, 255, 0.6);
 $bg-tv-remote-strip: rgba(0, 0, 0, 0.85);

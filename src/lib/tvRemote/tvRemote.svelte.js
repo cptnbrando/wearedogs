@@ -50,6 +50,9 @@ const TOUCH = "touch";
 const HAS_POINTER_EVENTS = typeof window !== "undefined" && "PointerEvent" in window;
 const ARROW = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
 const DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+const ESCAPE = "Escape";
+/** The same keys by number: KeyboardEvent.key is Chrome 51+, and older TV browsers send only keyCode. */
+const KEY_BY_CODE = { 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown", 27: ESCAPE };
 const SIGN = { up: "↑", down: "↓", left: "←", right: "→" };
 const SWALLOWED = ["click", "dblclick", "auxclick", "pointerdown", "pointerup", "mousedown", "mouseup"];
 /**
@@ -75,6 +78,22 @@ let nudge = null; // { dir, since, stepped, x, y, at }: the movement in progress
 let lastPoint = null; // { x, y }: where the pointer was, for browsers with no movementX
 let trail = []; // { t, d }: recent travel, to tell a mouse from a remote
 let noticeTimer = null;
+/**
+ * True while the mode itself is sending an event (a replayed arrow, a press). Event.isTrusted is
+ * Chrome 46+: on older browsers the mode cannot tell its own events from real ones, so it skips
+ * whatever arrives while it is sending.
+ */
+let replaying = false;
+
+/** Runs a job that dispatches events, so the mode's own listeners leave them alone. */
+function replay(job) {
+  replaying = true;
+  try {
+    return job();
+  } finally {
+    replaying = false;
+  }
+}
 
 function save(on) {
   try {
@@ -168,7 +187,7 @@ function step(dir, real) {
   const init = { key: ARROW[dir], code: ARROW[dir], repeat: !!(real && real.repeat), bubbles: true, cancelable: true, composed: true };
   const event = new KeyboardEvent("keydown", init);
   // Dispatching runs every listener first: one that took the arrow (the toolbox's grid) prevents it
-  if (!target.dispatchEvent(event)) return;
+  if (!replay(() => target.dispatchEvent(event))) return;
   const el = document.activeElement;
   if (el && el.tagName === "SELECT" && (dir === "left" || dir === "right")) return stepSelect(el, dir === "right" ? 1 : -1);
   if (el && el.tagName === "INPUT" && el.type === "range" && (dir === "left" || dir === "right")) return stepRange(el, dir === "right" ? 1 : -1);
@@ -190,7 +209,7 @@ function movesLikeAMouse(now, travelled) {
 }
 
 function onMove(e) {
-  if (!tvRemote.on || !e.isTrusted) return;
+  if (!tvRemote.on || replaying || e.isTrusted === false) return;
   if (e.pointerType === TOUCH) return;
   // Where pointer events exist, each movement also arrives as a mouse event: count it once
   if (e.type === "mousemove" && HAS_POINTER_EVENTS) {
@@ -240,7 +259,7 @@ function onMove(e) {
 
 /** A click anywhere presses what is focused: the cursor is not where the person is looking. */
 function onClick(e) {
-  if (!tvRemote.on || !e.isTrusted) return;
+  if (!tvRemote.on || replaying || e.isTrusted === false) return;
   // A click the browser made from a key (Enter in a form, the remote's OK on a button) already
   // lands on what is focused: it goes through, so forms submit and nothing is pressed twice
   if (e.type === "click" && e.detail === 0) return;
@@ -255,7 +274,7 @@ function onClick(e) {
   e.stopPropagation();
   if (e.type !== "click") return; // the press and release that led to it are only swallowed
   tvRemote.last = "press";
-  accept(document.activeElement);
+  replay(() => accept(document.activeElement));
 }
 
 /**
@@ -266,10 +285,12 @@ function onClick(e) {
  * its arrows. Escape that nobody took closes the dialog on top.
  */
 function onKey(e) {
-  if (!tvRemote.on || !e.isTrusted) return;
-  const dir = DIRS[e.key];
+  // Only an event the browser marks untrusted is skipped: older browsers mark none (isTrusted is Chrome 46+)
+  if (!tvRemote.on || replaying || e.isTrusted === false) return;
+  const key = e.key || KEY_BY_CODE[e.keyCode];
+  const dir = DIRS[key];
   // Only the keys the mode acts on are shown: never what is typed (a PIN, a password)
-  if (dir || e.key === "Escape") tvRemote.last = `key ${e.key}`;
+  if (dir || key === ESCAPE) tvRemote.last = `key ${key}`;
   if (dir) {
     // A game on screen reads the keys itself: they reach it untouched
     if (keysAreaShown() || ownsArrow(document.activeElement, dir, e)) return;
@@ -278,7 +299,7 @@ function onKey(e) {
     step(dir, e);
     return;
   }
-  if (e.key !== "Escape") return;
+  if (key !== ESCAPE) return;
   // Listeners added later than this one run after it: look once they all have
   setTimeout(() => {
     if (e.defaultPrevented || back()) return;
@@ -291,12 +312,12 @@ function onKey(e) {
 
 /** The cursor crossing things while the mode is on: no hover reaches the page. */
 function onHover(e) {
-  if (tvRemote.on && e.isTrusted && e.pointerType !== TOUCH) e.stopPropagation();
+  if (tvRemote.on && !replaying && e.isTrusted !== false && e.pointerType !== TOUCH) e.stopPropagation();
 }
 
 /** Browsers too old for pointer events say a finger touched only this way: the mode steps aside. */
 function onTouch(e) {
-  if (tvRemote.on && e.isTrusted) setTvRemote(false, "TV remote off: that was a touch");
+  if (tvRemote.on && e.isTrusted !== false) setTvRemote(false, "TV remote off: that was a touch");
 }
 
 function onFullscreenChange() {

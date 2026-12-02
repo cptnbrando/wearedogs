@@ -109,7 +109,9 @@
     box-sizing: border-box;
   }
 
-  .app-card:hover,
+  /* Hover looks the same as focus, except while TV remote mode drives the site: there the cursor
+     drifts over tiles as it is nudged, and only the remote's ring may say which tile is picked */
+  :global(:root:not([data-tv-remote="1"])) .app-card:hover,
   .app-card:focus-visible,
   .app-card.focused {
     background: rgba(255, 255, 255, 0.06);
@@ -128,7 +130,7 @@
     padding: 15px;
   }
 
-  .app-card.compact:hover,
+  :global(:root:not([data-tv-remote="1"])) .app-card.compact:hover,
   .app-card.compact:focus-visible,
   .app-card.compact.focused {
     border-color: var(--tile-accent, rgba(255, 255, 255, 0.5));
