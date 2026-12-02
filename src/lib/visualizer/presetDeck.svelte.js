@@ -210,7 +210,10 @@ class PresetDeck {
     const now = songTime();
     const from = this.#followedAt;
     this.#followedId = trackId;
-    this.#followedAt = now;
+    // A clock gliding ahead between another device's reports gets pulled back a little: the song
+    // counts from the furthest point reached, so a breakpoint is never crossed twice. Further back is a seek.
+    const pulledBack = sameSong && now < from && from - now <= MAX_PLAYED_GAP_S;
+    if (!pulledBack) this.#followedAt = now;
     if (this.mode !== TIMER_CHOREO || !sameSong || !audioCore.isPlaying) return;
     if (now <= from || now - from > MAX_PLAYED_GAP_S) return;
     if (!breakBetween(lyrics.breaks, from, now)) return;

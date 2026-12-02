@@ -16,10 +16,12 @@
   import { tick } from "svelte";
   import { Clapperboard, Volume2, Crosshair, Trash2, Undo2, TextAlignJustify, Pilcrow, Eraser } from "lucide-svelte";
   import { clock, breaksAtLines } from "./captionsEdit.js";
+  import { MAX_BREAKS } from "../../../lib/lyricsFormat.js";
   import "./captionsBreaks.scss";
 
   /** The nudge buttons, in seconds. */
   const NUDGES = [-0.05, -0.01, 0.01, 0.05];
+  const FULL_NOTE = `A song can keep ${MAX_BREAKS} breakpoints, and this one has them all. Take one out to add another.`;
   const MS_PER_SECOND = 1000;
   const SCROLL_INTO = { block: "nearest", inline: "nearest" };
   const SMALL_BUTTON = "cap-btn min-h-11 px-2 py-2 text-xs md:text-sm 2xl:px-4 2xl:py-3 2xl:text-lg";
@@ -38,8 +40,7 @@
   const nudgeLabel = (delta) => `${delta > 0 ? "+" : "−"}${Math.round(Math.abs(delta) * MS_PER_SECOND)}`;
 
   function drop() {
-    note = "";
-    project.addBreak(media.now());
+    note = project.addBreak(media.now()) ? "" : FULL_NOTE;
   }
 
   /** @param {boolean} everyLine - a breakpoint on every line, not only where a verse starts */

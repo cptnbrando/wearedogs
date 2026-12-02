@@ -88,8 +88,9 @@
     }
     busy = false;
     if (!current) return say("This song has no lyrics yet.", true);
-    project.replaceLines(linesFromLyrics(current), current.b || []);
-    say("Loaded the song's current lyrics.");
+    // Published lyrics with no breakpoints leave the ones made here alone
+    project.replaceLines(linesFromLyrics(current), current.b || null);
+    say(current.b ? "Loaded the song's current lyrics and breakpoints." : "Loaded the song's current lyrics. Your breakpoints stay as they were.");
   }
 
   async function publish() {

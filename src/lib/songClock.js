@@ -20,7 +20,12 @@ export function songTime() {
   const el = audioCore.primaryAudio();
   if (el && el.src && !el.paused) return el.currentTime;
   const reported = audioCore.currentTime;
-  if (!audioCore.isPlaying) return reported;
+  if (!audioCore.isPlaying) {
+    // Paused: when it plays again, the glide starts from here and now, not from before the pause
+    tickedTime = reported;
+    tickedAt = performance.now();
+    return reported;
+  }
   if (reported !== tickedTime) {
     tickedTime = reported;
     tickedAt = performance.now();

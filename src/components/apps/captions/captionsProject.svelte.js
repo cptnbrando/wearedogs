@@ -14,6 +14,8 @@ import { saveProject, loadProject, projectKey } from "./captionsStore.js";
 import { timeWrittenWords } from "./captionsAlign.js";
 
 const MAX_UNDO = 60;
+/** Two breakpoints closer than this are the same moment (times are kept to the hundredth). */
+const BREAK_SAME_S = 0.005;
 const SAVE_DELAY_MS = 700;
 
 export class CaptionsProject {
@@ -190,11 +192,14 @@ export class CaptionsProject {
    * Puts a breakpoint at a moment (the playhead) and selects it. Where there
    * already is one, that one is selected.
    * @param {number} seconds
+   * @returns {boolean} false when the song already has as many as it can keep (MAX_BREAKS)
    */
   addBreak(seconds) {
     const next = edit.withBreak(this.breaks, seconds);
     if (next !== this.breaks) this.#change(() => (this.breaks = next));
-    this.selectBreak(edit.breakNear(this.breaks, seconds));
+    const at = edit.breakNear(this.breaks, seconds);
+    this.selectBreak(at);
+    return at !== -1;
   }
 
   /**
@@ -221,6 +226,9 @@ export class CaptionsProject {
   setBreakTime(seconds, continued = false) {
     if (this.breakSel === -1) return;
     const moved = edit.roundTime(Math.max(0, seconds));
+    // Landing on another breakpoint would merge the two: it stays where it was instead
+    const others = this.breaks.filter((time, i) => i !== this.breakSel);
+    if (edit.breakNear(others, moved, BREAK_SAME_S) !== -1) return;
     const move = () => {
       this.breaks = cleanBreaks(this.breaks.filter((time, i) => i !== this.breakSel).concat(moved));
       this.breakSel = this.breaks.indexOf(moved);

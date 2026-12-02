@@ -162,6 +162,7 @@
       return true;
     }
     if (event.key.toLowerCase() === "b" && project.kind === KIND_TRACK && !project.tapping) {
+      // A full list is said in the Breakpoints panel; from the keyboard, the press just does nothing
       project.addBreak(media.now());
       return true;
     }
