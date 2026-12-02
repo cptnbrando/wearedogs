@@ -80,6 +80,12 @@ class LyricsStore {
   trackId = $state(null);
   /** That song's lyrics cut into one-row lines, or null when it has none (yet). */
   current = $state.raw(null);
+  /**
+   * That song's choreography: the moments, in order, the visualizer moves on to
+   * its next preset (set in the Captions app, kept with the lyrics). Empty when it has none.
+   * @type {number[]}
+   */
+  breaks = $state.raw([]);
   /** "local", "published" or "": where `current` came from. */
   source = $state("");
   /** Track id → when its published lyrics were last saved. */
@@ -160,6 +166,7 @@ class LyricsStore {
   #show(trackId, lyrics, source) {
     if (this.trackId !== trackId) return;
     this.current = lyrics ? splitLongLines(lyrics) : null;
+    this.breaks = (lyrics && lyrics.b) || [];
     this.source = lyrics ? source : "";
   }
 

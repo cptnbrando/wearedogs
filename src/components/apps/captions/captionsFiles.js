@@ -40,14 +40,16 @@ export function baseName(name) {
  * lines; plain text gives lines waiting for their times.
  * @param {string} name - the file's name
  * @param {string} text - its contents
- * @returns {import("./captionsEdit.js").Line[]} empty when nothing could be read
+ * @returns {{ lines: import("./captionsEdit.js").Line[], breaks: number[] | null }} lines: empty when nothing
+ *   could be read; breaks: the breakpoints the file carried (our own .json does), else null
  */
 export function readCaptionsFile(name, text) {
   if (!PLAIN_TEXT.test(name)) {
-    const lines = linesFromLyrics(parseLyricsFile(name, text));
-    if (lines.length) return lines;
+    const lyrics = parseLyricsFile(name, text);
+    const lines = linesFromLyrics(lyrics);
+    if (lines.length) return { lines, breaks: lyrics.b || null };
   }
-  return linesFromText(text);
+  return { lines: linesFromText(text), breaks: null };
 }
 
 /**

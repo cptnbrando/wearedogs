@@ -1,0 +1,135 @@
+// The Captions app's Breakpoints panel (CaptionsBreaks.svelte): the list of a
+// song's breakpoints, the bar that moves the selected one, and the pad that
+// drops a new one. The rest of the app's look is captions.scss.
+@use "../../../styles/variables" as *;
+@use "./captionsShared" as *;
+
+// ── Breakpoints: where the visualizer changes preset (CaptionsBreaks.svelte) ──
+.cap-break-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cap-break {
+  border-radius: 999px;
+  border: 1px solid $color-captions-break-line;
+  background: transparent;
+  color: $ink;
+  cursor: pointer;
+  transition: background $transition-speed-fast ease, border-color $transition-speed-fast ease, opacity $transition-speed-fast ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: $color-captions-break;
+  }
+
+  // The song has played past it
+  &.is-past {
+    opacity: 0.55;
+  }
+
+  &.is-sel {
+    border-color: $color-captions-break;
+    background: $color-captions-break-soft;
+    color: $color-captions-break;
+    opacity: 1;
+  }
+}
+
+.cap-break-bar {
+  flex: 0 0 auto;
+  border-radius: 12px;
+  border: 1px solid $color-captions-break-line;
+  background: $bg-card-dark;
+}
+
+// Two classes: it must win over .cap-pad (captions.scss), whichever sheet the page reads last
+.cap-pad.cap-pad-break {
+  border-color: $color-captions-break;
+  background: $color-captions-break-soft;
+  color: $color-captions-break;
+
+  &:active {
+    background: $color-captions-break-line;
+  }
+}
+
+.cap-pad-note {
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+
+// Where the panel is short (a phone on its side, a tablet on its side): the
+// pad stands beside the list, and one row of buttons runs under them: the
+// selected breakpoint's, or with none selected the rest
+@mixin breaks-in-a-short-panel {
+  .cap-tools .cap-breaks {
+    display: grid;
+    gap: 0.5rem;
+    grid-template:
+      "note note" auto
+      "list pad" minmax(0, 1fr)
+      "bar bar" auto
+      "acts acts" auto / minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .cap-tools .cap-breaks.has-sel .cap-breaks-acts {
+    display: none;
+  }
+
+  .cap-tools .cap-break-bar {
+    padding: 0.25rem;
+  }
+
+  .cap-tools .cap-breaks-note {
+    overflow: hidden;
+    font-size: 0.6875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cap-tools .cap-pad-break {
+    min-height: 0;
+    font-size: 0.875rem;
+  }
+
+  .cap-breaks-note {
+    grid-area: note;
+  }
+
+  .cap-break-list {
+    grid-area: list;
+  }
+
+  .cap-break-bar {
+    grid-area: bar;
+  }
+
+  .cap-pad-break {
+    grid-area: pad;
+  }
+
+  .cap-tools .cap-breaks-acts {
+    grid-area: acts;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media #{$rail-short} {
+  @include breaks-in-a-short-panel;
+}
+
+// The same by the panel's own height, for browsers that can ask it (the others keep the tall layout and scroll)
+.cap-tools {
+  container: cap-tools / size;
+}
+
+@container cap-tools (max-height: 21rem) {
+  @include breaks-in-a-short-panel;
+}
+
+.cap-word-time {
+  color: $muted;
+  font-variant-numeric: tabular-nums;
+}

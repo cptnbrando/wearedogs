@@ -14,7 +14,7 @@
   const RUN_UP_S = 2;
   const SHIFTS = [-0.05, -0.01, 0.01, 0.05];
   const MS_PER_SECOND = 1000;
-  const SMALL_BUTTON = "cap-btn px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
+  const SMALL_BUTTON = "cap-btn min-h-11 px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
 
   /** @type {{ media: import("./captionsMedia.svelte.js").CaptionsMedia, project: import("./captionsProject.svelte.js").CaptionsProject }} */
   let { media, project } = $props();
@@ -119,7 +119,7 @@
     <div class="flex flex-row flex-wrap items-center gap-2 md:gap-3" role="group" aria-label="Move every word, in milliseconds">
       <span class="cap-muted text-xs md:text-sm 2xl:text-lg">Every word, ms:</span>
       {#each SHIFTS as delta}
-        <button type="button" class="cap-btn px-2 py-1 text-xs md:text-sm 2xl:px-4 2xl:py-2 2xl:text-lg" disabled={!timed} aria-label="Move every word {shiftLabel(delta)} milliseconds" onclick={() => project.shiftAll(delta)}>
+        <button type="button" class="cap-btn min-h-9 min-w-11 px-2 py-1 text-xs md:text-sm 2xl:px-4 2xl:py-2 2xl:text-lg" disabled={!timed} aria-label="Move every word {shiftLabel(delta)} milliseconds" onclick={() => project.shiftAll(delta)}>
           {shiftLabel(delta)}
         </button>
       {/each}

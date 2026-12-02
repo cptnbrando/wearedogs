@@ -3,18 +3,49 @@
    * MilkdropControls: the full-screen visualizer's MilkDrop deck. Previous and
    * next, the name of what is on (tap it for the list), a heart to keep it, a
    * thumbs-down to never see it again, "hearts only" to play just the kept
-   * ones, shuffle, and auto-advance.
+   * ones, shuffle, and the timer: what moves the show on to the next preset.
+   * The timer steps through choreographed (the song's own breakpoints, set in
+   * the Captions app; only for a song that has them), the half-minute clock,
+   * and off.
    * It only asks; the deck (lib/visualizer/presetDeck) and its engine do the work.
    */
-  import { ChevronLeft, ChevronRight, Shuffle, Heart, ThumbsDown, ListMusic } from "lucide-svelte";
-  import { presetDeck } from "../../lib/visualizer/presetDeck.svelte.js";
+  import { onDestroy } from "svelte";
+  import { ChevronLeft, ChevronRight, Shuffle, Heart, ThumbsDown, ListMusic, Clapperboard, TimerOff } from "lucide-svelte";
+  import { presetDeck, TIMER_CHOREO, TIMER_CLOCK, TIMER_OFF } from "../../lib/visualizer/presetDeck.svelte.js";
   import { AUTO_ADVANCE_MS } from "../../lib/visualizer/MilkdropEngine.js";
   import PresetList from "./PresetList.svelte";
 
   const AUTO_SECONDS = AUTO_ADVANCE_MS / 1000;
+  /** Each timer setting by name: shown in the deck for a moment when it is picked. */
+  const TIMER_NAMES = {
+    [TIMER_CHOREO]: "Choreographed",
+    [TIMER_CLOCK]: `${AUTO_SECONDS} second timer`,
+    [TIMER_OFF]: "Timer off",
+  };
+  const TIMER_HINTS = {
+    [TIMER_CHOREO]: "Choreographed: the preset changes where this song says. Tap for the timer.",
+    [TIMER_CLOCK]: `A new preset every ${AUTO_SECONDS} seconds. Tap to turn the timer off.`,
+    [TIMER_OFF]: "The preset changes only when you ask. Tap to turn the timer on.",
+  };
+  const NO_CHOREO_HINT = " This song has no choreography yet.";
+  /** How long the picked setting's name stays in the deck. */
+  const TIMER_NAME_MS = 1800;
 
   let listOpen = $state(false);
+  /** The timer setting just picked, by name, until it gives the preset's name its place back. */
+  let timerName = $state("");
+  let timerNameTimer = null;
   let hearted = $derived(presetDeck.isFavorite(presetDeck.current));
+  let timerMode = $derived(presetDeck.mode);
+  let timerHint = $derived(TIMER_HINTS[timerMode] + (presetDeck.choreographed ? "" : NO_CHOREO_HINT));
+
+  function cycleTimer() {
+    timerName = TIMER_NAMES[presetDeck.cycleTimer()];
+    clearTimeout(timerNameTimer);
+    timerNameTimer = setTimeout(() => (timerName = ""), TIMER_NAME_MS);
+  }
+
+  onDestroy(() => clearTimeout(timerNameTimer));
 </script>
 
 <div
@@ -44,8 +75,9 @@
       title={listOpen ? "Hide the preset list" : "Browse presets"}
       onclick={() => (listOpen = !listOpen)}
     >
-      {presetDeck.current || "Loading MilkDrop…"}
+      {timerName || presetDeck.current || "Loading MilkDrop…"}
     </button>
+    <span class="sr-only" role="status">{timerName}</span>
     <button
       type="button"
       class="deck-btn deck-heart"
@@ -92,18 +124,21 @@
     <button
       type="button"
       class="deck-btn"
-      class:deck-btn-on={presetDeck.auto}
-      aria-pressed={presetDeck.auto}
-      aria-label="Change preset by itself every {AUTO_SECONDS} seconds"
-      title={presetDeck.auto ? `A new preset every ${AUTO_SECONDS} seconds: on` : `A new preset every ${AUTO_SECONDS} seconds: off`}
-      onclick={() => presetDeck.setAuto(!presetDeck.auto)}
+      class:deck-btn-on={timerMode !== TIMER_OFF}
+      aria-label={timerHint}
+      title={timerHint}
+      onclick={cycleTimer}
     >
+      {#if timerMode === TIMER_CHOREO}
+        <Clapperboard size={14} />
+      {:else if timerMode === TIMER_OFF}
+        <TimerOff size={14} />
+      {:else}
       <!-- A stopwatch whose hand goes once round while a preset plays and is at
            the top when the next one comes on. Each new preset starts it over. -->
       {#key presetDeck.current}
         <svg
-          class="deck-timer"
-          class:deck-timer-running={presetDeck.auto}
+          class="deck-timer deck-timer-running"
           style="--auto-ms: {AUTO_ADVANCE_MS}ms"
           width="14"
           height="14"
@@ -119,6 +154,7 @@
           <line class="deck-timer-hand" x1="12" y1="14" x2="12" y2="8.5" />
         </svg>
       {/key}
+      {/if}
     </button>
   </div>
 </div>

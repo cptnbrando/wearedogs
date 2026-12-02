@@ -7,8 +7,9 @@
  *   PUT    /lyrics/<track id> { lyrics } -> { id, updatedAt }             the owner only
  *   DELETE /lyrics/<track id>        -> { deleted }                       the owner only
  *
- * Lyrics are { v: 1, lines: [{ w: [[seconds, "word"], ...], e: seconds }] }: each line's words
- * with the moment each one is sung, and the moment the line ends.
+ * Lyrics are { v: 1, lines: [{ w: [[seconds, "word"], ...], e: seconds }], b: [seconds, ...] }:
+ * each line's words with the moment each one is sung, and the moment the line ends. `b`, when
+ * given, is the song's choreography: the moments the visualizer moves on to its next preset.
  *
  * Reads are kept off D1: the list is cached at the edge for LIST_CACHE_SECONDS, and one song's
  * lyrics, asked for with the `v` the list gave, never change, so browsers and the edge keep them.
@@ -26,6 +27,9 @@ const MAX_LINES = 1500;
 const MAX_WORDS_PER_LINE = 80;
 const MAX_WORD_LENGTH = 80;
 const MAX_SECONDS = 6 * 60 * 60;
+const MAX_BREAKS = 400;
+/** Times are kept to the hundredth of a second, as the page keeps them (src/lib/lyricsFormat.js). */
+const TIME_STEPS_PER_SECOND = 100;
 const FORMAT_VERSION = 1;
 const LIST_CACHE_SECONDS = 120;
 const VERSIONED_CACHE_SECONDS = 30 * 24 * 60 * 60;
@@ -72,6 +76,9 @@ export default {
     if (!success) return reply(429, { error: "Slow down" }, cors);
     if (!(await isAdmin(request, env))) return reply(401, { error: "Sign in" }, cors);
     if (!id) return reply(400, { error: "Bad request" }, cors);
+    // A body that is not lyrics is turned away before it costs a write or empties the cache
+    const lyrics = request.method === "PUT" ? await readLyrics(request) : null;
+    if (request.method === "PUT" && !lyrics) return reply(400, { error: "Those lyrics could not be read." }, cors);
     if (!(await spendWrites(env, APP, LYRICS_WRITE_ROWS, LYRICS_DAILY_WRITE_CAP))) {
       return reply(429, { error: "Too many saves today. Try again tomorrow." }, cors);
     }
@@ -81,8 +88,6 @@ export default {
       const outcome = await env.DB.prepare(DELETE_SQL).bind(id).run();
       return reply(200, { deleted: outcome.meta.changes > 0 }, cors);
     }
-    const lyrics = await readLyrics(request);
-    if (!lyrics) return reply(400, { error: "Those lyrics could not be read." }, cors);
     const updatedAt = Date.now();
     const outcome = await env.DB.prepare(SAVE_SQL).bind(id, JSON.stringify(lyrics), updatedAt, MAX_TRACKS).run();
     if (!outcome.meta.changes) return reply(409, { error: "The lyrics shelf is full." }, cors);
@@ -120,7 +125,7 @@ function keep(cacheKey, body, cacheControl) {
 /**
  * The lyrics in a PUT body, rebuilt from only the parts the player uses.
  * @param {Request} request
- * @returns {Promise<{ v: number, lines: { w: [number, string][], e: number }[] } | null>} null when they are not lyrics
+ * @returns {Promise<{ v: number, lines: { w: [number, string][], e: number }[], b?: number[] } | null>} null when they are not lyrics
  */
 async function readLyrics(request) {
   if (!(request.headers.get("Content-Type") || "").startsWith(JSON_TYPE)) return null;
@@ -147,5 +152,9 @@ async function readLyrics(request) {
     }
     lines.push({ w: words, e: line.e });
   }
-  return { v: FORMAT_VERSION, lines };
+  if (given.b === undefined) return { v: FORMAT_VERSION, lines };
+  if (!Array.isArray(given.b) || given.b.length > MAX_BREAKS || !given.b.every(isTime)) return null;
+  // Stored as the page keeps them: to the hundredth, in order, each moment once
+  const breaks = given.b.map((time) => Math.round(time * TIME_STEPS_PER_SECOND) / TIME_STEPS_PER_SECOND).sort((a, b) => a - b);
+  return { v: FORMAT_VERSION, lines, b: breaks.filter((time, i) => i === 0 || time !== breaks[i - 1]) };
 }

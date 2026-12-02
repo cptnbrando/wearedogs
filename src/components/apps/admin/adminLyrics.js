@@ -7,6 +7,7 @@
 import { loadProject, projectKey, KIND_TRACK } from "../captions/captionsStore.js";
 import { loadCloudProject, cloudId } from "../captions/captionsCloud.js";
 import { linesFromStored, toLyrics } from "../captions/captionsEdit.js";
+import { cleanBreaks } from "../../../lib/lyricsFormat.js";
 
 const SOURCE_DEVICE = "device";
 const SOURCE_CLOUD = "cloud";
@@ -38,7 +39,7 @@ export function sourcesFor(trackId, shelf) {
 }
 
 /**
- * A source's captions as lyrics, ready to publish.
+ * A source's captions as lyrics, ready to publish, with the song's breakpoints when it has any.
  * @param {LyricSource} source
  * @param {string} trackId
  * @param {string} token - the owner's session token, for a cloud project
@@ -47,13 +48,11 @@ export function sourcesFor(trackId, shelf) {
 export async function lyricsFrom(source, trackId, token) {
   let stored = null;
   if (source.kind === SOURCE_DEVICE) {
-    const kept = loadProject(projectKey(KIND_TRACK, trackId));
-    stored = kept ? kept.lines : null;
+    stored = loadProject(projectKey(KIND_TRACK, trackId));
   } else {
-    const answer = await loadCloudProject(source.cloudId, token);
-    if (!answer.ok) return { lyrics: null, error: answer.error };
-    stored = answer.lines;
+    stored = await loadCloudProject(source.cloudId, token);
+    if (!stored.ok) return { lyrics: null, error: stored.error };
   }
-  const lyrics = stored ? toLyrics(linesFromStored(stored)) : null;
+  const lyrics = stored ? toLyrics(linesFromStored(stored.lines), cleanBreaks(stored.breaks)) : null;
   return { lyrics, error: lyrics ? "" : NOTHING_TIMED };
 }

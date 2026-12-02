@@ -77,6 +77,15 @@ $color-sand-glow: rgba(232, 192, 125, 0.25);
 $color-captions: var(--color-captions, #ffe14d);
 $color-captions-soft: rgba(255, 225, 77, 0.12);
 $color-captions-line: rgba(255, 225, 77, 0.4);
+// The Captions app's text on its dark panels: words, and the quieter labels and times
+// (apps/captions/_captionsShared.scss, read by captions.scss and captionsBreaks.scss).
+$color-captions-ink: var(--color-text, #ffffff);
+$color-captions-muted: var(--color-text-muted, rgba(255, 255, 255, 0.55));
+// A song's breakpoints, where the visualizer changes preset: the Breakpoints
+// panel, the waveform's markers and the marked words (apps/captions/captions.scss).
+$color-captions-break: var(--color-captions-break, #b98cff);
+$color-captions-break-soft: rgba(185, 140, 255, 0.14);
+$color-captions-break-line: rgba(185, 140, 255, 0.5);
 
 // ── Background Gradients & Colors ──
 $bg-app-dark: var(--bg-app, #050508);

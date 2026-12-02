@@ -1,7 +1,8 @@
 /**
  * captionsWave.js
  * Draws the Captions app's two waveforms: the strip (a few seconds around the
- * playhead, with a marker on every word) and the overview (the whole file).
+ * playhead, with a marker on every word and every breakpoint) and the overview
+ * (the whole file, with its breakpoints).
  * Plain canvas drawing: the component hands in sizes, peaks and colours.
  */
 import { PEAKS_PER_SECOND } from "./captionsMedia.svelte.js";
@@ -18,10 +19,20 @@ const SELECTED_MARK_WIDTH_PX = 3;
 const HANDLE_RADIUS_PX = 6;
 const PLAYHEAD_WIDTH_PX = 2;
 const FLAT_LINE_PX = 1;
+const BREAK_WIDTH_PX = 2;
+const SELECTED_BREAK_WIDTH_PX = 3;
+/** A breakpoint's marker is a dashed line: this much drawn, this much left out. */
+const BREAK_DASH_PX = [5, 4];
+/** Half the width of the diamond at a breakpoint's foot; the selected one's is bigger. */
+const BREAK_DIAMOND_PX = 5;
+const SELECTED_BREAK_DIAMOND_PX = 8;
+const OVERVIEW_BREAK_WIDTH_PX = 1;
 
 /**
- * @typedef {{ wave: string, played: string, mark: string, accent: string, text: string, font: string }} WaveColors
+ * @typedef {{ wave: string, played: string, mark: string, accent: string, text: string, cut: string, font: string }} WaveColors
+ *   cut: the colour of a breakpoint
  * @typedef {{ t: number, label: string, selected: boolean }} WaveMark
+ * @typedef {{ t: number, selected: boolean }} WaveBreak
  */
 
 /**
@@ -66,11 +77,12 @@ function drawBars(ctx, width, height, peaks, start, span, now, colors) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} width - in CSS pixels (the context is already scaled)
  * @param {number} height
- * @param {{ peaks: Float32Array | null, start: number, span: number, now: number, marks: WaveMark[], colors: WaveColors }} view
+ * @param {{ peaks: Float32Array | null, start: number, span: number, now: number, marks: WaveMark[], breaks: WaveBreak[], colors: WaveColors }} view
  */
 export function drawStrip(ctx, width, height, view) {
   ctx.clearRect(0, 0, width, height);
   drawBars(ctx, width, height, view.peaks, view.start, view.span, view.now, view.colors);
+  for (const cut of view.breaks) drawBreak(ctx, ((cut.t - view.start) / view.span) * width, height, cut.selected, view.colors.cut);
   ctx.font = `${LABEL_FONT_PX}px ${view.colors.font}`;
   ctx.textBaseline = "top";
   let labelEnd = -Infinity;
@@ -95,17 +107,42 @@ export function drawStrip(ctx, width, height, view) {
   ctx.fillRect(((view.now - view.start) / view.span) * width - PLAYHEAD_WIDTH_PX / 2, 0, PLAYHEAD_WIDTH_PX, height);
 }
 
+/** One breakpoint on the strip: a dashed line down it, and a diamond at its foot to drag it by. */
+function drawBreak(ctx, x, height, selected, color) {
+  const lineWidth = selected ? SELECTED_BREAK_WIDTH_PX : BREAK_WIDTH_PX;
+  const half = selected ? SELECTED_BREAK_DIAMOND_PX : BREAK_DIAMOND_PX;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.setLineDash(selected ? [] : BREAK_DASH_PX);
+  ctx.beginPath();
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x, height - half);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x, height - half * 2);
+  ctx.lineTo(x + half, height - half);
+  ctx.lineTo(x, height);
+  ctx.lineTo(x - half, height - half);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 /**
- * The overview: the whole file, the part played so far, and the stretch the strip shows.
+ * The overview: the whole file, the part played so far, its breakpoints, and the stretch the strip shows.
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} width
  * @param {number} height
- * @param {{ peaks: Float32Array | null, duration: number, now: number, start: number, span: number, colors: WaveColors }} view
+ * @param {{ peaks: Float32Array | null, duration: number, now: number, start: number, span: number, breaks: number[], colors: WaveColors }} view
  */
 export function drawOverview(ctx, width, height, view) {
   ctx.clearRect(0, 0, width, height);
   if (!view.duration) return;
   drawBars(ctx, width, height, view.peaks, 0, view.duration, view.now, view.colors);
+  ctx.fillStyle = view.colors.cut;
+  for (const time of view.breaks) ctx.fillRect((time / view.duration) * width, 0, OVERVIEW_BREAK_WIDTH_PX, height);
   ctx.fillStyle = view.colors.mark;
   ctx.fillRect((view.start / view.duration) * width, 0, Math.max(PLAYHEAD_WIDTH_PX, (view.span / view.duration) * width), height);
   ctx.fillStyle = view.colors.accent;
@@ -129,4 +166,20 @@ export function marksBetween(lines, sel, from, to) {
     });
   });
   return marks;
+}
+
+/**
+ * The breakpoints that fall inside a stretch of time.
+ * @param {number[]} breaks
+ * @param {number} selected - the selected breakpoint's index, -1 for none
+ * @param {number} from
+ * @param {number} to
+ * @returns {WaveBreak[]}
+ */
+export function breaksBetween(breaks, selected, from, to) {
+  const shown = [];
+  breaks.forEach((t, i) => {
+    if (t >= from && t <= to) shown.push({ t, selected: i === selected });
+  });
+  return shown;
 }

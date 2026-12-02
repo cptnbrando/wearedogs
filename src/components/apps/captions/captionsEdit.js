@@ -9,8 +9,11 @@
  * a new verse (a blank row before it, when the lines are written as text).
  *   [{ id, words: [{ t: seconds | null, x: "word" }], e: seconds | null, gap: boolean }]
  * toLyrics() turns it back into the shape everything else reads and writes.
+ *
+ * A song's breakpoints (the moments the visualizer moves on to its next
+ * preset) are a plain list of seconds, in order, beside the lines.
  */
-import { cleanLyrics, LYRICS_VERSION } from "../../../lib/lyricsFormat.js";
+import { cleanLyrics, cleanBreaks, LYRICS_VERSION, MAX_BREAKS } from "../../../lib/lyricsFormat.js";
 
 /** A line with no end of its own lasts this long past its last word, at most. */
 const LAST_WORD_HOLD_S = 1.2;
@@ -20,6 +23,8 @@ const NEW_WORD_GAP_S = 0.2;
 export const NEW_WORD_TEXT = "word";
 /** Lines written as text with no verses marked yet (a transcription): a pause this long between two lines starts a new verse. */
 const VERSE_PAUSE_S = 2.5;
+/** Two breakpoints this close are one: a second tap on the same beat adds nothing. */
+const BREAK_MIN_GAP_S = 0.1;
 
 /** @typedef {{ t: number | null, x: string }} Word */
 /** @typedef {{ id: number, words: Word[], e: number | null, gap: boolean }} Line - gap: a new verse starts here */
@@ -42,17 +47,30 @@ export function makeLine(words, end = null, gap = false) {
  * @returns {string}
  */
 export function linesToText(lines) {
-  const marked = lines.some((line) => line.gap);
+  const verses = verseStarts(lines);
   const rows = [];
   lines.forEach((line, li) => {
-    const pause = li > 0 && lineStart(line) !== null && lastWordTime(lines[li - 1]) !== null
-      ? lineStart(line) - lastWordTime(lines[li - 1])
-      : 0;
-    const verse = marked ? line.gap : pause > VERSE_PAUSE_S;
-    if (verse && rows.length) rows.push("");
+    if (verses[li] && rows.length) rows.push("");
     rows.push(line.words.map((word) => word.x).join(" "));
   });
   return rows.join("\n");
+}
+
+/**
+ * Which lines start a new verse: the ones marked so, or, when none is marked
+ * (a transcription), each one that comes after a long pause.
+ * @param {Line[]} lines
+ * @returns {boolean[]} one answer per line; the first line never counts
+ */
+export function verseStarts(lines) {
+  const marked = lines.some((line) => line.gap);
+  return lines.map((line, li) => {
+    if (li === 0) return false;
+    if (marked) return line.gap;
+    const start = lineStart(line);
+    const before = lastWordTime(lines[li - 1]);
+    return start !== null && before !== null && start - before > VERSE_PAUSE_S;
+  });
 }
 
 /**
@@ -159,9 +177,10 @@ export function lineEnd(lines, li) {
  * from. A line with no timed word is left out; a word still waiting for its
  * time inside a timed line shares the time of the word before it.
  * @param {Line[]} lines
+ * @param {number[]} [breaks] - the song's breakpoints, kept with its lyrics
  * @returns {import("../../../lib/lyricsFormat.js").Lyrics | null} null when nothing is timed yet
  */
-export function toLyrics(lines) {
+export function toLyrics(lines, breaks = []) {
   const out = [];
   lines.forEach((line, li) => {
     let last = lineStart(line);
@@ -174,7 +193,54 @@ export function toLyrics(lines) {
     }
     if (words.length) out.push({ w: words, e: lineEnd(lines, li) });
   });
-  return cleanLyrics({ v: LYRICS_VERSION, lines: out });
+  return cleanLyrics({ v: LYRICS_VERSION, lines: out, b: breaks });
+}
+
+/**
+ * The breakpoint nearest a moment.
+ * @param {number[]} breaks
+ * @param {number} seconds
+ * @param {number} [within] - how far off it may be
+ * @returns {number} its index, or -1 when none is that near
+ */
+export function breakNear(breaks, seconds, within = BREAK_MIN_GAP_S) {
+  let found = -1;
+  let nearest = within;
+  breaks.forEach((time, i) => {
+    const off = Math.abs(time - seconds);
+    if (off > nearest) return;
+    nearest = off;
+    found = i;
+  });
+  return found;
+}
+
+/**
+ * The breakpoints with one more, in order. A moment that already has one, or
+ * a list that is full, gives the list back as it was.
+ * @param {number[]} breaks
+ * @param {number} seconds
+ * @returns {number[]}
+ */
+export function withBreak(breaks, seconds) {
+  if (breaks.length >= MAX_BREAKS || breakNear(breaks, seconds) !== -1) return breaks;
+  return cleanBreaks(breaks.concat(Math.max(0, seconds)));
+}
+
+/**
+ * A breakpoint at the start of every verse, or of every line.
+ * @param {Line[]} lines
+ * @param {boolean} everyLine - false: only the first line and the lines that start a verse
+ * @returns {number[]}
+ */
+export function breaksAtLines(lines, everyLine) {
+  const verses = verseStarts(lines);
+  const times = [];
+  lines.forEach((line, li) => {
+    const start = lineStart(line);
+    if (start !== null && (everyLine || li === 0 || verses[li])) times.push(start);
+  });
+  return cleanBreaks(times);
 }
 
 /** @param {Line[]} lines @returns {{ words: number, untimed: number }} */

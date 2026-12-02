@@ -62,7 +62,7 @@
         <span class="byline font-mono text-sm sm:text-sm md:text-lg lg:text-lg xl:text-xl 2xl:text-3xl max-lg:landscape:text-xs">{BYLINE}</span>
       </div>
       <p class="lede font-light tracking-wide leading-relaxed m-0 text-sm sm:text-sm md:text-lg lg:text-lg xl:text-xl 2xl:text-3xl max-lg:landscape:text-xs">{LEDE}</p>
-      <FlipButton label={FLIP_LABEL} {active} {onflip} compact />
+      <FlipButton label={FLIP_LABEL} {active} {onflip} />
     </header>
 
     <div class="showcase min-h-0 min-w-0">
