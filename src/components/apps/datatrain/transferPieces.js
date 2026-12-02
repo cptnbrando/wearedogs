@@ -7,8 +7,9 @@
  * flight without an ack, so a slow phone is never flooded.
  *
  * Two devices that both know "wide" (every current page) use big pieces:
- * 64 KB each, read from the file half a megabyte at a time, an ack every half
- * megabyte, and up to 4 MB in flight. A page from before keeps the old way:
+ * just under 64 KB each (room is left for the seal, so a sealed piece still
+ * fits the 64 KB every browser's data channel takes), read from the file eight
+ * pieces at a time, an ack every eight pieces, and up to 4 MB in flight. A page from before keeps the old way:
  * 16 KB pieces, an ack for each, 256 KB in flight. The wide way is what makes
  * a big file go about as fast as a small photo.
  *
@@ -19,10 +20,13 @@ import { ERRORS, safeName } from "./sessionText.js";
 export const WIDE_CAPABILITY = "wide";
 const CHUNK_BYTES = 16 * 1024;
 const WINDOW_BYTES = 256 * 1024;
-const WIDE_CHUNK_BYTES = 64 * 1024;
+/** What sealing adds to a piece (secureChannel.js: type byte, counter, tag is 25 bytes), rounded up. */
+const SEAL_ROOM = 32;
+const WIDE_CHUNK_BYTES = 64 * 1024 - SEAL_ROOM;
 const WIDE_WINDOW_BYTES = 4 * 1024 * 1024;
-/** The wide way reads, and acks, this much at a time. */
-const WIDE_BLOCK_BYTES = 512 * 1024;
+/** The wide way reads, and acks, this much at a time: whole pieces, so a block never ends in a short one. */
+const WIDE_BLOCK_PIECES = 8;
+const WIDE_BLOCK_BYTES = WIDE_BLOCK_PIECES * WIDE_CHUNK_BYTES;
 export const MAX_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_INBOX_BYTES = 200 * 1024 * 1024;
 export const MAX_TEXT_LENGTH = 16000;
@@ -107,7 +111,7 @@ export function pump(session) {
   session._send({ type: "end", id: job.id, size: job.offset });
 }
 
-/** Reads the file's next block (a piece's worth on an old connection, half a megabyte on a wide one). */
+/** Reads the file's next block (a piece's worth on an old connection, eight pieces on a wide one). */
 function readBlock(session, job, chunk) {
   const size = session.wide ? WIDE_BLOCK_BYTES : chunk;
   const reader = new FileReader();

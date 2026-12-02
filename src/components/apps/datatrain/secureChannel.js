@@ -37,6 +37,12 @@ export class SecureChannel {
     /** Bytes accepted by send() and not yet on the wire: add to bufferedAmount for back pressure. */
     this.pendingBytes = 0;
     this.failed = "";
+    this.stopped = false;
+  }
+
+  /** Takes nothing more in or out; what send() already accepted still leaves (a goodbye, say). */
+  stop() {
+    this.stopped = true;
   }
 
   /**
@@ -45,7 +51,7 @@ export class SecureChannel {
    * @param {string | ArrayBuffer} message @returns {boolean}
    */
   send(message) {
-    if (this.failed) return false;
+    if (this.failed || this.stopped) return false;
     const piece = message instanceof ArrayBuffer;
     const body = piece ? new Uint8Array(message) : ENCODER.encode(String(message));
     this.pendingBytes += body.length;
@@ -68,7 +74,7 @@ export class SecureChannel {
    * @param {unknown} data
    */
   receive(data) {
-    if (this.failed) return;
+    if (this.failed || this.stopped) return;
     if (!(data instanceof ArrayBuffer)) {
       this._fail(new Error(CRYPTO_ERRORS.oldPeer));
       return;
@@ -83,7 +89,7 @@ export class SecureChannel {
     const type = packet[0];
     if (type !== TYPE_CONTROL && type !== TYPE_PIECE) throw new Error(CRYPTO_ERRORS.tampered);
     const plain = await this.opener.open(packet.subarray(1), type === TYPE_PIECE ? LABEL_PIECE : LABEL_CONTROL);
-    if (this.failed) return;
+    if (this.failed || this.stopped) return;
     if (type === TYPE_PIECE) {
       this.handlers.onPiece(plain.buffer.slice(plain.byteOffset, plain.byteOffset + plain.byteLength));
       return;
@@ -95,6 +101,6 @@ export class SecureChannel {
   _fail(err) {
     if (this.failed) return;
     this.failed = err instanceof Error && err.message ? err.message : CRYPTO_ERRORS.tampered;
-    this.handlers.onFail(this.failed);
+    if (!this.stopped) this.handlers.onFail(this.failed);
   }
 }
