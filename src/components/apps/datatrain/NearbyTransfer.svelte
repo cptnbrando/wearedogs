@@ -5,6 +5,7 @@
   import { tether } from '../../../lib/tether.svelte.js';
   import { rideBell, ANSWER_YES, ANSWER_NO, ANSWER_BUSY } from '../../../lib/rideBell.svelte.js';
   import { MAX_FILE_BYTES } from './transferSession.js';
+  import { nearbyHintShown } from './connectionPath.js';
   import { isBigVideo, videoToMp3 } from './shrinkVideo.js';
   import { listRides, saveRide, forgetRide, openRide, lockRides, unlockRides, resetLockedRides, ridesLocked, canLockRides } from './rides.js';
   import PreviousRides from './PreviousRides.svelte';
@@ -54,6 +55,10 @@
     direct: 'Direct: straight between your devices over the internet.',
     relayed: 'Routed through a relay server. Content is end-to-end encrypted.',
   };
+  // Relayed, yet both devices share a public address: they are together, so a shared Wi-Fi
+  // would link them directly. Shown once per visit to Air Train until closed; nothing is kept.
+  const NEARBY_HINT = 'Join the same Wi-Fi on your phone for a direct local link.';
+  const NEARBY_HINT_CLOSE = 'Hide this tip';
   const STATUS_LABELS = {
     idle: 'Ready to pair', starting: 'Preparing your connection…', waiting: 'Waiting for your other device',
     connecting: 'Connecting · approve on the other device', pending: 'Device requesting access',
@@ -98,6 +103,8 @@
   // Received text-file Blob -> its text when short enough to copy (or null). Reassigned once a file is read so the list redraws.
   let shortTexts = new WeakMap();
   $: connected = state.status === 'connected';
+  let nearbyHintClosed = false;
+  $: nearbyHint = nearbyHintShown(state, nearbyHintClosed);
   $: sentItems = state.items.filter(item => item.direction === 'sent');
   $: receivedItems = state.items.filter(item => item.direction === 'received');
   $: pairLink = createPairingLink(state.code, state.secret);
@@ -379,6 +386,7 @@
     {#if connected}<button class="dt-quiet dt-disconnect" onclick={() => session.disconnect()}>Disconnect</button>{/if}
     {#if !connected && state.items.length}<button class="dt-quiet dt-disconnect" onclick={restart}>Clear session & reconnect</button>{/if}
   </header>
+  {#if nearbyHint}<p class="dt-nearby-hint w-full text-sm 2xl:text-base" role="note"><Info size={14} aria-hidden="true" /><span>{NEARBY_HINT}</span><button type="button" class="dt-nearby-close" title={NEARBY_HINT_CLOSE} aria-label={NEARBY_HINT_CLOSE} onclick={() => (nearbyHintClosed = true)}><X size={14} aria-hidden="true" /></button></p>{/if}
 
   {#if state.error || actionError}
     <p class="dt-error" role="alert">{actionError || state.error}</p>

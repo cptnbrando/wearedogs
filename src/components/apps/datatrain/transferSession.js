@@ -117,7 +117,7 @@ export class TransferSession {
       status: "idle", error: "", code: "", secret: "", peerName: "", pendingName: "", resuming: false,
       selfName: typeof navigator !== "undefined" && /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent)
         ? "Phone or tablet" : "Computer",
-      items: [], busy: false, path: "",
+      items: [], busy: false, path: "", nearby: false,
     };
   }
 
@@ -382,7 +382,7 @@ export class TransferSession {
     this.sources.clear();
     this.resumeKey = "";
     clearTimeout(this.resumeDeadline);
-    Object.assign(this.state, { status: "starting", error: "", code: "", secret: "", peerName: "", pendingName: "", resuming: false, items: [], path: "" });
+    Object.assign(this.state, { status: "starting", error: "", code: "", secret: "", peerName: "", pendingName: "", resuming: false, items: [], path: "", nearby: false });
     if (typeof window === "undefined" || !window.RTCPeerConnection || !window.crypto?.getRandomValues || typeof FileReader === "undefined") {
       this.state.status = "unsupported";
       this.state.error = ERRORS.unsupported;
@@ -459,9 +459,10 @@ export class TransferSession {
       if (this.connection !== connection) return;
       if (this.stopPath) this.stopPath();
       // LAN, direct or relayed, for the badge; an ICE restart can change it.
-      this.stopPath = watchPath(connection.peerConnection, (path) => {
+      this.stopPath = watchPath(connection.peerConnection, (path, nearby) => {
         if (this.connection !== connection) return;
         this.state.path = path;
+        this.state.nearby = nearby;
         this._emit();
       });
       if (this.role === "guest") {
@@ -480,6 +481,7 @@ export class TransferSession {
       if (this.connection !== connection) return;
       if (this.stopPath) this.stopPath();
       this.state.path = "";
+      this.state.nearby = false;
       if (this.role === "host" && this.state.status !== "connected") {
         this._releaseCandidate();
         return;

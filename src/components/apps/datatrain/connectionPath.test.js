@@ -1,7 +1,7 @@
 // node --test src/components/apps/datatrain/connectionPath.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pathFromStats, watchPath, PATH_LAN, PATH_DIRECT, PATH_RELAYED } from "./connectionPath.js";
+import { pathFromStats, watchPath, nearbyFromStats, nearbyHintShown, PATH_LAN, PATH_DIRECT, PATH_RELAYED } from "./connectionPath.js";
 
 const TYPES = ["host", "srflx", "prflx", "relay"];
 
@@ -94,4 +94,60 @@ test("a connection without stats, or whose stats fail, is left alone", async () 
   watchPath({ getStats: () => Promise.reject(new Error("closed")) }, (path) => seen.push(path));
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(seen, []);
+});
+
+/** A relayed connection whose candidates show these public addresses on each side. */
+function relayedWith(mine, theirs, field = "address") {
+  const report = chromeReport("relay", "srflx");
+  mine.forEach((address, i) => report.set(`LP${i}`, { id: `LP${i}`, type: "local-candidate", candidateType: "srflx", [field]: address }));
+  theirs.forEach((address, i) => report.set(`RP${i}`, { id: `RP${i}`, type: "remote-candidate", candidateType: i % 2 ? "prflx" : "srflx", [field]: address }));
+  return report;
+}
+
+test("two devices behind the same public address are nearby", () => {
+  assert.equal(nearbyFromStats(relayedWith(["203.0.113.7"], ["198.51.100.2", "203.0.113.7"])), true);
+  assert.equal(nearbyFromStats(relayedWith(["203.0.113.7"], ["203.0.113.7"], "ip")), true, "older browsers name it ip");
+});
+
+test("different public addresses, private ones only, or none at all are not nearby", () => {
+  assert.equal(nearbyFromStats(relayedWith(["203.0.113.7"], ["198.51.100.2"])), false);
+  assert.equal(nearbyFromStats(relayedWith([], [])), false);
+  assert.equal(nearbyFromStats(null), false);
+  // Host candidates on the same private range say nothing: every home uses 192.168.x.x.
+  const report = chromeReport("relay", "srflx");
+  report.set("LH", { id: "LH", type: "local-candidate", candidateType: "host", address: "192.168.1.5" });
+  report.set("RH", { id: "RH", type: "remote-candidate", candidateType: "host", address: "192.168.1.5" });
+  assert.equal(nearbyFromStats(report), false);
+});
+
+test("the tip shows only when relayed, together, connected and not closed", () => {
+  const relayedTogether = { status: "connected", path: PATH_RELAYED, nearby: true };
+  assert.equal(nearbyHintShown(relayedTogether, false), true);
+  assert.equal(nearbyHintShown(relayedTogether, true), false, "closed stays closed");
+  assert.equal(nearbyHintShown({ ...relayedTogether, nearby: false }, false), false, "apart: a shared Wi-Fi is no help");
+  assert.equal(nearbyHintShown({ ...relayedTogether, path: PATH_LAN }, false), false, "already local");
+  assert.equal(nearbyHintShown({ ...relayedTogether, path: PATH_DIRECT }, false), false, "already direct");
+  assert.equal(nearbyHintShown({ ...relayedTogether, status: "waiting" }, false), false, "not connected");
+  assert.equal(nearbyHintShown(null, false), false);
+});
+
+test("the watcher reports nearby with the path, and again when only nearby changes", async () => {
+  const listeners = {};
+  let report = relayedWith(["203.0.113.7"], ["198.51.100.2"]);
+  const connection = {
+    getStats: () => Promise.resolve(report),
+    addEventListener: (name, fn) => { listeners[name] = fn; },
+    removeEventListener: (name) => { delete listeners[name]; },
+  };
+  const seen = [];
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const stop = watchPath(connection, (path, nearby) => seen.push([path, nearby]));
+  await settle();
+  report = relayedWith(["203.0.113.7"], ["203.0.113.7"]);
+  listeners.iceconnectionstatechange();
+  await settle();
+  listeners.connectionstatechange();
+  await settle();
+  assert.deepEqual(seen, [[PATH_RELAYED, false], [PATH_RELAYED, true]]);
+  stop();
 });

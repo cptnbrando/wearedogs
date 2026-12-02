@@ -30,6 +30,9 @@
 // a caution, not an error.
 .dt-path { flex-shrink: 0; padding: 1px 7px; border: 1px solid currentColor; border-radius: t.$radius; color: t.$success; font-size: t.$small; font-weight: 650; letter-spacing: .06em; line-height: 18px; white-space: nowrap; cursor: help; }
 .dt-path-relayed { color: t.$warning; }
+// The one-line tip under the header when a relayed link could be local. Closes for the visit.
+.dt-nearby-hint { flex-shrink: 0; display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 4px 4px 4px 10px; border: 1px solid t.$warning; border-radius: t.$radius; color: t.$warning; line-height: 1.35; span { flex: 1; min-width: 0; } }
+.dt-nearby-close { flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: transparent; border: 0; color: inherit; cursor: pointer; &:hover { color: t.$ink; } }
 .dt-disconnect { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
 // The Tether switch: an outline when off, lit when both devices have it on,
 // pulsing while one side waits for the other. Phones show the icon alone.
