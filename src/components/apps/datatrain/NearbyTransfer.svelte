@@ -47,6 +47,13 @@
   const TETHER_OFF = 'Tether';
   const TETHER_HINT = 'Tether mode: dogs.red can share more between these two devices, starting with the music player. Play, pause, skip and shuffle stay in step, and this device can work as the remote. It stays on until you close this window, disconnect, or nothing happens for 10 minutes. Both devices have to turn it on.';
   const QR_OPTIONS = { width: 264, margin: 4, errorCorrectionLevel: 'M' };
+  // Which way the connection travels (connectionPath.js), shown beside the status once connected.
+  const PATH_LABELS = { lan: 'LAN', direct: 'DIRECT', relayed: 'RELAYED' };
+  const PATH_HINTS = {
+    lan: 'Local: both devices are on the same network.',
+    direct: 'Direct: straight between your devices over the internet.',
+    relayed: 'Routed through a relay server. Content is end-to-end encrypted.',
+  };
   const STATUS_LABELS = {
     idle: 'Ready to pair', starting: 'Preparing your connection…', waiting: 'Waiting for your other device',
     connecting: 'Connecting · approve on the other device', pending: 'Device requesting access',
@@ -367,6 +374,7 @@
   <header class="dt-air-header">
     <div class="dt-heading"><Radio size={19} aria-hidden="true" /><h2>Air Train</h2><span>Files & text. Both ways.</span></div>
     <div class="dt-connection" class:dt-online={connected} class:dt-connection-up={connected} role="status"><i></i>{STATUS_LABELS[state.status] || state.status}</div>
+    {#if connected && PATH_LABELS[state.path]}<span class="dt-path dt-path-{state.path}" role="status" title={PATH_HINTS[state.path]} aria-label={PATH_HINTS[state.path]}>{PATH_LABELS[state.path]}</span>{/if}
     {#if connected && tether.available}<button type="button" class="dt-tether" class:dt-tether-on={tether.linked} class:dt-tether-asking={tether.on !== tether.peerOn} aria-pressed={tether.on} title={TETHER_HINT} aria-label={TETHER_HINT} onclick={() => tether.setOn(!tether.on)}><Cable size={15} aria-hidden="true" /><span>{tether.on && tether.peerOn ? TETHER_ON : tether.on ? TETHER_WAITING : tether.peerOn ? TETHER_ASKED : TETHER_OFF}</span></button>{/if}
     {#if connected}<button class="dt-quiet dt-disconnect" onclick={() => session.disconnect()}>Disconnect</button>{/if}
     {#if !connected && state.items.length}<button class="dt-quiet dt-disconnect" onclick={restart}>Clear session & reconnect</button>{/if}

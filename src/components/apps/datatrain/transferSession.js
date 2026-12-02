@@ -5,6 +5,7 @@ import {
 } from "./transferPieces.js";
 
 import { describeApp, describePacket } from "./sessionLog.js";
+import { watchPath } from "./connectionPath.js";
 
 export { MAX_FILE_BYTES };
 
@@ -116,7 +117,7 @@ export class TransferSession {
       status: "idle", error: "", code: "", secret: "", peerName: "", pendingName: "", resuming: false,
       selfName: typeof navigator !== "undefined" && /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent)
         ? "Phone or tablet" : "Computer",
-      items: [], busy: false,
+      items: [], busy: false, path: "",
     };
   }
 
@@ -381,7 +382,7 @@ export class TransferSession {
     this.sources.clear();
     this.resumeKey = "";
     clearTimeout(this.resumeDeadline);
-    Object.assign(this.state, { status: "starting", error: "", code: "", secret: "", peerName: "", pendingName: "", resuming: false, items: [] });
+    Object.assign(this.state, { status: "starting", error: "", code: "", secret: "", peerName: "", pendingName: "", resuming: false, items: [], path: "" });
     if (typeof window === "undefined" || !window.RTCPeerConnection || !window.crypto?.getRandomValues || typeof FileReader === "undefined") {
       this.state.status = "unsupported";
       this.state.error = ERRORS.unsupported;
@@ -456,6 +457,13 @@ export class TransferSession {
     this._connectionDeadline(CONNECTION_TIMEOUT, ERRORS.timeout);
     connection.on("open", () => {
       if (this.connection !== connection) return;
+      if (this.stopPath) this.stopPath();
+      // LAN, direct or relayed, for the badge; an ICE restart can change it.
+      this.stopPath = watchPath(connection.peerConnection, (path) => {
+        if (this.connection !== connection) return;
+        this.state.path = path;
+        this._emit();
+      });
       if (this.role === "guest") {
         this._send({ type: "hello", secret: this.state.secret, name: this.state.selfName, caps: CAPABILITIES, resume: this.resumeKey });
         this._connectionDeadline(APPROVAL_TIMEOUT, ERRORS.approval);
@@ -470,6 +478,8 @@ export class TransferSession {
     });
     connection.on("close", () => {
       if (this.connection !== connection) return;
+      if (this.stopPath) this.stopPath();
+      this.state.path = "";
       if (this.role === "host" && this.state.status !== "connected") {
         this._releaseCandidate();
         return;
