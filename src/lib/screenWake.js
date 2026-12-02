@@ -53,9 +53,12 @@ class ScreenWake {
     this.#asking = true;
     try {
       const lock = await navigator.wakeLock.request(WAKE_TYPE);
-      // The browser lets go by itself when the page is hidden: forget the lock, so it is asked for again
+      // The browser lets go by itself when the page is hidden: forget the lock, and when the page is
+      // already back by the time that is said, ask again now (the visibility change came first)
       lock.addEventListener("release", () => {
-        if (this.#lock === lock) this.#lock = null;
+        if (this.#lock !== lock) return;
+        this.#lock = null;
+        this.#ask();
       });
       this.#lock = lock;
     } catch (e) {

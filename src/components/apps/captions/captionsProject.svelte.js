@@ -265,7 +265,7 @@ export class CaptionsProject {
   replaceLines(lines, breaks = null) {
     this.#change(() => {
       this.lines = lines;
-      if (breaks) this.breaks = breaks;
+      if (breaks) this.breaks = cleanBreaks(breaks);
       this.breakSel = -1;
       this.sel = null;
       this.cursor = null;

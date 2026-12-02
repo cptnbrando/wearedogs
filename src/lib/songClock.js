@@ -13,7 +13,8 @@ import { audioCore } from "./AudioCore.svelte.js";
 const MS_PER_SECOND = 1000;
 
 let tickedTime = 0;
-let tickedAt = 0;
+/** When the last report was seen; null until there has been one, so the glide never starts from the page's load. */
+let tickedAt = null;
 
 /** @returns {number} where the song is, in seconds */
 export function songTime() {
@@ -26,7 +27,7 @@ export function songTime() {
     tickedAt = performance.now();
     return reported;
   }
-  if (reported !== tickedTime) {
+  if (tickedAt === null || reported !== tickedTime) {
     tickedTime = reported;
     tickedAt = performance.now();
   }

@@ -50,6 +50,8 @@
   const BIG_NUDGE_S = 0.05;
   const TYPING_TAGS = ["INPUT", "TEXTAREA", "SELECT"];
   const BUTTON_TAG = "BUTTON";
+  /** CaptionsBreaks.svelte's pad: Space presses it rather than playing. */
+  const BREAK_PAD_CLASS = "cap-pad-break";
   const NAV_BUTTON = "cap-nav-btn flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-[0.625rem] sm:min-h-0 sm:text-[0.625rem] md:flex-none md:px-3 md:py-3 md:text-xs xl:text-sm 2xl:px-5 2xl:py-5 2xl:text-lg";
   const CLOSE_TITLE = "Close this and open something else. Your work stays saved on this device.";
 
@@ -171,6 +173,8 @@
       case " ":
         if (event.repeat) return true;
         if (project.tapping) project.tap(media.now());
+        // Space on the focused Breakpoints pad presses it, as Space presses any button
+        else if (event.target && event.target.classList && event.target.classList.contains(BREAK_PAD_CLASS)) project.addBreak(media.now());
         else media.toggle();
         return true;
       case "Backspace":

@@ -28,6 +28,8 @@ const MAX_WORDS_PER_LINE = 80;
 const MAX_WORD_LENGTH = 80;
 const MAX_SECONDS = 6 * 60 * 60;
 const MAX_BREAKS = 400;
+/** Times are kept to the hundredth of a second, as the page keeps them (src/lib/lyricsFormat.js). */
+const TIME_STEPS_PER_SECOND = 100;
 const FORMAT_VERSION = 1;
 const LIST_CACHE_SECONDS = 120;
 const VERSIONED_CACHE_SECONDS = 30 * 24 * 60 * 60;
@@ -74,6 +76,9 @@ export default {
     if (!success) return reply(429, { error: "Slow down" }, cors);
     if (!(await isAdmin(request, env))) return reply(401, { error: "Sign in" }, cors);
     if (!id) return reply(400, { error: "Bad request" }, cors);
+    // A body that is not lyrics is turned away before it costs a write or empties the cache
+    const lyrics = request.method === "PUT" ? await readLyrics(request) : null;
+    if (request.method === "PUT" && !lyrics) return reply(400, { error: "Those lyrics could not be read." }, cors);
     if (!(await spendWrites(env, APP, LYRICS_WRITE_ROWS, LYRICS_DAILY_WRITE_CAP))) {
       return reply(429, { error: "Too many saves today. Try again tomorrow." }, cors);
     }
@@ -83,8 +88,6 @@ export default {
       const outcome = await env.DB.prepare(DELETE_SQL).bind(id).run();
       return reply(200, { deleted: outcome.meta.changes > 0 }, cors);
     }
-    const lyrics = await readLyrics(request);
-    if (!lyrics) return reply(400, { error: "Those lyrics could not be read." }, cors);
     const updatedAt = Date.now();
     const outcome = await env.DB.prepare(SAVE_SQL).bind(id, JSON.stringify(lyrics), updatedAt, MAX_TRACKS).run();
     if (!outcome.meta.changes) return reply(409, { error: "The lyrics shelf is full." }, cors);
@@ -151,5 +154,7 @@ async function readLyrics(request) {
   }
   if (given.b === undefined) return { v: FORMAT_VERSION, lines };
   if (!Array.isArray(given.b) || given.b.length > MAX_BREAKS || !given.b.every(isTime)) return null;
-  return { v: FORMAT_VERSION, lines, b: given.b.slice().sort((a, b) => a - b) };
+  // Stored as the page keeps them: to the hundredth, in order, each moment once
+  const breaks = given.b.map((time) => Math.round(time * TIME_STEPS_PER_SECOND) / TIME_STEPS_PER_SECOND).sort((a, b) => a - b);
+  return { v: FORMAT_VERSION, lines, b: breaks.filter((time, i) => i === 0 || time !== breaks[i - 1]) };
 }

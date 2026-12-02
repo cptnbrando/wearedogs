@@ -177,16 +177,27 @@ class PresetDeck {
     engine.setHidden(this.disliked);
     engine.canAdvance = () => !this.#link || this.#link.leads();
     this.#followedId = undefined;
+    this.#syncTick();
+  }
+
+  /**
+   * The choreography is checked against the song only while the listener chose it: with the
+   * clock or nothing moving the show on, there is nothing to check and nothing wakes up.
+   */
+  #syncTick() {
+    const wanted = !!this.#engine && this.timer === TIMER_CHOREO;
+    if (wanted === !!this.#choreoTick) return;
     clearInterval(this.#choreoTick);
-    this.#choreoTick = setInterval(() => this.#follow(), CHOREO_TICK_MS);
+    this.#choreoTick = wanted ? setInterval(() => this.#follow(), CHOREO_TICK_MS) : null;
+    // Picked up again later: the song's place is learned afresh, so the time between counts as a seek
+    this.#followedId = undefined;
   }
 
   /** @param {object} engine - the engine that is going away */
   detach(engine) {
     if (this.#engine !== engine) return;
     this.#engine = null;
-    clearInterval(this.#choreoTick);
-    this.#choreoTick = null;
+    this.#syncTick();
   }
 
   /**
@@ -321,6 +332,7 @@ class PresetDeck {
     this.timer = mode;
     this.#save();
     this.#apply();
+    this.#syncTick();
   }
 
   /**

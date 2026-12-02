@@ -52,7 +52,8 @@ const pad = (value, length = 2) => String(value).padStart(length, "0");
  */
 export function cleanBreaks(raw) {
   if (!Array.isArray(raw)) return [];
-  const times = raw.filter(isTime).map(round).sort((a, b) => a - b);
+  // Bounded before any work, so a corrupt or crafted file cannot freeze the page
+  const times = raw.slice(0, MAX_BREAKS).filter(isTime).map(round).sort((a, b) => a - b);
   return times.filter((time, i) => i === 0 || time !== times[i - 1]).slice(0, MAX_BREAKS);
 }
 
