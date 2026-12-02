@@ -32,8 +32,7 @@
       <span class="tv-strip-name whitespace-nowrap text-[0.625rem] md:text-xs 2xl:text-lg">{tvRemote.couch ? "COUCH MODE" : "TV REMOTE"}</span>
       <span class="tv-strip-hint hidden whitespace-nowrap text-[0.625rem] lg:inline xl:text-xs 2xl:text-lg">NUDGE TO MOVE · CLICK TO PRESS · BACK TO CLOSE</span>
       <span class="tv-strip-hint whitespace-nowrap text-[0.625rem] md:text-xs 2xl:text-lg">· SWING THE MOUSE OR TAP TO STOP</span>
-      <!-- Not announced: a screen reader would read out every nudge -->
-      <span class="tv-strip-last hidden min-w-0 truncate text-[0.625rem] sm:inline md:text-xs 2xl:text-lg" aria-live="off">{tvRemote.last.toUpperCase()}</span>
+      <span class="tv-strip-last hidden min-w-0 truncate text-[0.625rem] sm:inline md:text-xs 2xl:text-lg">{tvRemote.last.toUpperCase()}</span>
       <button
         type="button"
         class="tv-strip-off flex h-7 w-7 shrink-0 items-center justify-center 2xl:h-11 2xl:w-11"
@@ -45,10 +44,13 @@
         <X class="h-4 w-4 2xl:h-6 2xl:w-6" aria-hidden="true" />
       </button>
     {:else}
-      <span class="tv-strip-last min-w-0 truncate pr-2 text-[0.625rem] md:text-xs 2xl:text-lg" role="status">{tvRemote.notice.toUpperCase()}</span>
+      <span class="tv-strip-last min-w-0 truncate pr-2 text-[0.625rem] md:text-xs 2xl:text-lg" aria-hidden="true">{tvRemote.notice.toUpperCase()}</span>
     {/if}
   </div>
 {/if}
+<!-- The one live region, there from the start and only its words changing, so a screen
+     reader says why the mode switched itself off (and not every nudge) -->
+<span class="sr-only" role="status">{tvRemote.notice}</span>
 
 <style lang="scss">
   @use "../styles/variables" as *;

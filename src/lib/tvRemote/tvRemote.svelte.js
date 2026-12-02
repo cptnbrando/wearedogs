@@ -26,7 +26,7 @@
  * it on and ?tv=0 off. The choice is kept on the device; couch mode is not
  * (full screen needs a press every time).
  */
-import { move, accept, back, ownsArrow, keysAreaShown, stepSelect, stepRange, closestOf } from "./spatialNav.js";
+import { move, accept, back, ownsArrow, keysAreaShown, stepSelect, stepRange, closestOf, scope } from "./spatialNav.js";
 
 const SAVED_KEY = "dogs-tv-remote";
 /** ?tv=1 or ?tv=0 in the address. Read with a pattern: URLSearchParams is newer than the oldest browsers served. */
@@ -52,6 +52,11 @@ const ARROW = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "Arr
 const DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 const SIGN = { up: "↑", down: "↓", left: "←", right: "→" };
 const SWALLOWED = ["click", "dblclick", "auxclick", "pointerdown", "pointerup", "mousedown", "mouseup"];
+/**
+ * The cursor crossing things as it is nudged: the page must not take it for a mouse's hover,
+ * or a part that follows the mouse (the toolbox's grid) would move under the remote.
+ */
+const HOVERS = ["mouseover", "mouseout", "mouseenter", "mouseleave", "pointerover", "pointerout", "pointerenter", "pointerleave"];
 
 class TvRemote {
   on = $state(false);
@@ -276,8 +281,17 @@ function onKey(e) {
   if (e.key !== "Escape") return;
   // Listeners added later than this one run after it: look once they all have
   setTimeout(() => {
-    if (!e.defaultPrevented) back();
+    if (e.defaultPrevented || back()) return;
+    // Nothing to close, and no panel open (the landing): focus is let go, so the
+    // page's own keys (the letters, the flag) are its again
+    const el = document.activeElement;
+    if (scope() === document.body && el && el !== document.body && el.blur) el.blur();
   }, 0);
+}
+
+/** The cursor crossing things while the mode is on: no hover reaches the page. */
+function onHover(e) {
+  if (tvRemote.on && e.isTrusted && e.pointerType !== TOUCH) e.stopPropagation();
 }
 
 /** Browsers too old for pointer events say a finger touched only this way: the mode steps aside. */
@@ -297,6 +311,8 @@ export function installTvRemote() {
   // Capture, on the window: before anything on the page sees the movement or the click
   for (const type of ["pointermove", "mousemove"]) window.addEventListener(type, onMove, true);
   for (const type of SWALLOWED) window.addEventListener(type, onClick, true);
+  // Capture reaches even the events that do not bubble (mouseenter), before their element does
+  for (const type of HOVERS) window.addEventListener(type, onHover, true);
   // Capture, so a TV's arrow is taken before the page or the browser acts on it
   window.addEventListener("keydown", onKey, true);
   if (!HAS_POINTER_EVENTS) window.addEventListener("touchstart", onTouch, { capture: true, passive: true });

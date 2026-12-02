@@ -270,7 +270,6 @@ export function keysAreaShown() {
 /** Whether an element keeps an arrow key for itself (a caret to move, a value to change). */
 export function ownsArrow(el, dir, e) {
   if (!el || el === document.body) return false;
-  if (closestOf(el, KEYS_AREA)) return true;
   if (el.tagName === "TEXTAREA" || el.isContentEditable) return true;
   if (el.tagName === "SELECT") return dir === "up" || dir === "down";
   if (el.tagName === "INPUT") {
