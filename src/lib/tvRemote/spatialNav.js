@@ -53,6 +53,18 @@ export function closestOf(el, selector) {
   return null;
 }
 
+/**
+ * The index of the first item that passes, or -1. Array find and findIndex are newer than the
+ * oldest browsers this site serves (Chrome 45), and this works on a NodeList too.
+ * @param {ArrayLike<any>} list
+ * @param {(item: any) => boolean} test
+ * @returns {number}
+ */
+function firstIndex(list, test) {
+  for (let i = 0; i < list.length; i++) if (test(list[i])) return i;
+  return -1;
+}
+
 const rectOf = (el) => el.getBoundingClientRect();
 const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const last = (list) => (list.length ? list[list.length - 1] : null);
@@ -134,8 +146,12 @@ function roughCandidates(root) {
 /** Where focus starts in a scope: what it marks with data-autofocus, else the first thing in it. */
 function startIn(root = scope()) {
   const clips = new Map();
-  const marked = Array.prototype.find.call(root.querySelectorAll("[data-autofocus]"), (el) => mightTake(el) && canTake(el, clips));
-  return marked || roughCandidates(root).find((el) => canTake(el, clips)) || null;
+  const marks = root.querySelectorAll("[data-autofocus]");
+  const markedAt = firstIndex(marks, (el) => mightTake(el) && canTake(el, clips));
+  if (markedAt !== -1) return marks[markedAt];
+  const rough = roughCandidates(root);
+  const roughAt = firstIndex(rough, (el) => canTake(el, clips));
+  return roughAt === -1 ? null : rough[roughAt];
 }
 
 function reducedMotion() {
@@ -209,8 +225,8 @@ export function move(dir) {
   ranked.sort((a, b) => a.tier - b.tier || a.score - b.score);
   // Then the slow checks, best first, until one passes: usually the first does
   const clips = new Map();
-  const next = ranked.find((entry) => canTake(entry.el, clips));
-  return next ? focusEl(next.el) : false;
+  const nextAt = firstIndex(ranked, (entry) => canTake(entry.el, clips));
+  return nextAt === -1 ? false : focusEl(ranked[nextAt].el);
 }
 
 /** @returns {boolean} the element is a field that is typed into */
@@ -225,7 +241,7 @@ function fire(el) {
 /** Moves a dropdown one option along: a remote cannot open the browser's own list. */
 export function stepSelect(el, by) {
   const options = Array.prototype.filter.call(el.options, (o) => !o.disabled);
-  const at = options.findIndex((o) => o.value === el.value);
+  const at = firstIndex(options, (o) => o.value === el.value);
   const next = options[(at + by + options.length) % options.length];
   if (!next || next.value === el.value) return;
   el.value = next.value;
@@ -251,11 +267,12 @@ export function accept(el) {
 export function back() {
   const top = last(openModals());
   if (!top) return false;
-  const labelled = Array.prototype.find.call(top.querySelectorAll(LABELLED), (el) => {
+  const labelledAll = top.querySelectorAll(LABELLED);
+  const labelledAt = firstIndex(labelledAll, (el) => {
     const label = el.getAttribute("aria-label").toLowerCase();
     return CLOSER_LABELS.some((word) => label.indexOf(word) === 0);
   });
-  const closer = top.querySelector(CLOSER_MARKED) || labelled;
+  const closer = top.querySelector(CLOSER_MARKED) || (labelledAt === -1 ? null : labelledAll[labelledAt]);
   if (!closer) return false;
   closer.click();
   return true;
