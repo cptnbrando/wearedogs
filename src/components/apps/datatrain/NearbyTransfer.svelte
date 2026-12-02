@@ -389,7 +389,7 @@
           <li><span>3</span>Send files or paste text, either way.</li>
         </ol>
         <p class="dt-pair-help">Keep both pages open. Use the same Wi-Fi for the best connection.</p>
-        <p class="dt-tech">Runs on <a href={WEBRTC_URL} target="_blank" rel="noopener noreferrer">WebRTC</a> and the free public <a href={PEERJS_URL} target="_blank" rel="noopener noreferrer">PeerJS</a> servers. Your data stays encrypted, even when it passes through them.</p>
+        <p class="dt-tech">Runs on <a href={WEBRTC_URL} target="_blank" rel="noopener noreferrer">WebRTC</a> and the free public <a href={PEERJS_URL} target="_blank" rel="noopener noreferrer">PeerJS</a> servers. They see who met and when, never your data: it is sealed with a key from your QR code.</p>
       </div>
       <div class="dt-pair-action">
         {#if state.status === 'reconnecting'}
@@ -464,7 +464,7 @@
         <div class="dt-help-head"><h3 id="dt-help-title">How sharing works</h3><button type="button" class="dt-icon-button" bind:this={helpClose} onclick={closeHelp} aria-label="Close"><X size={16} /></button></div>
         <ul>
           <li>Air Train runs on <a href={WEBRTC_URL} target="_blank" rel="noopener noreferrer">WebRTC</a>, the browser standard for device-to-device connections. Your browsers find each other through the free public <a href={PEERJS_URL} target="_blank" rel="noopener noreferrer">PeerJS</a> servers.</li>
-          <li>Files and text are encrypted between your two devices. When your networks allow it, they go straight across. When a network blocks that, the encrypted data passes through a PeerJS relay server, which cannot read it. Nothing is stored on DOGS servers.</li>
+          <li>Files and text are sealed between your two devices with a key from the QR code, which never leaves them. When your networks allow it, they go straight across. When a network blocks that, the sealed data passes through a PeerJS relay server, which cannot read it. Nothing is stored on DOGS servers.</li>
           {#each HELP_POINTS as point}<li>{point}</li>{/each}</ul>
       </div>
     </div>

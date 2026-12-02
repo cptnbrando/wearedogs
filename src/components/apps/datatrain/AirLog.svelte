@@ -13,10 +13,10 @@
   const ROUTE_EVERY_MS = 5000;
   const ROUTE_WORDS = {
     direct: "Straight between your two devices.",
-    relay: "Through a free relay server, because a network blocked the straight way. It passes the encrypted data on and cannot read it.",
+    relay: "Through a free relay server, because a network blocked the straight way. It passes the sealed data on and cannot read it.",
     "": "Not connected right now.",
   };
-  const SENT_WORDS = "What goes across: the files and notes you send; the music player's buttons, the song's id and where it is; the visualizer preset's name and the sound's loudness for its picture; a heartbeat every few seconds. Never your passcodes, PINs or keys. The free PeerJS server only introduces the two devices; after that it sees nothing.";
+  const SENT_WORDS = "What goes across: the files and notes you send; the music player's buttons, the song's id and where it is; the visualizer preset's name and the sound's loudness for its picture; a heartbeat every few seconds. Never your passcodes, PINs or keys, not even the secret in the QR code: each device only proves it holds it. The free PeerJS server only introduces the two devices: it sees who met and when, never what you send.";
   const TIME_FORMAT = { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false };
 
   /** @type {{ onClose: () => void }} */
@@ -46,7 +46,7 @@
   </div>
 
   <div class="dt-log-facts grid grid-cols-1 gap-1 text-xs sm:grid-cols-2 md:grid-cols-2 md:text-sm lg:grid-cols-2 xl:grid-cols-3 2xl:text-base">
-    <p><Lock size={12} aria-hidden="true" /> Encrypted end to end between your devices (WebRTC, DTLS).</p>
+    <p><Lock size={12} aria-hidden="true" /> Sealed end to end with a key from your QR code, which never leaves your devices.</p>
     <p>Route: {ROUTE_WORDS[route] || ROUTE_WORDS[""]}</p>
     <p>Heartbeats {tether.beats} · song-time and visualizer ticks {tether.ticks}{tether.loopStopped ? " · loop stopped" : ""}</p>
   </div>
