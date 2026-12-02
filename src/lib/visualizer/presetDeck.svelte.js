@@ -83,6 +83,8 @@ class PresetDeck {
   /** The song and the place in it at the last check, to tell playing on from a seek or a new song. Undefined: not checked yet. */
   #followedId = undefined;
   #followedAt = 0;
+  /** Whether that place came from this tab's own sound, or a glide between another device's reports. */
+  #followedExact = false;
   /** The tether's link while two devices are in step: { send(name), leads() }, else null. */
   #link = null;
   /** A preset another device asked for, until it is on screen here (it is not sent back). */
@@ -209,7 +211,12 @@ class PresetDeck {
     const engine = this.#engine;
     if (!engine) return;
     const trackId = this.#songId();
-    const sameSong = this.#followedId === trackId;
+    const now = songTime();
+    const exact = songTimeIsExact();
+    // The sound moving to or from this device is a handover, not playing on: it counts as a seek,
+    // so a breakpoint the glide already passed is not crossed a second time
+    const sameSong = this.#followedId === trackId && this.#followedExact === exact;
+    this.#followedExact = exact;
     // The open player asks for each song's lyrics itself, before this check comes round. With only
     // the dogs' stage on screen nothing has: they are asked for here, once for the song
     if (!sameSong && lyrics.trackId !== trackId) {
@@ -218,13 +225,12 @@ class PresetDeck {
     }
     // A new song can change what moves the show on: the engine's clock is kept in step
     this.#applyTimer();
-    const now = songTime();
     const from = this.#followedAt;
     this.#followedId = trackId;
     // A clock gliding ahead between another device's reports gets pulled back a little: the song
     // counts from the furthest point reached, so a breakpoint is never crossed twice. Further back is a
     // seek. This tab's own sound is never a guess: going back there is always a seek.
-    const pulledBack = sameSong && !songTimeIsExact() && now < from && from - now <= MAX_PLAYED_GAP_S;
+    const pulledBack = sameSong && !exact && now < from && from - now <= MAX_PLAYED_GAP_S;
     if (!pulledBack) this.#followedAt = now;
     if (this.mode !== TIMER_CHOREO || !sameSong || !audioCore.isPlaying) return;
     if (now <= from || now - from > MAX_PLAYED_GAP_S) return;

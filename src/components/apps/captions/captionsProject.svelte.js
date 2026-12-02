@@ -227,6 +227,8 @@ export class CaptionsProject {
   setBreakTime(seconds, continued = false) {
     if (this.breakSel === -1) return false;
     const moved = edit.roundTime(Math.max(0, seconds));
+    // Where it already is: nothing changes, and nothing goes on the undo list
+    if (moved === this.breaks[this.breakSel]) return false;
     // Landing on another breakpoint would merge the two: it stays where it was instead
     const others = this.breaks.filter((time, i) => i !== this.breakSel);
     if (edit.breakNear(others, moved, BREAK_SAME_S) !== -1) return false;
