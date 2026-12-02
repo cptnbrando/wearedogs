@@ -12,7 +12,7 @@
   import { Check, RotateCcw, Volume2 } from "lucide-svelte";
   import { linesToText, lineStart, lineIndexAtTime, clock } from "./captionsEdit.js";
 
-  const BUTTON = "cap-btn px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
+  const BUTTON = "cap-btn min-h-11 px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
   const PLACEHOLDER = "Write the words here, a row for each line.\n\nA blank row between verses.";
   const DISCARD_LABEL = "Throw away these changes";
   const DISCARD_ASK = "Throw away everything you changed here and show the lines as they are? This cannot be undone.";

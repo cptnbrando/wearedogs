@@ -5,12 +5,16 @@
  * and by the Captions app.
  *
  * The shape:
- *   { v: 1, lines: [{ w: [[seconds, "word"], ...], e: seconds }] }
+ *   { v: 1, lines: [{ w: [[seconds, "word"], ...], e: seconds }], b: [seconds, ...] }
  * A line is what shows at once. Each word carries the moment it is said, and
- * `e` is the moment the line is over.
+ * `e` is the moment the line is over. `b` is the song's choreography: the
+ * breakpoints, the moments the visualizer moves on to its next preset
+ * (lib/visualizer/presetDeck.svelte.js). It is left out when there are none.
  */
 
 export const LYRICS_VERSION = 1;
+/** The most breakpoints one song keeps. */
+export const MAX_BREAKS = 400;
 /** A line longer than this is cut in two, so the player never needs a second row. */
 export const MAX_LINE_CHARS = 30;
 const MAX_LINES = 1500;
@@ -35,11 +39,41 @@ const TAGS = /<[^>]*>/g;
 const LINE_LINGER_S = 0.9;
 
 /** @typedef {{ w: [number, string][], e: number }} LyricLine */
-/** @typedef {{ v: number, lines: LyricLine[] }} Lyrics */
+/** @typedef {{ v: number, lines: LyricLine[], b?: number[] }} Lyrics */
 
 const round = (seconds) => Math.round(seconds * 100) / 100;
 const isTime = (value) => typeof value === "number" && isFinite(value) && value >= 0 && value <= MAX_SECONDS;
 const pad = (value, length = 2) => String(value).padStart(length, "0");
+
+/**
+ * Breakpoints rebuilt from anything: real times only, each one once, in order.
+ * @param {any} raw
+ * @returns {number[]}
+ */
+export function cleanBreaks(raw) {
+  if (!Array.isArray(raw)) return [];
+  const times = raw.filter(isTime).map(round).sort((a, b) => a - b);
+  return times.filter((time, i) => i === 0 || time !== times[i - 1]).slice(0, MAX_BREAKS);
+}
+
+/**
+ * Whether a breakpoint falls in a stretch of time: after `from`, up to and including `to`.
+ * @param {number[]} breaks - in order
+ * @param {number} from
+ * @param {number} to
+ * @returns {boolean}
+ */
+export function breakBetween(breaks, from, to) {
+  let low = 0;
+  let high = breaks.length - 1;
+  // The first breakpoint after `from`
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    if (breaks[middle] <= from) low = middle + 1;
+    else high = middle - 1;
+  }
+  return low < breaks.length && breaks[low] <= to;
+}
 
 /** @param {LyricLine} line @returns {string} the line as plain text */
 export function lineText(line) {
@@ -69,7 +103,8 @@ export function cleanLyrics(raw) {
   }
   if (!lines.length) return null;
   lines.sort((a, b) => a.w[0][0] - b.w[0][0]);
-  return { v: LYRICS_VERSION, lines };
+  const breaks = cleanBreaks(raw.b);
+  return breaks.length ? { v: LYRICS_VERSION, lines, b: breaks } : { v: LYRICS_VERSION, lines };
 }
 
 /**
@@ -99,7 +134,7 @@ export function splitLongLines(lyrics, maxChars = MAX_LINE_CHARS) {
     }
     lines.push({ w: piece, e: line.e });
   }
-  return { v: LYRICS_VERSION, lines };
+  return lyrics.b ? { v: LYRICS_VERSION, lines, b: lyrics.b } : { v: LYRICS_VERSION, lines };
 }
 
 /**

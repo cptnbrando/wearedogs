@@ -42,7 +42,7 @@
     { code: "zh", name: "Chinese" },
   ];
   const NOTHING_HEARD = "No words were heard in that sound.";
-  const ACTION_BUTTON = "px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
+  const ACTION_BUTTON = "min-h-11 px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
 
   /** @type {{ media: import("./captionsMedia.svelte.js").CaptionsMedia, project: import("./captionsProject.svelte.js").CaptionsProject }} */
   let { media, project } = $props();
@@ -154,7 +154,7 @@
 
     <div class="grid grid-cols-2 items-center gap-2 sm:grid-cols-2 md:gap-3 lg:grid-cols-2 xl:grid-cols-2 2xl:gap-4">
       {#if isOnline}
-        <select class="cap-input px-2 py-2 text-xs md:text-sm 2xl:px-4 2xl:py-3 2xl:text-lg" aria-label="The language spoken" bind:value={language} disabled={running}>
+        <select class="cap-input min-h-11 px-2 py-2 text-xs md:text-sm 2xl:px-4 2xl:py-3 2xl:text-lg" aria-label="The language spoken" bind:value={language} disabled={running}>
           {#each LANGUAGES as option (option.code)}
             <option value={option.code}>{option.name}</option>
           {/each}

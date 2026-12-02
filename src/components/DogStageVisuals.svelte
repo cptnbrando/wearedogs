@@ -22,6 +22,7 @@
   import { audioCore } from "../lib/AudioCore.svelte.js";
   import { MilkdropEngine, milkdropSupported } from "../lib/visualizer/MilkdropEngine.js";
   import { presetDeck } from "../lib/visualizer/presetDeck.svelte.js";
+  import { screenWake } from "../lib/screenWake.js";
 
   /** @type {{ target?: HTMLElement | null }} target: the stage element that goes full screen */
   let { target = null } = $props();
@@ -81,6 +82,11 @@
     }
     target.requestFullscreen().catch(fill);
   }
+
+  // Full screen with music playing keeps the screen on, as a full-screen video does (lib/screenWake.js)
+  $effect(() => {
+    if (full && playing) return screenWake.hold();
+  });
 
   // The music stopped: the buttons go, and so does a stage that was filling the window
   $effect(() => {

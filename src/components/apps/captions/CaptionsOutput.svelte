@@ -1,8 +1,8 @@
 <script>
   /**
    * Files: bring captions in, take them out, and, for a song from the player,
-   * put the lyrics into the player (on this device, or for everyone when the
-   * owner is signed in).
+   * put the lyrics and the visualizer's breakpoints into the player (on this
+   * device, or for everyone when the owner is signed in).
    */
   import { Upload, Download, Smartphone, CloudUpload, CloudOff, Trash2, RefreshCw } from "lucide-svelte";
   import { lyrics } from "../../../lib/lyrics.svelte.js";
@@ -16,7 +16,7 @@
 
   const NOTHING_TIMED = "Nothing is timed yet. Tap along, or bring in a file with times.";
   const NOT_READ = "Nothing could be read from that file.";
-  const ROW_BUTTON = "cap-btn cap-btn-row px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
+  const ROW_BUTTON = "cap-btn cap-btn-row min-h-11 px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
 
   /** @type {{ project: import("./captionsProject.svelte.js").CaptionsProject }} */
   let { project } = $props();
@@ -38,6 +38,9 @@
     failed = isError;
   }
 
+  /** What went into the player with the lyrics: the end of a sentence, "" when there are no breakpoints. */
+  const choreography = (timed) => (timed.b ? `, and its visualizer changes preset at ${timed.b.length} ${timed.b.length === 1 ? "breakpoint" : "breakpoints"}` : "");
+
   /** @returns {import("../../../lib/lyricsFormat.js").Lyrics | null} what is timed, or null after saying nothing is */
   function timedLyrics() {
     const timed = project.lyrics();
@@ -49,10 +52,10 @@
     const file = event.currentTarget.files[0];
     event.currentTarget.value = "";
     if (!file) return;
-    const lines = readCaptionsFile(file.name, await file.text());
+    const { lines, breaks } = readCaptionsFile(file.name, await file.text());
     if (!lines.length) return say(NOT_READ, true);
-    project.replaceLines(lines);
-    say(`Brought in ${lines.length} lines from ${file.name}.`);
+    project.replaceLines(lines, breaks);
+    say(`Brought in ${lines.length} lines${breaks ? ` and ${breaks.length} breakpoints` : ""} from ${file.name}.`);
   }
 
   function exportAs(format) {
@@ -65,7 +68,7 @@
   function useHere() {
     const timed = timedLyrics();
     if (!timed) return;
-    if (lyrics.saveLocal(project.trackId, timed)) say("On this device now: the player shows these lyrics for this song.");
+    if (lyrics.saveLocal(project.trackId, timed)) say(`On this device now: the player shows these lyrics for this song${choreography(timed)}.`);
     else say("This browser would not store the lyrics.", true);
   }
 
@@ -85,7 +88,7 @@
     }
     busy = false;
     if (!current) return say("This song has no lyrics yet.", true);
-    project.replaceLines(linesFromLyrics(current));
+    project.replaceLines(linesFromLyrics(current), current.b || []);
     say("Loaded the song's current lyrics.");
   }
 
@@ -95,7 +98,7 @@
     busy = true;
     const answer = await lyrics.publish(project.trackId, timed, admin.token);
     busy = false;
-    say(answer.ok ? "Published. Everyone's player shows these lyrics." : answer.error, !answer.ok);
+    say(answer.ok ? `Published. Everyone's player shows these lyrics${choreography(timed)}.` : answer.error, !answer.ok);
   }
 
   async function takeDown() {
@@ -114,6 +117,7 @@
   {#if isSong}
     <section class="flex flex-col gap-2 md:gap-3">
       <h3 class="cap-heading text-xs md:text-sm 2xl:text-lg">This song in the player</h3>
+      <p class="cap-muted text-xs md:text-sm 2xl:text-lg">The lyrics go in with their breakpoints: {project.breaks.length || "none"} so far.</p>
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3 lg:grid-cols-1 xl:grid-cols-2 2xl:gap-4">
         <button type="button" class={ROW_BUTTON} onclick={useHere}>
           <Smartphone size={16} /> Use on this device

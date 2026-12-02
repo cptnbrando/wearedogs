@@ -8,15 +8,14 @@
    * the big one over the full-screen visualizer, placed top, middle or bottom
    * (lib/lyrics.svelte.js keeps the listener's choice).
    *
-   * The clock is the audio element's own, read every frame, so a word lands
-   * on the beat it was timed to rather than on the player's slower tick.
+   * The clock is the song's own (lib/songClock.js), read every frame, so a word
+   * lands on the beat it was timed to rather than on the player's slower tick.
    */
   import { tick } from "svelte";
-  import { audioCore } from "../../lib/AudioCore.svelte.js";
+  import { songTime } from "../../lib/songClock.js";
   import { lyrics, LYRIC_FONTS, LYRIC_SIZES } from "../../lib/lyrics.svelte.js";
   import { lineOnScreen } from "../../lib/lyricsFormat.js";
 
-  const MS_PER_SECOND = 1000;
   const SUNG_CLASS = "sung";
   const VARIANT_STAGE = "stage";
 
@@ -32,24 +31,6 @@
   let line = $derived(lines && lineIndex >= 0 ? lines[lineIndex] : null);
   let fontStack = $derived(LYRIC_FONTS.find((font) => font.id === lyrics.font).stack);
   let sizeScale = $derived(variant === VARIANT_STAGE ? LYRIC_SIZES.find((size) => size.id === lyrics.size).scale : 1);
-
-  // The player's own time moves in ticks; between two of them the clock glides.
-  let tickedTime = 0;
-  let tickedAt = 0;
-  $effect(() => {
-    tickedTime = audioCore.currentTime;
-    tickedAt = performance.now();
-  });
-
-  /** @returns {number} where the song is, in seconds */
-  function songTime() {
-    const el = audioCore.primaryAudio();
-    // This tab makes the sound: its element knows the time to the sample
-    if (el && el.src && !el.paused) return el.currentTime;
-    if (!audioCore.isPlaying) return audioCore.currentTime;
-    // Another tab or device plays it: glide from the last time it reported
-    return tickedTime + (performance.now() - tickedAt) / MS_PER_SECOND;
-  }
 
   let sungCount = 0;
 

@@ -227,22 +227,28 @@ export class MilkdropEngine {
     this.loadPreset(list.indexOf(name) === -1 ? list[0] : name, blend);
   }
 
-  /** The next preset in the list, wrapping round. One just turned down is no longer in it: the next name after it is. */
-  next() {
+  /**
+   * The next preset in the list, wrapping round. One just turned down is no longer in it: the next name after it is.
+   * @param {number} [blend] seconds to melt into it
+   */
+  next(blend = BLEND_SECONDS) {
     const list = this.list();
     if (!list.length) return;
     const at = list.indexOf(this.current);
     if (at !== -1) {
-      this.loadPreset(list[(at + 1) % list.length]);
+      this.loadPreset(list[(at + 1) % list.length], blend);
       return;
     }
-    this.loadPreset(list.find((name) => name.localeCompare(this.current) > 0) || list[0]);
+    this.loadPreset(list.find((name) => name.localeCompare(this.current) > 0) || list[0], blend);
   }
 
-  /** Moves on the way the listener set it: a random preset, or the next in order. */
-  advance() {
-    if (this.shuffle) this.random();
-    else this.next();
+  /**
+   * Moves on the way the listener set it: a random preset, or the next in order.
+   * @param {number} [blend] seconds to melt into it (the song's choreography asks for a quick one)
+   */
+  advance(blend = BLEND_SECONDS) {
+    if (this.shuffle) this.random(blend);
+    else this.next(blend);
   }
 
   /** The preset that was on before this one; with none, the one before it in the list. */
@@ -259,7 +265,7 @@ export class MilkdropEngine {
     this.loadPreset(list[(at - 1 + list.length) % list.length], BLEND_SECONDS, false);
   }
 
-  /** Auto-advance: another preset every AUTO_ADVANCE_MS. */
+  /** Auto-advance by the clock: another preset every AUTO_ADVANCE_MS. presetDeck turns it off while a song's choreography leads. */
   setAuto(on) {
     this.auto = !!on;
     this.restartAuto();

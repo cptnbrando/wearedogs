@@ -1,0 +1,29 @@
+/**
+ * songClock.js
+ * Where the song is, to the frame: for anything that must land on a beat (the
+ * lyric line's words, the visualizer's choreographed preset changes).
+ *
+ * The player's own `currentTime` moves in ticks a few times a second. When
+ * this tab makes the sound, its audio element knows the time to the sample.
+ * When another tab or device plays it, the clock glides forward from the last
+ * tick it reported.
+ */
+import { audioCore } from "./AudioCore.svelte.js";
+
+const MS_PER_SECOND = 1000;
+
+let tickedTime = 0;
+let tickedAt = 0;
+
+/** @returns {number} where the song is, in seconds */
+export function songTime() {
+  const el = audioCore.primaryAudio();
+  if (el && el.src && !el.paused) return el.currentTime;
+  const reported = audioCore.currentTime;
+  if (!audioCore.isPlaying) return reported;
+  if (reported !== tickedTime) {
+    tickedTime = reported;
+    tickedAt = performance.now();
+  }
+  return tickedTime + (performance.now() - tickedAt) / MS_PER_SECOND;
+}

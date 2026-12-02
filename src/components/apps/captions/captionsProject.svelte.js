@@ -1,13 +1,15 @@
 /**
  * captionsProject.svelte.js
  * The captions being worked on in the Captions app: the lines, which word is
- * selected, tap along's place, undo, and saving to the device as you go.
+ * selected, tap along's place, the song's breakpoints (where the visualizer
+ * changes preset), undo, and saving to the device as you go.
  *
  * Every change goes through a method here, so each one can be undone and each
  * one is saved (captionsStore.js) a moment later. The changes themselves are
  * the plain functions of captionsEdit.js.
  */
 import * as edit from "./captionsEdit.js";
+import { cleanBreaks } from "../../../lib/lyricsFormat.js";
 import { saveProject, loadProject, projectKey } from "./captionsStore.js";
 import { timeWrittenWords } from "./captionsAlign.js";
 
@@ -25,6 +27,14 @@ export class CaptionsProject {
   lines = $state([]);
   /** @type {import("./captionsEdit.js").Spot | null} the selected word */
   sel = $state(null);
+  /**
+   * The song's breakpoints, in order: the moments the visualizer moves on to
+   * its next preset. They go out with the lyrics (lib/lyricsFormat.js, `b`).
+   * @type {number[]}
+   */
+  breaks = $state.raw([]);
+  /** The selected breakpoint's place in `breaks`, -1 for none. A word and a breakpoint are never selected together. */
+  breakSel = $state(-1);
   /** Goes up with every change: the waveform redraws when it moves. */
   rev = $state(0);
   /** Tap along is listening for taps. */
@@ -62,6 +72,8 @@ export class CaptionsProject {
     this.trackId = source.trackId || "";
     const kept = loadProject(this.key);
     this.lines = kept ? edit.linesFromStored(kept.lines) : [];
+    this.breaks = cleanBreaks(kept && kept.breaks);
+    this.breakSel = -1;
     const keptDraft = kept && kept.draft;
     const hasDraft = !!keptDraft && typeof keptDraft.text === "string" && typeof keptDraft.base === "string";
     this.draft = hasDraft ? keptDraft.text : "";
@@ -84,12 +96,16 @@ export class CaptionsProject {
   /** @returns {import("./captionsStore.js").StoredProject} the project as it is stored, on the device or in the cloud */
   snapshot() {
     const draft = this.draft !== this.draftBase ? { text: this.draft, base: this.draftBase } : null;
-    return { key: this.key, name: this.name, kind: this.kind, trackId: this.trackId, at: Date.now(), lines: edit.linesToStored(this.lines), draft };
+    return { key: this.key, name: this.name, kind: this.kind, trackId: this.trackId, at: Date.now(), lines: edit.linesToStored(this.lines), breaks: this.breaks, draft };
   }
 
-  /** @param {any[]} stored - lines from a snapshot; they replace what is here (Undo brings it back) */
-  useStoredLines(stored) {
-    this.replaceLines(edit.linesFromStored(stored));
+  /**
+   * A snapshot's lines and breakpoints replace what is here (Undo brings it back).
+   * @param {any[]} stored - lines as linesToStored() gave them
+   * @param {any} [breaks] - the snapshot's breakpoints
+   */
+  useStored(stored, breaks) {
+    this.replaceLines(edit.linesFromStored(stored), cleanBreaks(breaks));
   }
 
   #save() {
@@ -121,7 +137,7 @@ export class CaptionsProject {
   }
 
   #remember() {
-    this.#undo.push(JSON.stringify({ lines: edit.linesToStored(this.lines), sel: this.sel }));
+    this.#undo.push(JSON.stringify({ lines: edit.linesToStored(this.lines), sel: this.sel, breaks: this.breaks }));
     if (this.#undo.length > MAX_UNDO) this.#undo.shift();
     this.canUndo = true;
   }
@@ -142,6 +158,8 @@ export class CaptionsProject {
     const kept = JSON.parse(last);
     this.lines = edit.linesFromStored(kept.lines);
     this.sel = edit.clampSpot(this.lines, kept.sel);
+    this.breaks = cleanBreaks(kept.breaks);
+    this.breakSel = -1;
     this.cursor = null;
     this.tapping = false;
     this.#textSpot = "";
@@ -150,13 +168,77 @@ export class CaptionsProject {
 
   /** @returns {import("../../../lib/lyricsFormat.js").Lyrics | null} what is timed so far, as lyrics */
   lyrics() {
-    return edit.toLyrics(this.lines);
+    return edit.toLyrics(this.lines, this.breaks);
   }
 
   /** @param {import("./captionsEdit.js").Spot | null} spot */
   select(spot) {
     this.sel = edit.clampSpot(this.lines, spot);
     this.#textSpot = "";
+    if (this.sel) this.breakSel = -1;
+  }
+
+  /** @param {number} index - the breakpoint to select, -1 for none */
+  selectBreak(index) {
+    this.breakSel = index >= 0 && index < this.breaks.length ? index : -1;
+    if (this.breakSel === -1) return;
+    this.sel = null;
+    this.#textSpot = "";
+  }
+
+  /**
+   * Puts a breakpoint at a moment (the playhead) and selects it. Where there
+   * already is one, that one is selected.
+   * @param {number} seconds
+   */
+  addBreak(seconds) {
+    const next = edit.withBreak(this.breaks, seconds);
+    if (next !== this.breaks) this.#change(() => (this.breaks = next));
+    this.selectBreak(edit.breakNear(this.breaks, seconds));
+  }
+
+  /**
+   * A breakpoint at a moment (a word's time) goes in, or comes out when one is there.
+   * @param {number} seconds
+   */
+  toggleBreak(seconds) {
+    const at = edit.breakNear(this.breaks, seconds);
+    if (at !== -1) return this.removeBreak(at);
+    this.#change(() => (this.breaks = edit.withBreak(this.breaks, seconds)));
+  }
+
+  /** @param {number} [index] - the breakpoint to take out: the selected one by default */
+  removeBreak(index = this.breakSel) {
+    if (index < 0 || index >= this.breaks.length) return;
+    this.#change(() => (this.breaks = this.breaks.filter((time, i) => i !== index)));
+    this.breakSel = -1;
+  }
+
+  /**
+   * @param {number} seconds - the selected breakpoint's new time
+   * @param {boolean} [continued] - part of a drag already under way: nothing new to undo
+   */
+  setBreakTime(seconds, continued = false) {
+    if (this.breakSel === -1) return;
+    const moved = edit.roundTime(Math.max(0, seconds));
+    const move = () => {
+      this.breaks = cleanBreaks(this.breaks.filter((time, i) => i !== this.breakSel).concat(moved));
+      this.breakSel = this.breaks.indexOf(moved);
+    };
+    if (!continued) return this.#change(move);
+    move();
+    this.#touch();
+  }
+
+  /** @param {number} delta - seconds to move the selected breakpoint by */
+  nudgeBreak(delta) {
+    if (this.breakSel !== -1) this.setBreakTime(this.breaks[this.breakSel] + delta);
+  }
+
+  /** @param {number[]} breaks - they replace every breakpoint here (Undo brings them back) */
+  setBreaks(breaks) {
+    this.#change(() => (this.breaks = cleanBreaks(breaks)));
+    this.breakSel = -1;
   }
 
   /** Selects the word before (-1) or after (1) the selected one. */
@@ -170,10 +252,13 @@ export class CaptionsProject {
   /**
    * Replaces everything: an import, pasted words, or a transcription.
    * @param {import("./captionsEdit.js").Line[]} lines
+   * @param {number[] | null} [breaks] - breakpoints that came with the lines; null keeps the ones here
    */
-  replaceLines(lines) {
+  replaceLines(lines, breaks = null) {
     this.#change(() => {
       this.lines = lines;
+      if (breaks) this.breaks = breaks;
+      this.breakSel = -1;
       this.sel = null;
       this.cursor = null;
       this.tapping = false;

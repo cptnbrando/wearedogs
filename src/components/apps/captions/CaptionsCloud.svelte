@@ -9,7 +9,7 @@
   import { saveCloudProject, listCloudProjects, loadCloudProject, deleteCloudProject } from "./captionsCloud.js";
 
   const DATE_FORMAT = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" };
-  const ROW_BUTTON = "cap-btn cap-btn-row px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
+  const ROW_BUTTON = "cap-btn cap-btn-row min-h-11 px-3 py-2 text-xs md:text-sm 2xl:px-5 2xl:py-3 2xl:text-lg";
 
   /** @type {{ project: import("./captionsProject.svelte.js").CaptionsProject, say: (text: string, isError?: boolean) => void }} */
   let { project, say } = $props();
@@ -43,7 +43,7 @@
   const load = (entry) => work(async () => {
     const answer = await loadCloudProject(entry.id, admin.token);
     if (!answer.ok) return say(answer.error, true);
-    project.useStoredLines(answer.lines);
+    project.useStored(answer.lines, answer.breaks);
     say(`Loaded "${entry.name}" from the cloud. Undo brings back what was here.`);
   });
 
@@ -70,7 +70,7 @@
             <span class="truncate">{entry.name}</span>
             <span class="cap-muted ml-auto shrink-0 font-normal">{when(entry)}</span>
           </button>
-          <button type="button" class="cap-btn p-2 2xl:p-3" disabled={busy} aria-label="Delete {entry.name} from the cloud" onclick={() => remove(entry)}>
+          <button type="button" class="cap-btn h-11 w-11 shrink-0 2xl:h-14 2xl:w-14" disabled={busy} aria-label="Delete {entry.name} from the cloud" onclick={() => remove(entry)}>
             <Trash2 size={16} />
           </button>
         </li>

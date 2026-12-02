@@ -56,6 +56,7 @@
   import StageLyricControls from "./music/StageLyricControls.svelte";
   import { presetDeck } from "../lib/visualizer/presetDeck.svelte.js";
   import { lyrics } from "../lib/lyrics.svelte.js";
+  import { screenWake } from "../lib/screenWake.js";
   import { trackMonthYear } from "../lib/trackDate.js";
 
   import { fade } from "svelte/transition";
@@ -356,6 +357,11 @@
       clearTimeout(stageIdleTimer);
       if (document.fullscreenElement === el) document.exitFullscreen().catch(() => {});
     };
+  });
+
+  // Full screen with a song playing keeps the screen on, as a full-screen video does (lib/screenWake.js)
+  $effect(() => {
+    if (isFullscreenVisualizer && audioCore.isPlaying) return screenWake.hold();
   });
 
   function handleWindowClick(e) {
