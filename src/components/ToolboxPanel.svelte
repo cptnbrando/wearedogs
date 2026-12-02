@@ -42,6 +42,7 @@
   import { openDogsPage } from "../lib/openDogsPage.js";
   import { TIP_URL } from "../lib/tip.js";
   import { tvRemote } from "../lib/tvRemote/tvRemote.svelte.js";
+  import { closestOf } from "../lib/tvRemote/spatialNav.js";
   import { admin } from "../lib/admin.svelte.js";
   import DogsLogo from "./DogsLogo.svelte";
   import TetherIcon from "./TetherIcon.svelte";
@@ -598,7 +599,7 @@
     // back down to the tile it came from (the one tile in the tab order); otherwise the arrows
     // move the grid as they always have.
     const focusEl = document.activeElement;
-    const inHeader = !!(focusEl && focusEl.closest && focusEl.closest(HEADER_SELECTOR));
+    const inHeader = !!closestOf(focusEl, HEADER_SELECTOR);
     if (inHeader && (e.key === "Enter" || tvRemote.on)) return;
 
     const isMobile = window.innerWidth <= 768;

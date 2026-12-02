@@ -59,6 +59,7 @@
   import { lyrics } from "../lib/lyrics.svelte.js";
   import { screenWake } from "../lib/screenWake.js";
   import { tvRemote } from "../lib/tvRemote/tvRemote.svelte.js";
+  import { closestOf } from "../lib/tvRemote/spatialNav.js";
   import { trackMonthYear } from "../lib/trackDate.js";
 
   import { fade } from "svelte/transition";
@@ -715,7 +716,7 @@
     // through the list from anywhere, as they always have, except while the TV remote
     // drives the site: then they are the list's only while focus is in it, and at either
     // end they let go, so the remote's spatial navigation can carry focus on.
-    const inList = !activeEl || activeEl === document.body || !!activeEl.closest(TRACK_ROW);
+    const inList = !activeEl || activeEl === document.body || !!closestOf(activeEl, TRACK_ROW);
     const listTakesArrows = inList || !tvRemote.on;
 
     if (e.code === "Space" || e.key === " ") {

@@ -26,10 +26,11 @@
  * it on and ?tv=0 off. The choice is kept on the device; couch mode is not
  * (full screen needs a press every time).
  */
-import { move, accept, back, ownsArrow, keysAreaShown, stepSelect, stepRange } from "./spatialNav.js";
+import { move, accept, back, ownsArrow, keysAreaShown, stepSelect, stepRange, closestOf } from "./spatialNav.js";
 
 const SAVED_KEY = "dogs-tv-remote";
-const PARAM = "tv";
+/** ?tv=1 or ?tv=0 in the address. Read with a pattern: URLSearchParams is newer than the oldest browsers served. */
+const PARAM_PATTERN = /[?&]tv=([^&#]*)/;
 const ON = "1";
 const OFF = "0";
 /** The TV chip, and the strip's off button: a real pointer can always press them, even while the mode swallows clicks. */
@@ -79,7 +80,8 @@ function save(on) {
 }
 
 function readStart() {
-  const asked = new URLSearchParams(location.search).get(PARAM);
+  const found = PARAM_PATTERN.exec(location.search);
+  const asked = found ? found[1] : null;
   if (asked === ON || asked === OFF) {
     save(asked === ON);
     return asked === ON;
@@ -238,7 +240,7 @@ function onClick(e) {
   // lands on what is focused: it goes through, so forms submit and nothing is pressed twice
   if (e.type === "click" && e.detail === 0) return;
   // The TV chip always answers its own presses, so the mode can be turned off or to couch
-  if (e.target && e.target.closest && e.target.closest(CHIP)) return;
+  if (closestOf(e.target, CHIP)) return;
   // A finger is not a remote: the mode steps aside and the tap goes where it was aimed
   if (e.pointerType === TOUCH) {
     setTvRemote(false, "TV remote off: that was a touch");

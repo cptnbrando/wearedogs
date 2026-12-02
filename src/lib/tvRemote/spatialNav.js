@@ -37,13 +37,29 @@ const TIER_AHEAD = 1;
 const TIER_PARTLY = 2;
 const CLIP_OVERFLOWS = ["auto", "scroll", "hidden", "clip"];
 
+/**
+ * The element or its nearest ancestor that matches a selector. Element.closest is newer than
+ * the oldest browsers this site serves (Chrome 41): matches (Chrome 34) walks up instead.
+ * @param {Element | null} el
+ * @param {string} selector
+ * @returns {Element | null}
+ */
+export function closestOf(el, selector) {
+  if (el && el.closest) return el.closest(selector);
+  for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
+    const matches = node.matches || node.webkitMatchesSelector;
+    if (matches && matches.call(node, selector)) return node;
+  }
+  return null;
+}
+
 const rectOf = (el) => el.getBoundingClientRect();
 const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const last = (list) => (list.length ? list[list.length - 1] : null);
 const shown = (el) => el.getClientRects().length > 0;
 
 /** A dialog on its way out: Svelte marks what is leaving inert while it fades. */
-const closing = (el) => el.inert || !!el.closest("[inert]");
+const closing = (el) => el.inert || !!closestOf(el, "[inert]");
 
 /** Every open dialog, in page order; the last is on top. */
 function openModals() {
@@ -100,7 +116,7 @@ function covered(el, clips) {
 
 /** The quick checks: focusable, not switched off, on screen in the layout. */
 function mightTake(el) {
-  return !el.disabled && el.tabIndex >= 0 && !el.closest(SKIP) && shown(el);
+  return !el.disabled && el.tabIndex >= 0 && !closestOf(el, SKIP) && shown(el);
 }
 
 /** The slow checks, run only for the few that win on position: drawn, and not under something else. */
@@ -112,7 +128,7 @@ function canTake(el, clips) {
 function roughCandidates(root) {
   const list = Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), mightTake);
   // With no dialog open, nothing inside a closed-but-fading one counts either
-  return root === document.body ? list.filter((el) => !el.closest(MODAL)) : list;
+  return root === document.body ? list.filter((el) => !closestOf(el, MODAL)) : list;
 }
 
 /** Where focus starts in a scope: what it marks with data-autofocus, else the first thing in it. */
@@ -254,7 +270,7 @@ export function keysAreaShown() {
 /** Whether an element keeps an arrow key for itself (a caret to move, a value to change). */
 export function ownsArrow(el, dir, e) {
   if (!el || el === document.body) return false;
-  if (el.closest(KEYS_AREA)) return true;
+  if (closestOf(el, KEYS_AREA)) return true;
   if (el.tagName === "TEXTAREA" || el.isContentEditable) return true;
   if (el.tagName === "SELECT") return dir === "up" || dir === "down";
   if (el.tagName === "INPUT") {
