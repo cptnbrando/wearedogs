@@ -10,6 +10,7 @@
   } from "../lib/langUtils.js";
   import "../lib/i18n.js";
   import { settingsManager } from "../lib/settingsManager.svelte.js";
+  import { tvRemote } from "../lib/tvRemote/tvRemote.svelte.js";
   import {
     RANDOM_PHRASE_ID,
     getPhraseById,
@@ -69,6 +70,9 @@
     }
     prevIsLandingPage = isLandingPage;
   });
+
+  /** Every arrow key's name starts so ("ArrowLeft"...). */
+  const ARROW_KEY_PREFIX = "Arrow";
 
   // This is the genesis for the death calculation stats
   // Time elapsed since this will be used to calculate mortality
@@ -948,6 +952,11 @@
     markInteraction();
     if (window.location.pathname !== "/") return;
     if (isFaded) return; // bypass all navigation keys when details Panel is open
+    // While TV remote mode drives the site (lib/tvRemote), an arrow used here is taken, so
+    // the remote leaves focus where it is instead of also moving it. Otherwise the arrows
+    // keep the browser's own meaning too (scrolling on to the info page).
+    const isArrow = e.key.indexOf(ARROW_KEY_PREFIX) === 0;
+    if (isArrow && tvRemote.on) e.preventDefault();
     if (e.key === "ArrowLeft") {
       handleLeftArrow();
     } else if (e.key === "ArrowRight") {

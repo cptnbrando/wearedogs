@@ -107,14 +107,14 @@ body {
    and with a remote the ring is the only way to see where you are. */
 :root[data-tv-remote="1"] :focus {
     outline: $tv-ring-width solid $color-tv-remote !important;
-    outline-offset: 3px !important;
+    outline-offset: $tv-ring-offset !important;
 }
 
 :root[data-tv-couch="1"] :focus {
     outline-width: $tv-ring-width-couch !important;
 }
 
-@media (min-width: 1280px) and (min-height: 700px) {
+@media (min-width: $tv-couch-type-min-width) and (min-height: $tv-couch-type-min-height) {
     :root[data-tv-couch="1"] {
         font-size: $tv-couch-type-scale;
     }

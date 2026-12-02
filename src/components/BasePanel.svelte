@@ -82,7 +82,9 @@
   </div>
 </div>
 
-<style>
+<style lang="scss">
+  @use "../styles/variables" as *;
+
   /* ── Backdrop ── */
   .template-panel-backdrop {
     position: fixed;
@@ -372,10 +374,9 @@
      panel margins) eats half of it. Go full-bleed and razor-thin so the
      content pane gets nearly the whole screen. */
   @media (orientation: landscape) and (max-height: 520px) {
-    /* The header chips (TetherIcon, TvRemoteChip) shrink with the back button
-       ($header-chip-size-short in styles/_variables.scss) */
+    /* The header chips (TetherIcon, TvRemoteChip) shrink with the back button */
     .panel-header {
-      --panel-chip-size: 20px;
+      --panel-chip-size: #{$header-chip-size-short};
     }
 
     .template-panel-container {

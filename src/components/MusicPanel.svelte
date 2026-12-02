@@ -58,6 +58,7 @@
   import { presetDeck } from "../lib/visualizer/presetDeck.svelte.js";
   import { lyrics } from "../lib/lyrics.svelte.js";
   import { screenWake } from "../lib/screenWake.js";
+  import { tvRemote } from "../lib/tvRemote/tvRemote.svelte.js";
   import { trackMonthYear } from "../lib/trackDate.js";
 
   import { fade } from "svelte/transition";
@@ -571,8 +572,28 @@
   });
 
   let focusedTrackId = $state(null);
-  /** The one song row in the tab order: the one picked with the keys, else the one playing. */
-  let rovingTrackId = $derived(focusedTrackId ?? (currentTrack ? currentTrack.id : null));
+  /** The one song row in the tab order: the one picked with the keys, else the one playing, else the first listed. */
+  let rovingTrackId = $derived.by(() => {
+    const wanted = focusedTrackId ?? (currentTrack ? currentTrack.id : null);
+    if (sortedLibrary.some((t) => t.id === wanted)) return wanted;
+    return sortedLibrary.length ? sortedLibrary[0].id : null;
+  });
+
+  /**
+   * A row took focus. From the keys or a TV remote, it becomes the picked row; from a
+   * mouse click it does not, so the keyboard-only highlight never shows for a click.
+   * @param {FocusEvent} e
+   * @param {{ id: string }} track
+   */
+  function noteRowFocus(e, track) {
+    let fromKeys = true;
+    try {
+      fromKeys = e.currentTarget.matches(":focus-visible");
+    } catch (err) {
+      // A browser that does not know :focus-visible: treat it as the keys
+    }
+    if (tvRemote.on || fromKeys) focusedTrackId = track.id;
+  }
 
   /** Brings the picked row into view, and gives it focus, so a TV remote's press lands on it. */
   function scrollFocusedTrackIntoView() {
@@ -689,19 +710,19 @@
       return;
     }
 
-    // The song list takes Up, Down and Enter while focus is in it, or nowhere. On a button
-    // elsewhere (the player's, the header's) the keys are that button's, and TV remote
-    // mode's spatial navigation moves on from it.
+    // Enter plays the picked song only while focus is in the list, or nowhere: on a button
+    // elsewhere (the player's, the header's) Enter presses that button. Up and Down move
+    // through the list from anywhere, as they always have, except while the TV remote
+    // drives the site: then they are the list's only while focus is in it, and at either
+    // end they let go, so the remote's spatial navigation can carry focus on.
     const inList = !activeEl || activeEl === document.body || !!activeEl.closest(TRACK_ROW);
+    const listTakesArrows = inList || !tvRemote.on;
 
     if (e.code === "Space" || e.key === " ") {
       e.preventDefault();
       audioCore.togglePlay();
-    } else if (!inList) {
-      return;
     } else if (e.key === "ArrowDown") {
-      if (sortedLibrary.length > 0) {
-        e.preventDefault();
+      if (listTakesArrows && sortedLibrary.length > 0) {
         let currentIdx = sortedLibrary.findIndex(
           (t) => t.id === focusedTrackId,
         );
@@ -711,13 +732,14 @@
             (t) => t.id === playingTrack?.id,
           );
         }
+        if (tvRemote.on && currentIdx === sortedLibrary.length - 1) return;
+        e.preventDefault();
         const nextIdx = (currentIdx + 1) % sortedLibrary.length;
         focusedTrackId = sortedLibrary[nextIdx].id;
         scrollFocusedTrackIntoView();
       }
     } else if (e.key === "ArrowUp") {
-      if (sortedLibrary.length > 0) {
-        e.preventDefault();
+      if (listTakesArrows && sortedLibrary.length > 0) {
         let currentIdx = sortedLibrary.findIndex(
           (t) => t.id === focusedTrackId,
         );
@@ -727,13 +749,15 @@
             (t) => t.id === playingTrack?.id,
           );
         }
+        if (tvRemote.on && currentIdx === 0) return;
+        e.preventDefault();
         const prevIdx =
           (currentIdx - 1 + sortedLibrary.length) % sortedLibrary.length;
         focusedTrackId = sortedLibrary[prevIdx].id;
         scrollFocusedTrackIntoView();
       }
     } else if (e.key === "Enter") {
-      if (focusedTrackId) {
+      if (inList && focusedTrackId) {
         e.preventDefault();
         const track = sortedLibrary.find((t) => t.id === focusedTrackId);
         if (track) {
@@ -1704,7 +1728,7 @@
                   data-track-id={track.id}
                   role="button"
                   tabindex={rovingTrackId === track.id ? 0 : -1}
-                  onfocus={() => (focusedTrackId = track.id)}
+                  onfocus={(e) => noteRowFocus(e, track)}
                   onclick={() => selectSortedTrack(track)}
                 >
                   <div class="tr-num">

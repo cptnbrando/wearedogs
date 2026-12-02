@@ -32,9 +32,10 @@
   }
 </script>
 
+<!-- Its size is the back button's, at every width (styles/_header-chip.scss); the icon keeps half of it -->
 <button
   type="button"
-  class="tv-chip"
+  class="tv-chip flex sm:flex md:flex lg:flex xl:flex 2xl:flex"
   class:is-on={tvRemote.on}
   class:is-couch={tvRemote.couch}
   data-tv-chip

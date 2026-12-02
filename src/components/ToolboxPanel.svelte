@@ -41,6 +41,7 @@
   } from "lucide-svelte";
   import { openDogsPage } from "../lib/openDogsPage.js";
   import { TIP_URL } from "../lib/tip.js";
+  import { tvRemote } from "../lib/tvRemote/tvRemote.svelte.js";
   import { admin } from "../lib/admin.svelte.js";
   import DogsLogo from "./DogsLogo.svelte";
   import TetherIcon from "./TetherIcon.svelte";
@@ -580,6 +581,8 @@
       )
         return;
       if (activeApp !== null) {
+        // Taken: nothing else closes a second layer with the same press
+        e.preventDefault();
         handleBack();
       }
       return;
@@ -590,10 +593,12 @@
       return;
     }
 
-    // Focus up in the header (its buttons, the TV chip): the keys are theirs, Enter included.
-    // Only Down comes back to the grid; TV remote mode's spatial navigation moves along the header.
+    // Focus up in the header (its buttons, the TV chip): Enter is the button's own. While the TV
+    // remote drives the site the arrows are too, except Down back into the grid, and its spatial
+    // navigation moves along the header; otherwise the arrows move the grid as they always have.
     const focusEl = document.activeElement;
-    if (focusEl && focusEl.closest && focusEl.closest(HEADER_SELECTOR) && e.key !== "ArrowDown") return;
+    const inHeader = !!(focusEl && focusEl.closest && focusEl.closest(HEADER_SELECTOR));
+    if (inHeader && (e.key === "Enter" || (tvRemote.on && e.key !== "ArrowDown"))) return;
 
     const isMobile = window.innerWidth <= 768;
     const cols = isMobile ? 1 : 2;
@@ -620,9 +625,12 @@
       else focusedIdx = (focusedIdx + cols) % appCount;
       scrollFocusedCardIntoView();
     } else if (e.key === "ArrowUp") {
-      // From the top row, Up leaves the grid for the header (search, chips, back): the
-      // toolbox lets the key go, so TV remote mode's spatial navigation can take it there
-      if (focusedIdx >= 0 && focusedIdx < externalCount) return;
+      // The top row: Up stays there, except that the TV remote's spatial navigation takes it
+      // on to the header (search, chips, back), so the grid lets the key go
+      if (focusedIdx >= 0 && focusedIdx < externalCount) {
+        if (!tvRemote.on) e.preventDefault();
+        return;
+      }
       e.preventDefault();
       isKeyboardNav = true;
       if (focusedIdx === -1) focusedIdx = appCount - 1;
@@ -1050,9 +1058,10 @@
   /* One row, never wrapping: each tile shrinks evenly on narrow phones and stops at --external-tile. */
   .external-row {
     --external-tile: 96px;
+    --external-gap: 12px;
     flex-wrap: nowrap;
     flex-shrink: 0;
-    gap: 12px;
+    gap: var(--external-gap);
     margin-bottom: 16px;
   }
 
@@ -1070,7 +1079,7 @@
     }
 
     .external-row :global(.app-card) {
-      flex: 0 0 calc((100% - (var(--external-row-cols) - 1) * 12px) / var(--external-row-cols));
+      flex: 0 0 calc((100% - (var(--external-row-cols) - 1) * var(--external-gap)) / var(--external-row-cols));
     }
   }
 
@@ -1083,7 +1092,7 @@
   @media (min-width: 1920px) {
     .external-row {
       --external-tile: 136px;
-      gap: 16px;
+      --external-gap: 16px;
     }
   }
 
@@ -1092,7 +1101,7 @@
   @media (max-height: 500px) and (orientation: landscape) {
     .external-row {
       --external-tile: 82px;
-      gap: 8px;
+      --external-gap: 8px;
       margin-bottom: 12px;
     }
   }

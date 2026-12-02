@@ -16,7 +16,9 @@
  * nobody took the key.
  *
  * A real mouse covers far more ground than a remote does, and a finger is not
- * a remote at all: either switches the mode off and says so.
+ * a remote at all: either switches the mode off and says so. The strip across
+ * the top (TvRemoteStrip.svelte) has an off button a mouse can always press,
+ * and says how else to leave, so the mode never traps anyone.
  *
  * Couch mode is the same, full screen, with bigger focus rings and type for
  * across the room. The header's TV chip (TvRemoteChip.svelte) turns the mode on
@@ -30,7 +32,7 @@ const SAVED_KEY = "dogs-tv-remote";
 const PARAM = "tv";
 const ON = "1";
 const OFF = "0";
-/** The TV chip itself: a real pointer can always press it, even while the mode swallows clicks. */
+/** The TV chip, and the strip's off button: a real pointer can always press them, even while the mode swallows clicks. */
 const CHIP = "[data-tv-chip]";
 
 const NUDGE_PX = 3; // travel one way that counts as a nudge
@@ -152,7 +154,6 @@ export function startCouch() {
 function step(dir) {
   const target = document.activeElement || document.body;
   const event = new KeyboardEvent("keydown", { key: ARROW[dir], bubbles: true, cancelable: true, composed: true });
-  event.fromRemote = true;
   // Dispatching runs every listener first: one that took the arrow (the toolbox's grid) prevents it
   if (!target.dispatchEvent(event)) return;
   const el = document.activeElement;
@@ -227,6 +228,9 @@ function onMove(e) {
 /** A click anywhere presses what is focused: the cursor is not where the person is looking. */
 function onClick(e) {
   if (!tvRemote.on || !e.isTrusted) return;
+  // A click the browser made from a key (Enter in a form, the remote's OK on a button) already
+  // lands on what is focused: it goes through, so forms submit and nothing is pressed twice
+  if (e.type === "click" && e.detail === 0) return;
   // The TV chip always answers its own presses, so the mode can be turned off or to couch
   if (e.target && e.target.closest && e.target.closest(CHIP)) return;
   // A finger is not a remote: the mode steps aside and the tap goes where it was aimed
@@ -250,8 +254,9 @@ function onClick(e) {
  */
 function onKey(e) {
   if (!tvRemote.on || !e.isTrusted) return;
-  tvRemote.last = `key ${e.key || "?"}`;
   const dir = DIRS[e.key];
+  // Only the keys the mode acts on are shown: never what is typed (a PIN, a password)
+  if (dir || e.key === "Escape") tvRemote.last = `key ${e.key}`;
   if (dir) {
     if (ownsArrow(document.activeElement, dir, e)) return;
     e.preventDefault();
@@ -264,6 +269,11 @@ function onKey(e) {
   setTimeout(() => {
     if (!e.defaultPrevented) back();
   }, 0);
+}
+
+/** Browsers too old for pointer events say a finger touched only this way: the mode steps aside. */
+function onTouch(e) {
+  if (tvRemote.on && e.isTrusted) setTvRemote(false, "TV remote off: that was a touch");
 }
 
 function onFullscreenChange() {
@@ -280,6 +290,7 @@ export function installTvRemote() {
   for (const type of SWALLOWED) window.addEventListener(type, onClick, true);
   // Capture, so a TV's arrow is taken before the page or the browser acts on it
   window.addEventListener("keydown", onKey, true);
+  if (!HAS_POINTER_EVENTS) window.addEventListener("touchstart", onTouch, { capture: true, passive: true });
   document.addEventListener("fullscreenchange", onFullscreenChange);
   document.addEventListener("webkitfullscreenchange", onFullscreenChange);
   if (readStart()) setTvRemote(true);

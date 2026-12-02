@@ -56,15 +56,21 @@ export function scope() {
 /**
  * The part of an element its scrolling boxes let show, or null when they hide all of it.
  * @param {Element} el
+ * @param {Map<Element, DOMRect | null>} clips - each ancestor's clipping box (null: it clips nothing),
+ *   kept for one step, so a list of hundreds of rows reads each ancestor's style once
  * @returns {{ left: number, top: number, right: number, bottom: number } | null}
  */
-function visiblePart(el) {
+function visiblePart(el, clips) {
   const r = rectOf(el);
   let box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
-    const style = getComputedStyle(node);
-    if (CLIP_OVERFLOWS.indexOf(style.overflowX) === -1 && CLIP_OVERFLOWS.indexOf(style.overflowY) === -1) continue;
-    const c = rectOf(node);
+    if (!clips.has(node)) {
+      const style = getComputedStyle(node);
+      const clipping = CLIP_OVERFLOWS.indexOf(style.overflowX) !== -1 || CLIP_OVERFLOWS.indexOf(style.overflowY) !== -1;
+      clips.set(node, clipping ? rectOf(node) : null);
+    }
+    const c = clips.get(node);
+    if (!c) continue;
     box = { left: Math.max(box.left, c.left), top: Math.max(box.top, c.top), right: Math.min(box.right, c.right), bottom: Math.min(box.bottom, c.bottom) };
     if (box.left >= box.right || box.top >= box.bottom) return null;
   }
@@ -75,8 +81,8 @@ function visiblePart(el) {
  * Whether something else is drawn over the element. One scrolled out of its list,
  * or out of the window, is not covered: it is just further along.
  */
-function covered(el) {
-  const part = visiblePart(el);
+function covered(el, clips) {
+  const part = visiblePart(el, clips);
   if (!part) return false;
   const x = (part.left + part.right) / 2;
   const y = (part.top + part.bottom) / 2;
@@ -85,23 +91,28 @@ function covered(el) {
   return !!hit && hit !== el && !el.contains(hit) && !hit.contains(el);
 }
 
-function isCandidate(el) {
-  if (el.disabled || el.tabIndex < 0) return false;
-  if (el.closest(SKIP)) return false;
-  if (!shown(el)) return false;
-  return getComputedStyle(el).visibility !== "hidden" && !covered(el);
+/** The quick checks: focusable, not switched off, on screen in the layout. */
+function mightTake(el) {
+  return !el.disabled && el.tabIndex >= 0 && !el.closest(SKIP) && shown(el);
 }
 
-function candidates(root = scope()) {
-  const list = Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), isCandidate);
+/** The slow checks, run only for the few that win on position: drawn, and not under something else. */
+function canTake(el, clips) {
+  return getComputedStyle(el).visibility !== "hidden" && !covered(el, clips);
+}
+
+/** What could take focus in a scope, by the quick checks only. */
+function roughCandidates(root) {
+  const list = Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), mightTake);
   // With no dialog open, nothing inside a closed-but-fading one counts either
   return root === document.body ? list.filter((el) => !el.closest(MODAL)) : list;
 }
 
 /** Where focus starts in a scope: what it marks with data-autofocus, else the first thing in it. */
 function startIn(root = scope()) {
-  const marked = Array.prototype.find.call(root.querySelectorAll("[data-autofocus]"), isCandidate);
-  return marked || candidates(root)[0] || null;
+  const clips = new Map();
+  const marked = Array.prototype.find.call(root.querySelectorAll("[data-autofocus]"), (el) => mightTake(el) && canTake(el, clips));
+  return marked || roughCandidates(root).find((el) => canTake(el, clips)) || null;
 }
 
 function reducedMotion() {
@@ -160,26 +171,23 @@ function tierOf(ahead, inLine) {
 export function move(dir) {
   const root = scope();
   const current = document.activeElement;
-  if (!current || current === document.body || !root.contains(current) || !isCandidate(current)) {
+  if (!current || current === document.body || !root.contains(current) || !(mightTake(current) && canTake(current, new Map()))) {
     return focusEl(startIn(root));
   }
   const from = rectOf(current);
-  // A better tier wins however far: along the header goes to the next thing in the header,
-  // not to a nearer tile a row below. The nearest in the best tier with anything in it goes.
-  let next = null;
-  let nextTier = Infinity;
-  let nextScore = Infinity;
-  for (const el of candidates(root)) {
+  // Ranked by position first, which costs one box each. A better tier wins however far:
+  // along the header goes to the next thing in the header, not to a nearer tile a row below.
+  const ranked = [];
+  for (const el of roughCandidates(root)) {
     if (el === current || el.contains(current) || current.contains(el)) continue;
     const found = distance(dir, from, rectOf(el));
-    if (!found) continue;
-    if (found.tier < nextTier || (found.tier === nextTier && found.score < nextScore)) {
-      next = el;
-      nextTier = found.tier;
-      nextScore = found.score;
-    }
+    if (found) ranked.push({ el, tier: found.tier, score: found.score });
   }
-  return next ? focusEl(next) : false;
+  ranked.sort((a, b) => a.tier - b.tier || a.score - b.score);
+  // Then the slow checks, best first, until one passes: usually the first does
+  const clips = new Map();
+  const next = ranked.find((entry) => canTake(entry.el, clips));
+  return next ? focusEl(next.el) : false;
 }
 
 /** @returns {boolean} the element is a field that is typed into */
