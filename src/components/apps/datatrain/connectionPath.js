@@ -9,6 +9,11 @@ export const PATH_RELAYED = "relayed";
 
 const RELAY_TYPE = "relay";
 const HOST_TYPE = "host";
+// Candidates that carry a device's public address: the one a STUN server saw, or the peer.
+const PUBLIC_TYPES = ["srflx", "prflx"];
+const LOCAL_CANDIDATE = "local-candidate";
+const REMOTE_CANDIDATE = "remote-candidate";
+const CONNECTED = "connected";
 const PATH_EVENTS = ["connectionstatechange", "iceconnectionstatechange"];
 
 /** Every entry of an RTCStatsReport (a Map) or a plain list of stats, as an array. */
@@ -44,9 +49,43 @@ export function pathFromStats(report) {
   return PATH_DIRECT;
 }
 
+/** The public addresses one side's candidates show, as keys of an object. */
+function publicAddresses(stats, side) {
+  const found = {};
+  stats.forEach((entry) => {
+    if (entry.type !== side || PUBLIC_TYPES.indexOf(entry.candidateType) < 0) return;
+    const address = entry.address || entry.ip;
+    if (address) found[address] = true;
+  });
+  return found;
+}
+
+/**
+ * Whether both devices reach the internet from the same public address, which means they
+ * are almost surely on the same network or side by side. Read from this browser's own
+ * WebRTC stats: nothing is sent anywhere or kept.
+ */
+export function nearbyFromStats(report) {
+  const stats = entriesOf(report);
+  const mine = publicAddresses(stats, LOCAL_CANDIDATE);
+  const theirs = publicAddresses(stats, REMOTE_CANDIDATE);
+  return Object.keys(mine).some((address) => theirs[address] === true);
+}
+
+/**
+ * Whether Air Train shows its shared Wi-Fi tip: connected through a relay while both devices
+ * share a public address, and the tip not closed. One check, so the rule lives here and not
+ * in the markup.
+ */
+export function nearbyHintShown(state, closed) {
+  if (closed || !state || state.status !== CONNECTED) return false;
+  return state.path === PATH_RELAYED && state.nearby === true;
+}
+
 /**
  * Reads the path now and again whenever the connection's state changes (an ICE restart
- * can move it), calling onPath with each new answer. Returns a function that stops it.
+ * can move it), calling onPath(path, nearby) with each new answer. nearby says both
+ * devices share a public address (nearbyFromStats). Returns a function that stops it.
  */
 export function watchPath(peerConnection, onPath) {
   if (!peerConnection || typeof peerConnection.getStats !== "function") return () => {};
@@ -58,9 +97,11 @@ export function watchPath(peerConnection, onPath) {
       .then(() => peerConnection.getStats())
       .then((report) => {
         const path = pathFromStats(report);
-        if (stopped || path === last) return;
-        last = path;
-        onPath(path);
+        const nearby = nearbyFromStats(report);
+        const seen = path + "|" + nearby;
+        if (stopped || seen === last) return;
+        last = seen;
+        onPath(path, nearby);
       })
       .catch(() => {});
   };
