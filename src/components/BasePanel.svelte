@@ -2,6 +2,7 @@
   import { ArrowLeft } from "lucide-svelte";
   import DogsLogo from "./DogsLogo.svelte";
   import TetherIcon from "./TetherIcon.svelte";
+  import TvRemoteChip from "./TvRemoteChip.svelte";
   import { goHome } from "../lib/goHome.js";
   import { onDoubleTap } from "../lib/doubleTap.js";
 
@@ -23,6 +24,7 @@
   <div
     class="template-panel-container"
     class:closing={isClosing}
+    data-nav-scope
     onclick={(e) => e.stopPropagation()}
   >
     <!-- Header -->
@@ -40,6 +42,7 @@
 
       <div class="header-end flex items-center gap-1 md:gap-2">
         <TetherIcon />
+        <TvRemoteChip />
         <button class="close-btn" onclick={onClose} aria-label="Close panel">
           <ArrowLeft size={20} />
         </button>
@@ -79,7 +82,9 @@
   </div>
 </div>
 
-<style>
+<style lang="scss">
+  @use "../styles/variables" as *;
+
   /* ── Backdrop ── */
   .template-panel-backdrop {
     position: fixed;
@@ -369,6 +374,11 @@
      panel margins) eats half of it. Go full-bleed and razor-thin so the
      content pane gets nearly the whole screen. */
   @media (orientation: landscape) and (max-height: 520px) {
+    /* The header chips (TetherIcon, TvRemoteChip) shrink with the back button */
+    .panel-header {
+      --panel-chip-size: #{$header-chip-size-short};
+    }
+
     .template-panel-container {
       width: 100vw;
       height: 100dvh;

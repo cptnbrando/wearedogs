@@ -781,7 +781,8 @@
   });
 </script>
 
-<div class="arcade-layout">
+<!-- While a game runs it reads the keys itself: TV remote mode (lib/tvRemote) lets them through -->
+<div class="arcade-layout" data-nav-keys={currentGame ? "" : undefined}>
   {#if !isEmuRunning}
     <!-- SELECTION GRID SCREEN -->
     <div class="selection-screen">

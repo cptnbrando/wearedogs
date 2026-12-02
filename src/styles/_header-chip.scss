@@ -1,0 +1,33 @@
+// A square chip in a panel's header, the size of the back button beside it.
+// Used by components/TetherIcon.svelte and components/TvRemoteChip.svelte.
+// --panel-chip-size follows the back button: BasePanel sets it smaller where
+// it shrinks its back button (short landscape screens).
+@use "./variables" as *;
+
+@mixin header-chip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--panel-chip-size, #{$header-chip-size});
+  height: var(--panel-chip-size, #{$header-chip-size});
+  padding: 0;
+  border-radius: $header-chip-radius;
+  border: 1px solid $header-chip-line;
+  background: $header-chip-bg;
+  color: $header-chip-ink;
+  cursor: pointer;
+  transition: background $transition-speed-fast ease, color $transition-speed-fast ease, border-color $transition-speed-fast ease;
+
+  &:hover,
+  &:focus-visible {
+    background: $header-chip-hover-bg;
+    color: $color-blog-ink-strong;
+  }
+
+  // The icon keeps half the chip, whatever size the chip is
+  :global(svg) {
+    width: 50%;
+    height: 50%;
+  }
+}

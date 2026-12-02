@@ -51,12 +51,15 @@
   import SortCycler from "./music/SortCycler.svelte";
   import SoundSwitch from "./music/SoundSwitch.svelte";
   import TetherIcon from "./TetherIcon.svelte";
+  import TvRemoteChip from "./TvRemoteChip.svelte";
   import TipIcon from "./icons/TipIcon.svelte";
   import { TIP_URL, TIP_MUSIC_LABEL } from "../lib/tip.js";
   import StageLyricControls from "./music/StageLyricControls.svelte";
   import { presetDeck } from "../lib/visualizer/presetDeck.svelte.js";
   import { lyrics } from "../lib/lyrics.svelte.js";
   import { screenWake } from "../lib/screenWake.js";
+  import { tvRemote } from "../lib/tvRemote/tvRemote.svelte.js";
+  import { closestOf } from "../lib/tvRemote/spatialNav.js";
   import { trackMonthYear } from "../lib/trackDate.js";
 
   import { fade } from "svelte/transition";
@@ -65,6 +68,8 @@
   const title = "MUSIC";
 
   const ERROR_COVER = "/img/error_cover.png";
+  /** A song's row in the list: the keys move through them, and TV remote mode presses them. */
+  const TRACK_ROW = ".track-row";
   // How long a downloaded track's blob URL lives before it's freed
   const DOWNLOAD_REVOKE_DELAY_MS = 60000;
   // A song whose file was replaced swaps to the new one only this early in it;
@@ -568,12 +573,36 @@
   });
 
   let focusedTrackId = $state(null);
+  /** The one song row in the tab order: the one picked with the keys, else the one playing, else the first listed. */
+  let rovingTrackId = $derived.by(() => {
+    const wanted = focusedTrackId ?? (currentTrack ? currentTrack.id : null);
+    if (sortedLibrary.some((t) => t.id === wanted)) return wanted;
+    return sortedLibrary.length ? sortedLibrary[0].id : null;
+  });
 
+  /**
+   * A row took focus. From the keys or a TV remote, it becomes the picked row; from a
+   * mouse click it does not, so the keyboard-only highlight never shows for a click.
+   * @param {FocusEvent} e
+   * @param {{ id: string }} track
+   */
+  function noteRowFocus(e, track) {
+    let fromKeys = true;
+    try {
+      fromKeys = e.currentTarget.matches(":focus-visible");
+    } catch (err) {
+      // A browser that does not know :focus-visible: treat it as the keys
+    }
+    if (tvRemote.on || fromKeys) focusedTrackId = track.id;
+  }
+
+  /** Brings the picked row into view, and gives it focus, so a TV remote's press lands on it. */
   function scrollFocusedTrackIntoView() {
     const el = document.querySelector(
-      `.track-row[data-track-id="${focusedTrackId}"]`,
+      `${TRACK_ROW}[data-track-id="${focusedTrackId}"]`,
     );
     if (el) {
+      el.focus({ preventScroll: true });
       el.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }
@@ -682,12 +711,19 @@
       return;
     }
 
+    // Enter plays the picked song only while focus is in the list, or nowhere: on a button
+    // elsewhere (the player's, the header's) Enter presses that button. Up and Down move
+    // through the list from anywhere, as they always have, except while the TV remote
+    // drives the site: then they are the list's only while focus is in it, and at either
+    // end they let go, so the remote's spatial navigation can carry focus on.
+    const inList = !activeEl || activeEl === document.body || !!closestOf(activeEl, TRACK_ROW);
+    const listTakesArrows = inList || !tvRemote.on;
+
     if (e.code === "Space" || e.key === " ") {
       e.preventDefault();
       audioCore.togglePlay();
     } else if (e.key === "ArrowDown") {
-      if (sortedLibrary.length > 0) {
-        e.preventDefault();
+      if (listTakesArrows && sortedLibrary.length > 0) {
         let currentIdx = sortedLibrary.findIndex(
           (t) => t.id === focusedTrackId,
         );
@@ -697,13 +733,14 @@
             (t) => t.id === playingTrack?.id,
           );
         }
+        if (tvRemote.on && currentIdx === sortedLibrary.length - 1) return;
+        e.preventDefault();
         const nextIdx = (currentIdx + 1) % sortedLibrary.length;
         focusedTrackId = sortedLibrary[nextIdx].id;
         scrollFocusedTrackIntoView();
       }
     } else if (e.key === "ArrowUp") {
-      if (sortedLibrary.length > 0) {
-        e.preventDefault();
+      if (listTakesArrows && sortedLibrary.length > 0) {
         let currentIdx = sortedLibrary.findIndex(
           (t) => t.id === focusedTrackId,
         );
@@ -713,13 +750,15 @@
             (t) => t.id === playingTrack?.id,
           );
         }
+        if (tvRemote.on && currentIdx === 0) return;
+        e.preventDefault();
         const prevIdx =
           (currentIdx - 1 + sortedLibrary.length) % sortedLibrary.length;
         focusedTrackId = sortedLibrary[prevIdx].id;
         scrollFocusedTrackIntoView();
       }
     } else if (e.key === "Enter") {
-      if (focusedTrackId) {
+      if (inList && focusedTrackId) {
         e.preventDefault();
         const track = sortedLibrary.find((t) => t.id === focusedTrackId);
         if (track) {
@@ -977,6 +1016,7 @@
   <div
     class="mp-container"
     class:closing={isClosing}
+    data-nav-scope
     class:theme-inst={audioCore.isInstrumental}
     style={musicPaletteStyle(settingsManager.musicPalette)}
     onclick={(e) => e.stopPropagation()}
@@ -996,6 +1036,7 @@
 
       <div class="header-end flex items-center gap-1 md:gap-2">
         <TetherIcon />
+        <TvRemoteChip />
         <button class="close-btn" onclick={onClose} aria-label="Close panel">
           <ArrowLeft size={20} />
         </button>
@@ -1678,7 +1719,7 @@
             <div class="tracklist scroll-y" class:hidden={listTab !== TAB_TRACKS}>
               {#each sortedLibrary as track, i}
                 <!-- svelte-ignore a11y_click_events_have_key_events -->
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <!-- Enter is the panel's own (handleKeydown); one row at a time is in the tab order -->
                 <div
                   class="track-row"
                   class:active={currentTrack.id ===
@@ -1686,6 +1727,9 @@
                   class:kb-focused={focusedTrackId === track.id}
                   class:fetch-error={audioCore.fetchErrors[track.id]}
                   data-track-id={track.id}
+                  role="button"
+                  tabindex={rovingTrackId === track.id ? 0 : -1}
+                  onfocus={(e) => noteRowFocus(e, track)}
                   onclick={() => selectSortedTrack(track)}
                 >
                   <div class="tr-num">

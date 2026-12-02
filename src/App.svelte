@@ -1,6 +1,8 @@
 <script>
   import { onMount } from "svelte";
   import { themeManager } from "./lib/themeManager.svelte.js";
+  import { installTvRemote } from "./lib/tvRemote/tvRemote.svelte.js";
+  import TvRemoteStrip from "./components/TvRemoteStrip.svelte";
 
   // Bindable states from TitlePage to control scroll locking
   let activePage = $state(null);
@@ -49,6 +51,8 @@
   });
 
   onMount(() => {
+    // TV remote mode (the TV chip in the panel headers): its listeners wait, off, until it is turned on
+    installTvRemote();
     // Check initial pathname on mount
     const checkInitialPath = () => {
       if (window.location.pathname === "/info") {
@@ -217,4 +221,5 @@
     {@const Request = RideRequest}
     <Request />
   {/if}
+  <TvRemoteStrip />
 </main>

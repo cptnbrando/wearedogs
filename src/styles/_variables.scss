@@ -19,6 +19,32 @@ $shadow-ride-request: 0 12px 40px rgba(0, 0, 0, 0.55);
 $color-tether-off: rgba(255, 255, 255, 0.45);     // Paired before, not connected now
 $color-tether-holding: #ffb020;                  // The connection dropped and is being found again
 
+// ── Header chips: the square buttons beside a panel's back button (styles/_header-chip.scss) ──
+// Used by components/TetherIcon.svelte and components/TvRemoteChip.svelte; they match the back button.
+$header-chip-size: 32px;                          // The back button's size in every panel header
+$header-chip-size-short: 20px;                    // BasePanel's short landscape screens shrink the back button to this
+$header-chip-radius: 8px;                         // Square, softened: set apart from the round back button
+$header-chip-bg: rgba(255, 255, 255, 0.05);
+$header-chip-line: rgba(255, 255, 255, 0.06);
+$header-chip-ink: rgba(255, 255, 255, 0.5);
+$header-chip-hover-bg: rgba(255, 255, 255, 0.15);
+
+// ── TV remote mode (lib/tvRemote): the chip lit, the strip across the top, the focus ring ──
+// Used by components/TvRemoteChip.svelte, components/TvRemoteStrip.svelte and app.scss.
+// A plain color, not a custom property: the mode is for old TV browsers, and Chrome 40 has none
+// (it would drop the whole focus ring)
+$color-tv-remote: #00d7ff;
+$color-tv-remote-soft: rgba(0, 215, 255, 0.14);
+$color-tv-remote-line: rgba(0, 215, 255, 0.6);
+$bg-tv-remote-strip: rgba(0, 0, 0, 0.85);
+$tv-ring-width: 3px;                              // The focus ring while the remote drives the site
+$tv-ring-offset: 3px;                             // Its gap from what it rings, so it never hides a border
+$tv-ring-width-couch: 5px;                        // The same in couch mode, read from across the room
+$tv-couch-type-scale: 112.5%;                     // Couch mode's type, on screens wide enough to take it
+$tv-couch-type-min-width: 1280px;                 // ...which is this wide
+$tv-couch-type-min-height: 700px;                 // ...and this tall
+$z-tv-remote-strip: 2147483000;                   // TvRemoteStrip.svelte: above every panel, overlay and dialog
+
 // ── Music player song-list sort ──
 // The sort symbol's colour for each order, on phones (components/music/SortCycler.svelte).
 $color-sort-default: rgba(255, 255, 255, 0.75);
