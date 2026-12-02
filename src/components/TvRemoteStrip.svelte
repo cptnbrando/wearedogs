@@ -26,14 +26,14 @@
   <div
     class="tv-strip fixed bottom-2 left-1/2 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-row items-center gap-2 py-1 pl-3 pr-1 sm:bottom-1 sm:gap-2 md:bottom-2 md:gap-3 lg:bottom-auto lg:top-2 lg:gap-3 xl:gap-3 2xl:top-4 2xl:gap-5 2xl:py-2 2xl:pl-6 2xl:pr-2"
     transition:fly={{ y: FLY_PX, duration: reduced ? 0 : FLY_MS }}
-    role="status"
   >
     <Tv class="tv-strip-icon h-4 w-4 shrink-0 2xl:h-7 2xl:w-7" aria-hidden="true" />
     {#if tvRemote.on}
       <span class="tv-strip-name whitespace-nowrap text-[0.625rem] md:text-xs 2xl:text-lg">{tvRemote.couch ? "COUCH MODE" : "TV REMOTE"}</span>
       <span class="tv-strip-hint hidden whitespace-nowrap text-[0.625rem] lg:inline xl:text-xs 2xl:text-lg">NUDGE TO MOVE · CLICK TO PRESS · BACK TO CLOSE</span>
       <span class="tv-strip-hint whitespace-nowrap text-[0.625rem] md:text-xs 2xl:text-lg">· SWING THE MOUSE OR TAP TO STOP</span>
-      <span class="tv-strip-last hidden min-w-0 truncate text-[0.625rem] sm:inline md:text-xs 2xl:text-lg">{tvRemote.last.toUpperCase()}</span>
+      <!-- Not announced: a screen reader would read out every nudge -->
+      <span class="tv-strip-last hidden min-w-0 truncate text-[0.625rem] sm:inline md:text-xs 2xl:text-lg" aria-live="off">{tvRemote.last.toUpperCase()}</span>
       <button
         type="button"
         class="tv-strip-off flex h-7 w-7 shrink-0 items-center justify-center 2xl:h-11 2xl:w-11"
@@ -45,7 +45,7 @@
         <X class="h-4 w-4 2xl:h-6 2xl:w-6" aria-hidden="true" />
       </button>
     {:else}
-      <span class="tv-strip-last min-w-0 truncate pr-2 text-[0.625rem] md:text-xs 2xl:text-lg">{tvRemote.notice.toUpperCase()}</span>
+      <span class="tv-strip-last min-w-0 truncate pr-2 text-[0.625rem] md:text-xs 2xl:text-lg" role="status">{tvRemote.notice.toUpperCase()}</span>
     {/if}
   </div>
 {/if}

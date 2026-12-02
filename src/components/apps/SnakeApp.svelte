@@ -246,7 +246,8 @@
 
 <svelte:window onkeydown={handleSnakeKey} />
 
-<div class="snake-layout animated-pane">
+<!-- The game reads the arrows itself: TV remote mode (lib/tvRemote) lets them through -->
+<div class="snake-layout animated-pane" data-nav-keys>
   <div class="game-sidebar">
     <h3>SNAKE</h3>
 

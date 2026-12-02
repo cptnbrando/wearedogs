@@ -26,7 +26,7 @@
  * it on and ?tv=0 off. The choice is kept on the device; couch mode is not
  * (full screen needs a press every time).
  */
-import { move, accept, back, ownsArrow, stepSelect, stepRange } from "./spatialNav.js";
+import { move, accept, back, ownsArrow, keysAreaShown, stepSelect, stepRange } from "./spatialNav.js";
 
 const SAVED_KEY = "dogs-tv-remote";
 const PARAM = "tv";
@@ -50,7 +50,7 @@ const HAS_POINTER_EVENTS = typeof window !== "undefined" && "PointerEvent" in wi
 const ARROW = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
 const DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 const SIGN = { up: "↑", down: "↓", left: "←", right: "→" };
-const SWALLOWED = ["click", "pointerdown", "pointerup", "mousedown", "mouseup"];
+const SWALLOWED = ["click", "dblclick", "auxclick", "pointerdown", "pointerup", "mousedown", "mouseup"];
 
 class TvRemote {
   on = $state(false);
@@ -150,10 +150,16 @@ export function startCouch() {
   enterFullscreen();
 }
 
-/** Moves focus as an arrow key would, after the page has had its chance at the key. */
-function step(dir) {
+/**
+ * Moves focus as an arrow key would, after the page has had its chance at the key.
+ * @param {string} dir
+ * @param {KeyboardEvent} [real] - the TV's own key, when it sent one: its repeat goes along
+ */
+function step(dir, real) {
   const target = document.activeElement || document.body;
-  const event = new KeyboardEvent("keydown", { key: ARROW[dir], bubbles: true, cancelable: true, composed: true });
+  // An arrow's code is its name, so a page that reads e.code sees the same key a keyboard sends
+  const init = { key: ARROW[dir], code: ARROW[dir], repeat: !!(real && real.repeat), bubbles: true, cancelable: true, composed: true };
+  const event = new KeyboardEvent("keydown", init);
   // Dispatching runs every listener first: one that took the arrow (the toolbox's grid) prevents it
   if (!target.dispatchEvent(event)) return;
   const el = document.activeElement;
@@ -258,10 +264,11 @@ function onKey(e) {
   // Only the keys the mode acts on are shown: never what is typed (a PIN, a password)
   if (dir || e.key === "Escape") tvRemote.last = `key ${e.key}`;
   if (dir) {
-    if (ownsArrow(document.activeElement, dir, e)) return;
+    // A game on screen reads the keys itself: they reach it untouched
+    if (keysAreaShown() || ownsArrow(document.activeElement, dir, e)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    step(dir);
+    step(dir, e);
     return;
   }
   if (e.key !== "Escape") return;

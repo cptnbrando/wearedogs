@@ -952,11 +952,16 @@
     markInteraction();
     if (window.location.pathname !== "/") return;
     if (isFaded) return; // bypass all navigation keys when details Panel is open
-    // While TV remote mode drives the site (lib/tvRemote), an arrow used here is taken, so
-    // the remote leaves focus where it is instead of also moving it. Otherwise the arrows
-    // keep the browser's own meaning too (scrolling on to the info page).
+    // While TV remote mode drives the site (lib/tvRemote): with focus on one of the landing's
+    // buttons the arrows are the remote's, to move between them; with nothing focused they are
+    // the letters' and the flag's, and taken, so the remote does not also move focus. With the
+    // mode off they also keep the browser's own meaning (scrolling on to the info page).
     const isArrow = e.key.indexOf(ARROW_KEY_PREFIX) === 0;
-    if (isArrow && tvRemote.on) e.preventDefault();
+    const focused = document.activeElement && document.activeElement !== document.body;
+    if (isArrow && tvRemote.on) {
+      if (focused) return;
+      e.preventDefault();
+    }
     if (e.key === "ArrowLeft") {
       handleLeftArrow();
     } else if (e.key === "ArrowRight") {

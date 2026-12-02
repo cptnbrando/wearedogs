@@ -20,6 +20,9 @@ const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea
 const SKIP = '[inert], [aria-hidden="true"], [data-nav-skip]';
 const MODAL = '[aria-modal="true"]';
 const PANEL = "[data-nav-scope]";
+// A part of the page that reads the keys itself, a game most of all (the arcade's emulator,
+// Snake): while one is on screen, a TV's real keys reach it untouched, key-up and repeats included
+const KEYS_AREA = "[data-nav-keys]";
 // A dialog's way out: marked data-nav-back, or labelled so. The labels are matched in script:
 // the case-blind selector flag ([attr^="x" i]) is newer than the oldest browsers this site serves
 const CLOSER_MARKED = "[data-nav-back]";
@@ -242,9 +245,16 @@ export function back() {
   return true;
 }
 
+/** True when a part of the page that reads the keys itself (KEYS_AREA) is on screen where focus may go. */
+export function keysAreaShown() {
+  const area = scope().querySelector(KEYS_AREA);
+  return !!area && shown(area);
+}
+
 /** Whether an element keeps an arrow key for itself (a caret to move, a value to change). */
 export function ownsArrow(el, dir, e) {
   if (!el || el === document.body) return false;
+  if (el.closest(KEYS_AREA)) return true;
   if (el.tagName === "TEXTAREA" || el.isContentEditable) return true;
   if (el.tagName === "SELECT") return dir === "up" || dir === "down";
   if (el.tagName === "INPUT") {
@@ -252,6 +262,8 @@ export function ownsArrow(el, dir, e) {
     if (el.type === "number") return dir === "up" || dir === "down";
     if (TEXT_TYPES.indexOf(el.type) !== -1) {
       if (dir === "up" || dir === "down") return false;
+      // Some fields (email) keep their caret to themselves: they keep both left and right
+      if (el.selectionStart === null) return true;
       if (el.selectionStart !== el.selectionEnd || e.shiftKey) return true;
       return dir === "left" ? el.selectionStart > 0 : el.selectionEnd < el.value.length;
     }

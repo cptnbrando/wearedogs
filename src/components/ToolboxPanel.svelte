@@ -594,11 +594,12 @@
     }
 
     // Focus up in the header (its buttons, the TV chip): Enter is the button's own. While the TV
-    // remote drives the site the arrows are too, except Down back into the grid, and its spatial
-    // navigation moves along the header; otherwise the arrows move the grid as they always have.
+    // remote drives the site every key is, and its spatial navigation moves along the header and
+    // back down to the tile it came from (the one tile in the tab order); otherwise the arrows
+    // move the grid as they always have.
     const focusEl = document.activeElement;
     const inHeader = !!(focusEl && focusEl.closest && focusEl.closest(HEADER_SELECTOR));
-    if (inHeader && (e.key === "Enter" || (tvRemote.on && e.key !== "ArrowDown"))) return;
+    if (inHeader && (e.key === "Enter" || tvRemote.on)) return;
 
     const isMobile = window.innerWidth <= 768;
     const cols = isMobile ? 1 : 2;
@@ -629,6 +630,8 @@
       // on to the header (search, chips, back), so the grid lets the key go
       if (focusedIdx >= 0 && focusedIdx < externalCount) {
         if (!tvRemote.on) e.preventDefault();
+        // Leaving the grid for the header: the grid's own ring goes, so only one shows
+        else isKeyboardNav = false;
         return;
       }
       e.preventDefault();
