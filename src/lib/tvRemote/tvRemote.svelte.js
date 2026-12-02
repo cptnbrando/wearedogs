@@ -243,18 +243,26 @@ function onClick(e) {
 
 /**
  * Keys from the TV itself, while the mode is on. Many TV browsers send the
- * remote's arrows as keys: they move focus too, once the page has had them.
+ * remote's arrows as keys. Each one is taken before anything else sees it (so
+ * the browser does not scroll as well) and sent on exactly as a nudge is: to
+ * the page first, then focus moves if nobody took it. A field's caret keeps
+ * its arrows. Escape that nobody took closes the dialog on top.
  */
 function onKey(e) {
   if (!tvRemote.on || !e.isTrusted) return;
   tvRemote.last = `key ${e.key || "?"}`;
   const dir = DIRS[e.key];
-  if (!dir && e.key !== "Escape") return;
+  if (dir) {
+    if (ownsArrow(document.activeElement, dir, e)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    step(dir);
+    return;
+  }
+  if (e.key !== "Escape") return;
   // Listeners added later than this one run after it: look once they all have
   setTimeout(() => {
-    if (e.defaultPrevented) return;
-    if (e.key === "Escape") return back();
-    if (!ownsArrow(document.activeElement, dir, e)) move(dir);
+    if (!e.defaultPrevented) back();
   }, 0);
 }
 
@@ -270,7 +278,8 @@ export function installTvRemote() {
   // Capture, on the window: before anything on the page sees the movement or the click
   for (const type of ["pointermove", "mousemove"]) window.addEventListener(type, onMove, true);
   for (const type of SWALLOWED) window.addEventListener(type, onClick, true);
-  window.addEventListener("keydown", onKey);
+  // Capture, so a TV's arrow is taken before the page or the browser acts on it
+  window.addEventListener("keydown", onKey, true);
   document.addEventListener("fullscreenchange", onFullscreenChange);
   document.addEventListener("webkitfullscreenchange", onFullscreenChange);
   if (readStart()) setTvRemote(true);

@@ -24,6 +24,10 @@ const CLOSER = '[data-nav-back], [aria-label^="Close" i], [aria-label^="Cancel" 
 const TEXT_TYPES = ["text", "search", "email", "url", "tel", "password", "number", ""];
 const CROSS_WEIGHT = 2; // how much being out of line costs against being far away
 const ALIGN_WEIGHT = 0.1; // breaks ties toward the one most in line
+// Ranks for a candidate, best first: wholly that way and in line, wholly that way, partly that way
+const TIER_IN_LINE = 0;
+const TIER_AHEAD = 1;
+const TIER_PARTLY = 2;
 const CLIP_OVERFLOWS = ["auto", "scroll", "hidden", "clip"];
 
 const rectOf = (el) => el.getBoundingClientRect();
@@ -114,7 +118,9 @@ export function focusEl(el) {
 
 /**
  * How far `to` is from `from` going `dir`, or null when it is not that way at all.
- * @returns {{ score: number, clean: boolean } | null} clean: wholly that way, not overlapping
+ * @returns {{ score: number, tier: number } | null} tier: TIER_IN_LINE when wholly that way and
+ *   level with it (sharing some of its row for left and right, its column for up and down),
+ *   TIER_AHEAD when wholly that way, TIER_PARTLY when it overlaps
  */
 function distance(dir, from, to) {
   const a = centre(from);
@@ -128,7 +134,8 @@ function distance(dir, from, to) {
     main = dir === "right" ? Math.max(0, to.left - from.right) : Math.max(0, from.left - to.right);
     cross = Math.max(0, to.top - from.bottom, from.top - to.bottom);
     if (!ahead) main += Math.abs(b.x - a.x);
-    return { score: main + CROSS_WEIGHT * cross + ALIGN_WEIGHT * Math.abs(b.y - a.y), clean: ahead };
+    const inLine = to.bottom > from.top && to.top < from.bottom;
+    return { score: main + CROSS_WEIGHT * cross + ALIGN_WEIGHT * Math.abs(b.y - a.y), tier: tierOf(ahead, inLine) };
   }
   const ahead = dir === "down" ? to.top >= from.bottom - 1 : to.bottom <= from.top + 1;
   const past = dir === "down" ? b.y > a.y + 1 : b.y < a.y - 1;
@@ -136,7 +143,13 @@ function distance(dir, from, to) {
   main = dir === "down" ? Math.max(0, to.top - from.bottom) : Math.max(0, from.top - to.bottom);
   cross = Math.max(0, to.left - from.right, from.left - to.right);
   if (!ahead) main += Math.abs(b.y - a.y);
-  return { score: main + CROSS_WEIGHT * cross + ALIGN_WEIGHT * Math.abs(b.x - a.x), clean: ahead };
+  const inLine = to.right > from.left && to.left < from.right;
+  return { score: main + CROSS_WEIGHT * cross + ALIGN_WEIGHT * Math.abs(b.x - a.x), tier: tierOf(ahead, inLine) };
+}
+
+function tierOf(ahead, inLine) {
+  if (!ahead) return TIER_PARTLY;
+  return inLine ? TIER_IN_LINE : TIER_AHEAD;
 }
 
 /**
@@ -151,22 +164,21 @@ export function move(dir) {
     return focusEl(startIn(root));
   }
   const from = rectOf(current);
-  // Something wholly that way wins over something only partly that way (overlapping),
-  // however far: the overlapping kind is for when nothing cleaner is there at all
-  const best = { clean: null, cleanScore: Infinity, loose: null, looseScore: Infinity };
+  // A better tier wins however far: along the header goes to the next thing in the header,
+  // not to a nearer tile a row below. The nearest in the best tier with anything in it goes.
+  let next = null;
+  let nextTier = Infinity;
+  let nextScore = Infinity;
   for (const el of candidates(root)) {
     if (el === current || el.contains(current) || current.contains(el)) continue;
     const found = distance(dir, from, rectOf(el));
     if (!found) continue;
-    if (found.clean && found.score < best.cleanScore) {
-      best.clean = el;
-      best.cleanScore = found.score;
-    } else if (!found.clean && found.score < best.looseScore) {
-      best.loose = el;
-      best.looseScore = found.score;
+    if (found.tier < nextTier || (found.tier === nextTier && found.score < nextScore)) {
+      next = el;
+      nextTier = found.tier;
+      nextScore = found.score;
     }
   }
-  const next = best.clean || best.loose;
   return next ? focusEl(next) : false;
 }
 
