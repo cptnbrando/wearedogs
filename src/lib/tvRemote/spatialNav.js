@@ -20,7 +20,11 @@ const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea
 const SKIP = '[inert], [aria-hidden="true"], [data-nav-skip]';
 const MODAL = '[aria-modal="true"]';
 const PANEL = "[data-nav-scope]";
-const CLOSER = '[data-nav-back], [aria-label^="Close" i], [aria-label^="Cancel" i]';
+// A dialog's way out: marked data-nav-back, or labelled so. The labels are matched in script:
+// the case-blind selector flag ([attr^="x" i]) is newer than the oldest browsers this site serves
+const CLOSER_MARKED = "[data-nav-back]";
+const LABELLED = "[aria-label]";
+const CLOSER_LABELS = ["close", "cancel"];
 const TEXT_TYPES = ["text", "search", "email", "url", "tel", "password", "number", ""];
 const CROSS_WEIGHT = 2; // how much being out of line costs against being far away
 const ALIGN_WEIGHT = 0.1; // breaks ties toward the one most in line
@@ -227,7 +231,12 @@ export function accept(el) {
 /** Escape that nobody took: closes the dialog on top through its own close button. */
 export function back() {
   const top = last(openModals());
-  const closer = top && top.querySelector(CLOSER);
+  if (!top) return false;
+  const labelled = Array.prototype.find.call(top.querySelectorAll(LABELLED), (el) => {
+    const label = el.getAttribute("aria-label").toLowerCase();
+    return CLOSER_LABELS.some((word) => label.indexOf(word) === 0);
+  });
+  const closer = top.querySelector(CLOSER_MARKED) || labelled;
   if (!closer) return false;
   closer.click();
   return true;
