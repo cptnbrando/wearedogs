@@ -1,0 +1,277 @@
+/**
+ * tvRemote.svelte.js
+ * TV remote mode: the site driven by a pointer that is slow and clumsy, such
+ * as the cursor a smart TV's remote moves in its browser. Copied from Castle's
+ * app/src/lib/tv.svelte.js, where it works well, and fitted to this site.
+ *
+ * While it is on, the pointer stops being a pointer. A nudge in any direction
+ * moves focus one step that way, as an arrow key would (spatialNav.js does the
+ * moving), and a click anywhere presses what is focused. Keeping the pointer
+ * moving the same way repeats the step, slowly, like a held key. The TV's Back
+ * button is the browser's Back, which closes what is open on this site.
+ *
+ * Each nudge is first offered to the page as an arrow key on what is focused,
+ * so a part of the site with arrows of its own (the toolbox's grid, the
+ * visualizer's presets) moves the way it always does. Focus only jumps when
+ * nobody took the key.
+ *
+ * A real mouse covers far more ground than a remote does, and a finger is not
+ * a remote at all: either switches the mode off and says so.
+ *
+ * Couch mode is the same, full screen, with bigger focus rings and type for
+ * across the room. The header's TV chip (TvRemoteChip.svelte) turns the mode on
+ * with a click and couch mode with a double click; ?tv=1 in the address turns
+ * it on and ?tv=0 off. The choice is kept on the device; couch mode is not
+ * (full screen needs a press every time).
+ */
+import { move, accept, back, ownsArrow, stepSelect, stepRange } from "./spatialNav.js";
+
+const SAVED_KEY = "dogs-tv-remote";
+const PARAM = "tv";
+const ON = "1";
+const OFF = "0";
+/** The TV chip itself: a real pointer can always press it, even while the mode swallows clicks. */
+const CHIP = "[data-tv-chip]";
+
+const NUDGE_PX = 3; // travel one way that counts as a nudge
+const REST_MS = 220; // stillness that ends a nudge, so the next movement is a new one
+const REPEAT_DELAY_MS = 650; // moving the same way this long starts repeating the step
+const REPEAT_EVERY_MS = 320;
+// A mouse: this much ground inside this long. A remote's cursor crawls; a hand does not.
+const MOUSE_PX = 900;
+const MOUSE_WINDOW_MS = 350;
+/** How long a message about the mode stays up after it switches itself off. */
+const NOTICE_MS = 2600;
+const TOUCH = "touch";
+
+const HAS_POINTER_EVENTS = typeof window !== "undefined" && "PointerEvent" in window;
+const ARROW = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
+const DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+const SIGN = { up: "↑", down: "↓", left: "←", right: "→" };
+const SWALLOWED = ["click", "pointerdown", "pointerup", "mousedown", "mouseup"];
+
+class TvRemote {
+  on = $state(false);
+  /** Full screen, bigger rings and type: for across the room. */
+  couch = $state(false);
+  /** The last thing the remote did, in a few words, for the strip (TvRemoteStrip.svelte). */
+  last = $state("");
+  /** A word about the mode itself ("switched off: that moved like a mouse"), shown for a moment. */
+  notice = $state("");
+}
+
+export const tvRemote = new TvRemote();
+
+let installed = false;
+let nudge = null; // { dir, since, stepped, x, y, at }: the movement in progress
+let lastPoint = null; // { x, y }: where the pointer was, for browsers with no movementX
+let trail = []; // { t, d }: recent travel, to tell a mouse from a remote
+let noticeTimer = null;
+
+function save(on) {
+  try {
+    localStorage.setItem(SAVED_KEY, on ? ON : OFF);
+  } catch (e) {
+    // Storage blocked: the choice lasts for this visit only
+  }
+}
+
+function readStart() {
+  const asked = new URLSearchParams(location.search).get(PARAM);
+  if (asked === ON || asked === OFF) {
+    save(asked === ON);
+    return asked === ON;
+  }
+  try {
+    return localStorage.getItem(SAVED_KEY) === ON;
+  } catch (e) {
+    return false;
+  }
+}
+
+function say(text) {
+  tvRemote.notice = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => (tvRemote.notice = ""), NOTICE_MS);
+}
+
+const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+
+function enterFullscreen() {
+  const root = document.documentElement;
+  const ask = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!ask || fullscreenElement()) return;
+  const asked = ask.call(root);
+  if (asked && typeof asked.catch === "function") asked.catch(() => {});
+}
+
+function leaveFullscreen() {
+  if (fullscreenElement() !== document.documentElement) return;
+  const leave = document.exitFullscreen || document.webkitExitFullscreen;
+  const left = leave && leave.call(document);
+  if (left && typeof left.catch === "function") left.catch(() => {});
+}
+
+function setCouchFlag(on) {
+  tvRemote.couch = on;
+  document.documentElement.dataset.tvCouch = on ? ON : OFF;
+}
+
+/**
+ * Turns the mode on or off.
+ * @param {boolean} on
+ * @param {string} [why] - said for a moment, when the mode switched itself off
+ */
+export function setTvRemote(on, why = "") {
+  if (why) say(why);
+  if (tvRemote.on === on) return;
+  tvRemote.on = on;
+  save(on);
+  nudge = null;
+  lastPoint = null;
+  trail = [];
+  document.documentElement.dataset.tvRemote = on ? ON : OFF;
+  if (on) {
+    tvRemote.last = "waiting for the remote";
+    return;
+  }
+  if (tvRemote.couch) {
+    setCouchFlag(false);
+    leaveFullscreen();
+  }
+}
+
+/** Couch mode: the remote, full screen, and everything bigger. Call it from a press: full screen needs one. */
+export function startCouch() {
+  setTvRemote(true);
+  setCouchFlag(true);
+  enterFullscreen();
+}
+
+/** Moves focus as an arrow key would, after the page has had its chance at the key. */
+function step(dir) {
+  const target = document.activeElement || document.body;
+  const event = new KeyboardEvent("keydown", { key: ARROW[dir], bubbles: true, cancelable: true, composed: true });
+  event.fromRemote = true;
+  // Dispatching runs every listener first: one that took the arrow (the toolbox's grid) prevents it
+  if (!target.dispatchEvent(event)) return;
+  const el = document.activeElement;
+  if (el && el.tagName === "SELECT" && (dir === "left" || dir === "right")) return stepSelect(el, dir === "right" ? 1 : -1);
+  if (el && el.tagName === "INPUT" && el.type === "range" && (dir === "left" || dir === "right")) return stepRange(el, dir === "right" ? 1 : -1);
+  move(dir);
+}
+
+function directionOf(x, y) {
+  if (Math.abs(x) >= Math.abs(y)) return x > 0 ? "right" : "left";
+  return y > 0 ? "down" : "up";
+}
+
+/** True when the pointer has just covered more ground than a remote's cursor could. */
+function movesLikeAMouse(now, travelled) {
+  trail.push({ t: now, d: travelled });
+  while (trail.length && now - trail[0].t > MOUSE_WINDOW_MS) trail.shift();
+  let total = 0;
+  for (const leg of trail) total += leg.d;
+  return total > MOUSE_PX;
+}
+
+function onMove(e) {
+  if (!tvRemote.on || !e.isTrusted) return;
+  if (e.pointerType === TOUCH) return;
+  // Where pointer events exist, each movement also arrives as a mouse event: count it once
+  if (e.type === "mousemove" && HAS_POINTER_EVENTS) {
+    e.stopPropagation();
+    return;
+  }
+  let dx = e.movementX;
+  let dy = e.movementY;
+  // Older browsers leave movementX out: work it out from where the pointer was
+  if (typeof dx !== "number" || typeof dy !== "number" || (!dx && !dy && lastPoint)) {
+    dx = lastPoint ? e.clientX - lastPoint.x : 0;
+    dy = lastPoint ? e.clientY - lastPoint.y : 0;
+  }
+  lastPoint = { x: e.clientX, y: e.clientY };
+  if (!dx && !dy) return;
+  const now = performance.now();
+  if (movesLikeAMouse(now, Math.hypot(dx, dy))) {
+    setTvRemote(false, "TV remote off: that moved like a mouse");
+    return;
+  }
+  // The page must not treat this as a mouse: no hover effects
+  e.stopPropagation();
+
+  if (nudge && now - nudge.at > REST_MS) nudge = null;
+  if (!nudge) nudge = { dir: null, since: now, stepped: 0, x: 0, y: 0, at: now };
+  nudge.at = now;
+  nudge.x += dx;
+  nudge.y += dy;
+  if (Math.max(Math.abs(nudge.x), Math.abs(nudge.y)) < NUDGE_PX) return;
+
+  const dir = directionOf(nudge.x, nudge.y);
+  if (dir !== nudge.dir) {
+    // A first movement, or a turn: one step straight away
+    nudge = { dir, since: now, stepped: now, x: 0, y: 0, at: now };
+    tvRemote.last = `nudge ${SIGN[dir]}`;
+    step(dir);
+    return;
+  }
+  nudge.x = 0;
+  nudge.y = 0;
+  if (now - nudge.since > REPEAT_DELAY_MS && now - nudge.stepped > REPEAT_EVERY_MS) {
+    nudge.stepped = now;
+    tvRemote.last = `hold ${SIGN[dir]}`;
+    step(dir);
+  }
+}
+
+/** A click anywhere presses what is focused: the cursor is not where the person is looking. */
+function onClick(e) {
+  if (!tvRemote.on || !e.isTrusted) return;
+  // The TV chip always answers its own presses, so the mode can be turned off or to couch
+  if (e.target && e.target.closest && e.target.closest(CHIP)) return;
+  // A finger is not a remote: the mode steps aside and the tap goes where it was aimed
+  if (e.pointerType === TOUCH) {
+    setTvRemote(false, "TV remote off: that was a touch");
+    return;
+  }
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.type !== "click") return; // the press and release that led to it are only swallowed
+  tvRemote.last = "press";
+  accept(document.activeElement);
+}
+
+/**
+ * Keys from the TV itself, while the mode is on. Many TV browsers send the
+ * remote's arrows as keys: they move focus too, once the page has had them.
+ */
+function onKey(e) {
+  if (!tvRemote.on || !e.isTrusted) return;
+  tvRemote.last = `key ${e.key || "?"}`;
+  const dir = DIRS[e.key];
+  if (!dir && e.key !== "Escape") return;
+  // Listeners added later than this one run after it: look once they all have
+  setTimeout(() => {
+    if (e.defaultPrevented) return;
+    if (e.key === "Escape") return back();
+    if (!ownsArrow(document.activeElement, dir, e)) move(dir);
+  }, 0);
+}
+
+function onFullscreenChange() {
+  // Full screen left by the TV's Back or Escape: couch mode ends, the remote stays on
+  if (tvRemote.couch && !fullscreenElement()) setCouchFlag(false);
+}
+
+/** Starts TV remote mode's listeners, once. They do nothing until the mode is on. */
+export function installTvRemote() {
+  if (installed || typeof window === "undefined") return;
+  installed = true;
+  // Capture, on the window: before anything on the page sees the movement or the click
+  for (const type of ["pointermove", "mousemove"]) window.addEventListener(type, onMove, true);
+  for (const type of SWALLOWED) window.addEventListener(type, onClick, true);
+  window.addEventListener("keydown", onKey);
+  document.addEventListener("fullscreenchange", onFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+  if (readStart()) setTvRemote(true);
+}

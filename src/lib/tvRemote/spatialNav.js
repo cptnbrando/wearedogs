@@ -1,0 +1,231 @@
+/**
+ * spatialNav.js
+ * Moving focus to whatever sits that way on screen (spatial navigation), and
+ * pressing what is focused. TV remote mode (tvRemote.svelte.js) drives it: a
+ * nudge of the remote's cursor is an arrow, a click is a press.
+ *
+ * Copied from Castle's app/src/lib/input.svelte.js (castle.dogs.red), which
+ * runs the whole of Castle this way. Here it only ever acts while TV remote
+ * mode is on: the site's own keyboard handling (games, the visualizer, the
+ * Captions editor, the toolbox grid) is left exactly as it was.
+ *
+ * Where focus may go: the dialog on top ([aria-modal="true"]), else what is in
+ * full screen, else the open panel (marked data-nav-scope), else the page. The
+ * landing stays drawn behind an open panel, so without the panel's mark a
+ * nudge could wander out of it. Anything covered by something else on screen
+ * is passed over.
+ */
+
+const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"]';
+const SKIP = '[inert], [aria-hidden="true"], [data-nav-skip]';
+const MODAL = '[aria-modal="true"]';
+const PANEL = "[data-nav-scope]";
+const CLOSER = '[data-nav-back], [aria-label^="Close" i], [aria-label^="Cancel" i]';
+const TEXT_TYPES = ["text", "search", "email", "url", "tel", "password", "number", ""];
+const CROSS_WEIGHT = 2; // how much being out of line costs against being far away
+const ALIGN_WEIGHT = 0.1; // breaks ties toward the one most in line
+const CLIP_OVERFLOWS = ["auto", "scroll", "hidden", "clip"];
+
+const rectOf = (el) => el.getBoundingClientRect();
+const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+const last = (list) => (list.length ? list[list.length - 1] : null);
+const shown = (el) => el.getClientRects().length > 0;
+
+/** A dialog on its way out: Svelte marks what is leaving inert while it fades. */
+const closing = (el) => el.inert || !!el.closest("[inert]");
+
+/** Every open dialog, in page order; the last is on top. */
+function openModals() {
+  return Array.prototype.filter.call(document.querySelectorAll(MODAL), (m) => !closing(m) && shown(m));
+}
+
+/** Where focus may go now. */
+export function scope() {
+  const modal = last(openModals());
+  if (modal) return modal;
+  const full = document.fullscreenElement || document.webkitFullscreenElement;
+  if (full && full !== document.documentElement) return full;
+  const panels = Array.prototype.filter.call(document.querySelectorAll(PANEL), (p) => !closing(p) && shown(p));
+  return last(panels) || document.body;
+}
+
+/**
+ * The part of an element its scrolling boxes let show, or null when they hide all of it.
+ * @param {Element} el
+ * @returns {{ left: number, top: number, right: number, bottom: number } | null}
+ */
+function visiblePart(el) {
+  const r = rectOf(el);
+  let box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (CLIP_OVERFLOWS.indexOf(style.overflowX) === -1 && CLIP_OVERFLOWS.indexOf(style.overflowY) === -1) continue;
+    const c = rectOf(node);
+    box = { left: Math.max(box.left, c.left), top: Math.max(box.top, c.top), right: Math.min(box.right, c.right), bottom: Math.min(box.bottom, c.bottom) };
+    if (box.left >= box.right || box.top >= box.bottom) return null;
+  }
+  return box;
+}
+
+/**
+ * Whether something else is drawn over the element. One scrolled out of its list,
+ * or out of the window, is not covered: it is just further along.
+ */
+function covered(el) {
+  const part = visiblePart(el);
+  if (!part) return false;
+  const x = (part.left + part.right) / 2;
+  const y = (part.top + part.bottom) / 2;
+  if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return false;
+  const hit = document.elementFromPoint(x, y);
+  return !!hit && hit !== el && !el.contains(hit) && !hit.contains(el);
+}
+
+function isCandidate(el) {
+  if (el.disabled || el.tabIndex < 0) return false;
+  if (el.closest(SKIP)) return false;
+  if (!shown(el)) return false;
+  return getComputedStyle(el).visibility !== "hidden" && !covered(el);
+}
+
+function candidates(root = scope()) {
+  const list = Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), isCandidate);
+  // With no dialog open, nothing inside a closed-but-fading one counts either
+  return root === document.body ? list.filter((el) => !el.closest(MODAL)) : list;
+}
+
+/** Where focus starts in a scope: what it marks with data-autofocus, else the first thing in it. */
+function startIn(root = scope()) {
+  const marked = Array.prototype.find.call(root.querySelectorAll("[data-autofocus]"), isCandidate);
+  return marked || candidates(root)[0] || null;
+}
+
+function reducedMotion() {
+  return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Focuses an element and scrolls it into view. */
+export function focusEl(el) {
+  if (!el) return false;
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+  return document.activeElement === el;
+}
+
+/**
+ * How far `to` is from `from` going `dir`, or null when it is not that way at all.
+ * @returns {{ score: number, clean: boolean } | null} clean: wholly that way, not overlapping
+ */
+function distance(dir, from, to) {
+  const a = centre(from);
+  const b = centre(to);
+  let main;
+  let cross;
+  if (dir === "right" || dir === "left") {
+    const ahead = dir === "right" ? to.left >= from.right - 1 : to.right <= from.left + 1;
+    const past = dir === "right" ? b.x > a.x + 1 : b.x < a.x - 1;
+    if (!ahead && !past) return null;
+    main = dir === "right" ? Math.max(0, to.left - from.right) : Math.max(0, from.left - to.right);
+    cross = Math.max(0, to.top - from.bottom, from.top - to.bottom);
+    if (!ahead) main += Math.abs(b.x - a.x);
+    return { score: main + CROSS_WEIGHT * cross + ALIGN_WEIGHT * Math.abs(b.y - a.y), clean: ahead };
+  }
+  const ahead = dir === "down" ? to.top >= from.bottom - 1 : to.bottom <= from.top + 1;
+  const past = dir === "down" ? b.y > a.y + 1 : b.y < a.y - 1;
+  if (!ahead && !past) return null;
+  main = dir === "down" ? Math.max(0, to.top - from.bottom) : Math.max(0, from.top - to.bottom);
+  cross = Math.max(0, to.left - from.right, from.left - to.right);
+  if (!ahead) main += Math.abs(b.y - a.y);
+  return { score: main + CROSS_WEIGHT * cross + ALIGN_WEIGHT * Math.abs(b.x - a.x), clean: ahead };
+}
+
+/**
+ * Moves focus to the nearest thing `dir` of the focused one.
+ * @param {"up" | "down" | "left" | "right"} dir
+ * @returns {boolean} whether it moved
+ */
+export function move(dir) {
+  const root = scope();
+  const current = document.activeElement;
+  if (!current || current === document.body || !root.contains(current) || !isCandidate(current)) {
+    return focusEl(startIn(root));
+  }
+  const from = rectOf(current);
+  // Something wholly that way wins over something only partly that way (overlapping),
+  // however far: the overlapping kind is for when nothing cleaner is there at all
+  const best = { clean: null, cleanScore: Infinity, loose: null, looseScore: Infinity };
+  for (const el of candidates(root)) {
+    if (el === current || el.contains(current) || current.contains(el)) continue;
+    const found = distance(dir, from, rectOf(el));
+    if (!found) continue;
+    if (found.clean && found.score < best.cleanScore) {
+      best.clean = el;
+      best.cleanScore = found.score;
+    } else if (!found.clean && found.score < best.looseScore) {
+      best.loose = el;
+      best.looseScore = found.score;
+    }
+  }
+  const next = best.clean || best.loose;
+  return next ? focusEl(next) : false;
+}
+
+/** @returns {boolean} the element is a field that is typed into */
+export const isTextField = (el) =>
+  !!el && (el.tagName === "TEXTAREA" || el.isContentEditable || (el.tagName === "INPUT" && TEXT_TYPES.indexOf(el.type) !== -1));
+
+function fire(el) {
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/** Moves a dropdown one option along: a remote cannot open the browser's own list. */
+export function stepSelect(el, by) {
+  const options = Array.prototype.filter.call(el.options, (o) => !o.disabled);
+  const at = options.findIndex((o) => o.value === el.value);
+  const next = options[(at + by + options.length) % options.length];
+  if (!next || next.value === el.value) return;
+  el.value = next.value;
+  fire(el);
+}
+
+/** Moves a slider one step. */
+export function stepRange(el, by) {
+  if (by > 0) el.stepUp();
+  else el.stepDown();
+  fire(el);
+}
+
+/** Presses what is focused, or with nothing focused, focuses where to start. */
+export function accept(el) {
+  if (!el || el === document.body || !scope().contains(el)) return focusEl(startIn());
+  if (el.tagName === "SELECT") return stepSelect(el, 1);
+  if (isTextField(el) || (el.tagName === "INPUT" && el.type === "range")) return el.focus();
+  el.click();
+}
+
+/** Escape that nobody took: closes the dialog on top through its own close button. */
+export function back() {
+  const top = last(openModals());
+  const closer = top && top.querySelector(CLOSER);
+  if (!closer) return false;
+  closer.click();
+  return true;
+}
+
+/** Whether an element keeps an arrow key for itself (a caret to move, a value to change). */
+export function ownsArrow(el, dir, e) {
+  if (!el || el === document.body) return false;
+  if (el.tagName === "TEXTAREA" || el.isContentEditable) return true;
+  if (el.tagName === "SELECT") return dir === "up" || dir === "down";
+  if (el.tagName === "INPUT") {
+    if (el.type === "range") return true;
+    if (el.type === "number") return dir === "up" || dir === "down";
+    if (TEXT_TYPES.indexOf(el.type) !== -1) {
+      if (dir === "up" || dir === "down") return false;
+      if (el.selectionStart !== el.selectionEnd || e.shiftKey) return true;
+      return dir === "left" ? el.selectionStart > 0 : el.selectionEnd < el.value.length;
+    }
+  }
+  return el.tagName === "VIDEO" || el.tagName === "AUDIO";
+}

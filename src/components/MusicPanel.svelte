@@ -51,6 +51,7 @@
   import SortCycler from "./music/SortCycler.svelte";
   import SoundSwitch from "./music/SoundSwitch.svelte";
   import TetherIcon from "./TetherIcon.svelte";
+  import TvRemoteChip from "./TvRemoteChip.svelte";
   import TipIcon from "./icons/TipIcon.svelte";
   import { TIP_URL, TIP_MUSIC_LABEL } from "../lib/tip.js";
   import StageLyricControls from "./music/StageLyricControls.svelte";
@@ -65,6 +66,8 @@
   const title = "MUSIC";
 
   const ERROR_COVER = "/img/error_cover.png";
+  /** A song's row in the list: the keys move through them, and TV remote mode presses them. */
+  const TRACK_ROW = ".track-row";
   // How long a downloaded track's blob URL lives before it's freed
   const DOWNLOAD_REVOKE_DELAY_MS = 60000;
   // A song whose file was replaced swaps to the new one only this early in it;
@@ -568,12 +571,16 @@
   });
 
   let focusedTrackId = $state(null);
+  /** The one song row in the tab order: the one picked with the keys, else the one playing. */
+  let rovingTrackId = $derived(focusedTrackId ?? (currentTrack ? currentTrack.id : null));
 
+  /** Brings the picked row into view, and gives it focus, so a TV remote's press lands on it. */
   function scrollFocusedTrackIntoView() {
     const el = document.querySelector(
-      `.track-row[data-track-id="${focusedTrackId}"]`,
+      `${TRACK_ROW}[data-track-id="${focusedTrackId}"]`,
     );
     if (el) {
+      el.focus({ preventScroll: true });
       el.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }
@@ -682,9 +689,16 @@
       return;
     }
 
+    // The song list takes Up, Down and Enter while focus is in it, or nowhere. On a button
+    // elsewhere (the player's, the header's) the keys are that button's, and TV remote
+    // mode's spatial navigation moves on from it.
+    const inList = !activeEl || activeEl === document.body || !!activeEl.closest(TRACK_ROW);
+
     if (e.code === "Space" || e.key === " ") {
       e.preventDefault();
       audioCore.togglePlay();
+    } else if (!inList) {
+      return;
     } else if (e.key === "ArrowDown") {
       if (sortedLibrary.length > 0) {
         e.preventDefault();
@@ -977,6 +991,7 @@
   <div
     class="mp-container"
     class:closing={isClosing}
+    data-nav-scope
     class:theme-inst={audioCore.isInstrumental}
     style={musicPaletteStyle(settingsManager.musicPalette)}
     onclick={(e) => e.stopPropagation()}
@@ -996,6 +1011,7 @@
 
       <div class="header-end flex items-center gap-1 md:gap-2">
         <TetherIcon />
+        <TvRemoteChip />
         <button class="close-btn" onclick={onClose} aria-label="Close panel">
           <ArrowLeft size={20} />
         </button>
@@ -1678,7 +1694,7 @@
             <div class="tracklist scroll-y" class:hidden={listTab !== TAB_TRACKS}>
               {#each sortedLibrary as track, i}
                 <!-- svelte-ignore a11y_click_events_have_key_events -->
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <!-- Enter is the panel's own (handleKeydown); one row at a time is in the tab order -->
                 <div
                   class="track-row"
                   class:active={currentTrack.id ===
@@ -1686,6 +1702,9 @@
                   class:kb-focused={focusedTrackId === track.id}
                   class:fetch-error={audioCore.fetchErrors[track.id]}
                   data-track-id={track.id}
+                  role="button"
+                  tabindex={rovingTrackId === track.id ? 0 : -1}
+                  onfocus={() => (focusedTrackId = track.id)}
                   onclick={() => selectSortedTrack(track)}
                 >
                   <div class="tr-num">

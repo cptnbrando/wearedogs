@@ -197,7 +197,9 @@
     const handleOpenDogsPage = (e) => {
       const { panel = null, app = null, force = false } = e.detail || {};
       if (activePage !== null) {
-        if (!force || (activePage === "toolbox" && activeApp === app)) return;
+        // Already showing what was asked for: an app open in the toolbox, or that panel itself
+        const showing = app ? activePage === "toolbox" && activeApp === app : activePage === panel;
+        if (!force || showing) return;
         closePage();
         setTimeout(() => handleOpenDogsPage({ detail: { panel, app } }), PAGE_SWAP_MS);
         return;

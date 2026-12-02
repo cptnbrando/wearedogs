@@ -1,11 +1,11 @@
 <script>
   /**
-   * TetherIcon: the tether in a panel's top bar, beside the back button.
-   * Connected in Air Train, it shows; while the connection is being found
-   * again, it pulses; and on a device that has paired before, it says
-   * "disconnected", so Air Train is one tap away. A device that never used
+   * TetherIcon: the tether in a panel's top bar, a square chip the size of the
+   * back button. Connected in Air Train, it is lit; while the connection is
+   * being found again, it pulses; on a device that has paired before, it shows
+   * the unplugged cable, so Air Train is one tap away. A device that never used
    * Air Train shows nothing. A tap opens Air Train (lib/tether.svelte.js holds
-   * the connection).
+   * the connection). What it means is in its label, read out and shown on hover.
    */
   import { Cable, Unplug } from "lucide-svelte";
   import { tether } from "../lib/tether.svelte.js";
@@ -13,7 +13,6 @@
 
   /** The Air Train app (ToolboxPanel's id for Data Train). */
   const AIR_TRAIN_APP = "dataflash";
-  const OFF_TEXT = "disconnected";
 
   let peer = $derived(tether.peerName || "your other device");
   let label = $derived(
@@ -28,7 +27,7 @@
 {#if tether.connected || tether.holding || tether.used}
   <button
     type="button"
-    class="tether-icon flex shrink-0 items-center gap-1 rounded-full px-1.5 py-1 2xl:gap-2 2xl:px-3 2xl:py-2"
+    class="tether-icon"
     class:is-on={tether.connected}
     class:is-holding={!tether.connected && tether.holding}
     aria-label={label}
@@ -36,35 +35,20 @@
     onclick={() => openDogsPage({ app: AIR_TRAIN_APP, force: true })}
   >
     {#if tether.connected || tether.holding}
-      <Cable class="h-4 w-4 2xl:h-6 2xl:w-6" aria-hidden="true" />
+      <Cable aria-hidden="true" />
     {:else}
-      <Unplug class="h-4 w-4 2xl:h-6 2xl:w-6" aria-hidden="true" />
-      <span class="tether-icon-text text-[0.625rem] md:text-xs 2xl:text-base" aria-hidden="true">{OFF_TEXT}</span>
+      <Unplug aria-hidden="true" />
     {/if}
   </button>
 {/if}
 
 <style lang="scss">
   @use "../styles/variables" as *;
+  @use "../styles/header-chip" as *;
 
   .tether-icon {
-    border: 1px solid transparent;
-    background: transparent;
+    @include header-chip;
     color: $color-tether-off;
-    cursor: pointer;
-    transition: color $transition-speed-fast ease, border-color $transition-speed-fast ease;
-
-    &:hover,
-    &:focus-visible {
-      color: $color-blog-ink-strong;
-      border-color: $border-light;
-    }
-  }
-
-  .tether-icon-text {
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .is-on {

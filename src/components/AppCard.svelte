@@ -57,7 +57,7 @@
 {#if isExternal}
   <a
     bind:this={buttonEl}
-    class="app-card external"
+    class="app-card"
     class:compact
     class:focused={isFocused && isKeyboardNav}
     style={accent ? `--tile-accent: ${accent}` : undefined}
@@ -77,7 +77,9 @@
   <button
     bind:this={buttonEl}
     class="app-card"
+    class:compact
     class:focused={isFocused && isKeyboardNav}
+    style={accent ? `--tile-accent: ${accent}` : undefined}
     data-app-idx={index}
     tabindex={tabIndex}
     {onclick}
@@ -117,18 +119,18 @@
     outline: none;
   }
 
-  /* DOGS apps on their own site: a colored border at rest sets them apart.
-     The accent comes from ToolboxPanel's appColors. Plain var() colors (no
+  /* The top row's tiles (DOGS apps on their own site, and this site's other pages):
+     a colored border at rest sets them apart. The accent comes from ToolboxPanel's appColors. Plain var() colors (no
      color-mix) so older browsers still draw the border. */
   /* Padding drops by the extra border width so every tile keeps the same size. */
-  .app-card.external {
+  .app-card.compact {
     border: 2px solid var(--tile-accent, rgba(255, 255, 255, 0.5));
     padding: 15px;
   }
 
-  .app-card.external:hover,
-  .app-card.external:focus-visible,
-  .app-card.external.focused {
+  .app-card.compact:hover,
+  .app-card.compact:focus-visible,
+  .app-card.compact.focused {
     border-color: var(--tile-accent, rgba(255, 255, 255, 0.5));
     box-shadow:
       0 0 0 1px var(--tile-accent, rgba(255, 255, 255, 0.5)),
@@ -210,7 +212,7 @@
       gap: 12px;
     }
 
-    .app-card.external {
+    .app-card.compact {
       padding: 11px;
     }
 
@@ -232,7 +234,7 @@
   }
 
   @media (min-width: 1920px) {
-    .app-card.external {
+    .app-card.compact {
       border-width: 3px;
       padding: 14px;
     }

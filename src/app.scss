@@ -97,3 +97,25 @@ body {
         transform: scale(0.95);
     }
 }
+
+/* ── TV remote mode (lib/tvRemote/tvRemote.svelte.js) ──
+   The remote moves focus without a keyboard, so the browser would not draw its
+   ring: while the mode is on, what is focused always shows it. Couch mode is
+   for across the room: a thicker ring, and bigger type where the screen is wide
+   enough to take it without anything spilling over. */
+/* !important: many controls switch the browser's ring off for their own look,
+   and with a remote the ring is the only way to see where you are. */
+:root[data-tv-remote="1"] :focus {
+    outline: $tv-ring-width solid $color-tv-remote !important;
+    outline-offset: 3px !important;
+}
+
+:root[data-tv-couch="1"] :focus {
+    outline-width: $tv-ring-width-couch !important;
+}
+
+@media (min-width: 1280px) and (min-height: 700px) {
+    :root[data-tv-couch="1"] {
+        font-size: $tv-couch-type-scale;
+    }
+}

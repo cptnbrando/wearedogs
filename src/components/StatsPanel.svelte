@@ -13,6 +13,7 @@
   import SwipeTabNav from "./SwipeTabNav.svelte";
   import DogsLogo from "./DogsLogo.svelte";
   import TetherIcon from "./TetherIcon.svelte";
+  import TvRemoteChip from "./TvRemoteChip.svelte";
   import { goHome } from "../lib/goHome.js";
   import { onDoubleTap } from "../lib/doubleTap.js";
   import {
@@ -198,6 +199,7 @@
   <div
     class="stats-panel-container"
     class:closing={isClosing}
+    data-nav-scope
     onclick={(e) => e.stopPropagation()}
     style="--viz-surface:#101016; --viz-ink:rgba(255,255,255,0.95); --viz-ink-2:rgba(255,255,255,0.65); --viz-muted:rgba(255,255,255,0.42); --viz-grid:rgba(255,255,255,0.06); --viz-axis:rgba(255,255,255,0.16); --viz-births:#3987e5; --viz-deaths:#e66767; --viz-good:#0ca30c;"
   >
@@ -229,6 +231,7 @@
           <Clock size={13} />
           per {unit.noun}
         </button>
+        <TvRemoteChip />
         <button class="close-btn" onclick={onClose} aria-label="Close panel">
           <ArrowLeft size={20} />
         </button>
@@ -667,6 +670,7 @@
   }
 
   .close-btn {
+    flex-shrink: 0;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 50%;

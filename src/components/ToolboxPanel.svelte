@@ -34,10 +34,17 @@
     Fingerprint,
     Captions,
     ShieldCheck,
+    Music,
+    Map as MapIcon,
+    ShoppingBag,
+    Coffee,
   } from "lucide-svelte";
+  import { openDogsPage } from "../lib/openDogsPage.js";
+  import { TIP_URL } from "../lib/tip.js";
   import { admin } from "../lib/admin.svelte.js";
   import DogsLogo from "./DogsLogo.svelte";
   import TetherIcon from "./TetherIcon.svelte";
+  import TvRemoteChip from "./TvRemoteChip.svelte";
   import AppCard from "./AppCard.svelte";
   import { goHome } from "../lib/goHome.js";
   import { onDoubleTap } from "../lib/doubleTap.js";
@@ -61,6 +68,12 @@
   const CASTLE_URL = "https://castle.dogs.red/";
   const MONEY24_URL = "https://money24.dogs.red/";
   const NEW_TAB_FEATURES = "noopener,noreferrer";
+  /** The site's own pages a top-row tile opens (TitlePage's panel names). */
+  const PANEL_MUSIC = "music";
+  const PANEL_MAP = "map";
+  const PANEL_STORE = "store";
+  /** The toolbox's top bar: keys pressed on its buttons are left to them. */
+  const HEADER_SELECTOR = ".panel-header";
 
   let isReadingPost = $state(false);
   let isKeyboardNav = $state(false);
@@ -306,10 +319,15 @@
     wordsmith: "#ff3344",
     castle: "#00d7ff",
     money24: "#00ff66",
+    music: "#ff55bb",
+    map: "#00bfff",
+    shop: "#e6b900",
+    coffee: "#ff5e00",
   };
 
   // CRITICAL: The changelog and settings apps MUST always remain next to each other at the bottom of the toolbox list, with settings last.
-  // Apps with an href live on their own site: they stay first and open in a new tab.
+  // The top row of square tiles: apps with an href live on their own site and open in a new tab;
+  // tiles with a panel open that page of this site (the toolbox closes first). They stay first.
   const ALL_APPS = [
     {
       id: "wordsmith",
@@ -331,6 +349,34 @@
       desc: "An AI that trades around the clock. In development.",
       icon: ChartCandlestick,
       href: MONEY24_URL,
+    },
+    {
+      id: "music",
+      title: "Music",
+      desc: "The DOGS music player.",
+      icon: Music,
+      panel: PANEL_MUSIC,
+    },
+    {
+      id: "map",
+      title: "Map",
+      desc: "The DOGS map.",
+      icon: MapIcon,
+      panel: PANEL_MAP,
+    },
+    {
+      id: "shop",
+      title: "Shop",
+      desc: "The DOGS shop.",
+      icon: ShoppingBag,
+      panel: PANEL_STORE,
+    },
+    {
+      id: "coffee",
+      title: "Coffee",
+      desc: "Buy DOGS a coffee.",
+      icon: Coffee,
+      href: TIP_URL,
     },
     {
       id: "blog",
@@ -497,8 +543,20 @@
   const apps = $derived(ALL_APPS.filter((app) => !app.ownerOnly || admin.unlocked));
   const appIds = $derived(apps.map((a) => a.id));
   const appCount = $derived(apps.length);
-  // External apps come first in `apps`, so their indexes are 0..externalCount-1 (the top row).
-  const externalCount = ALL_APPS.filter((a) => a.href).length;
+  /** A tile of the top row: another site's app, or a page of this one. */
+  const inTopRow = (app) => !!(app.href || app.panel);
+  // The top row's tiles come first in `apps`, so their indexes are 0..externalCount-1.
+  const externalCount = ALL_APPS.filter(inTopRow).length;
+
+  /**
+   * Opens what a tile stands for: another site in a new tab, a page of this one, or a toolbox app.
+   * @param {{ id: string, href?: string, panel?: string }} app
+   */
+  function launch(app) {
+    if (app.href) return window.open(app.href, "_blank", NEW_TAB_FEATURES);
+    if (app.panel) return openDogsPage({ panel: app.panel, force: true });
+    activeApp = app.id;
+  }
 
   let focusedIdx = $state(-1);
 
@@ -532,6 +590,11 @@
       return;
     }
 
+    // Focus up in the header (its buttons, the TV chip): the keys are theirs, Enter included.
+    // Only Down comes back to the grid; TV remote mode's spatial navigation moves along the header.
+    const focusEl = document.activeElement;
+    if (focusEl && focusEl.closest && focusEl.closest(HEADER_SELECTOR) && e.key !== "ArrowDown") return;
+
     const isMobile = window.innerWidth <= 768;
     const cols = isMobile ? 1 : 2;
 
@@ -557,11 +620,12 @@
       else focusedIdx = (focusedIdx + cols) % appCount;
       scrollFocusedCardIntoView();
     } else if (e.key === "ArrowUp") {
+      // From the top row, Up leaves the grid for the header (search, chips, back): the
+      // toolbox lets the key go, so TV remote mode's spatial navigation can take it there
+      if (focusedIdx >= 0 && focusedIdx < externalCount) return;
       e.preventDefault();
       isKeyboardNav = true;
       if (focusedIdx === -1) focusedIdx = appCount - 1;
-      // The external tiles form a single row: Up stays in that top row.
-      else if (focusedIdx < externalCount) return;
       // From the first row of the grid, climb into the top row.
       else if (focusedIdx >= externalCount && focusedIdx < externalCount + cols) focusedIdx = Math.min(focusedIdx - externalCount, externalCount - 1);
       else focusedIdx = (focusedIdx - cols + appCount) % appCount;
@@ -569,12 +633,7 @@
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (focusedIdx < 0 || focusedIdx >= appIds.length) return;
-      const target = apps[focusedIdx];
-      if (target.href) {
-        window.open(target.href, "_blank", NEW_TAB_FEATURES);
-        return;
-      }
-      activeApp = target.id;
+      launch(apps[focusedIdx]);
     }
   }
 
@@ -595,6 +654,7 @@
   <div
     class="toolbox-panel-container"
     class:closing={isClosing}
+    data-nav-scope
     onclick={(e) => e.stopPropagation()}
   >
     <!-- Header -->
@@ -645,14 +705,17 @@
         <div class="w-6 ml-1.5 shrink-0 pointer-events-none"></div>
       </div>
 
-      <TetherIcon />
-      <button
-        class="close-btn"
-        onclick={activeApp !== null ? handleBack : handleCloseClick}
-        aria-label="Close panel"
-      >
-        <ArrowLeft size={20} />
-      </button>
+      <div class="header-end ml-2 flex shrink-0 flex-row items-center gap-1 sm:gap-1 md:gap-2 lg:gap-2 xl:gap-2 2xl:gap-3">
+        <TetherIcon />
+        <TvRemoteChip />
+        <button
+          class="close-btn"
+          onclick={activeApp !== null ? handleBack : handleCloseClick}
+          aria-label="Close panel"
+        >
+          <ArrowLeft size={20} />
+        </button>
+      </div>
     </header>
 
     <!-- Main Content App Canvas -->
@@ -663,7 +726,7 @@
               <AppCard
                 {app}
                 index={i}
-                compact={!!app.href}
+                compact={inTopRow(app)}
                 accent={appColors[app.id]}
                 isFocused={focusedIdx === i}
                 {isKeyboardNav}
@@ -674,7 +737,7 @@
                   focusedIdx = i;
                   // External tiles are links: the browser opens the new tab.
                   if (app.href) return;
-                  activeApp = app.id;
+                  launch(app);
                 }}
                 onmouseenter={() => {
                   focusedIdx = i;
@@ -691,15 +754,15 @@
             if (!isKeyboardNav) focusedIdx = -1;
           }}
         >
-          <!-- DOGS apps on their own sites: one row of square tiles above the grid. -->
-          <nav class="external-row flex flex-row sm:flex-row md:flex-row lg:flex-row xl:flex-row 2xl:flex-row" aria-label="DOGS apps on their own sites">
+          <!-- DOGS apps on their own sites, and this site's other pages: square tiles above the grid. -->
+          <nav class="external-row flex flex-row sm:flex-row md:flex-row lg:flex-row xl:flex-row 2xl:flex-row" aria-label="DOGS apps and pages">
             {#each apps as app, i}
-              {#if app.href}{@render appTile(app, i)}{/if}
+              {#if inTopRow(app)}{@render appTile(app, i)}{/if}
             {/each}
           </nav>
           <div class="apps-grid">
             {#each apps as app, i}
-              {#if !app.href}{@render appTile(app, i)}{/if}
+              {#if !inTopRow(app)}{@render appTile(app, i)}{/if}
             {/each}
           </div>
         </div>
@@ -998,6 +1061,19 @@
     min-width: 0;
   }
 
+  /* Phones held upright: seven tiles in one row would be too small to read,
+     so they wrap, four to a row. */
+  @media (max-width: 639px) and (orientation: portrait) {
+    .external-row {
+      --external-row-cols: 4;
+      flex-wrap: wrap;
+    }
+
+    .external-row :global(.app-card) {
+      flex: 0 0 calc((100% - (var(--external-row-cols) - 1) * 12px) / var(--external-row-cols));
+    }
+  }
+
   .apps-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -1011,10 +1087,11 @@
     }
   }
 
-  /* Mobile landscape: little height to spare, so the row stays small. */
+  /* Mobile landscape: little height to spare, so the row stays small, but wide
+     enough that the longest name (Wordsmith) is not cut. */
   @media (max-height: 500px) and (orientation: landscape) {
     .external-row {
-      --external-tile: 72px;
+      --external-tile: 82px;
       gap: 8px;
       margin-bottom: 12px;
     }
