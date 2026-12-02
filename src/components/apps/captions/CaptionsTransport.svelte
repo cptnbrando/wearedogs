@@ -137,9 +137,12 @@
     if (!held) return;
     const seconds = timeAt(event, held.start, held.span);
     if (!held.grabbed) return media.seek(seconds);
-    if (held.grabbed === GRAB_BREAK) project.setBreakTime(seconds, held.moved);
-    else project.setTime(roundTime(seconds), held.moved);
-    held.moved = true;
+    // A drag's first real move is the one Undo takes back: a refused one (onto another breakpoint) does not count
+    if (held.grabbed === GRAB_BREAK) held.moved = project.setBreakTime(seconds, held.moved) || held.moved;
+    else {
+      project.setTime(roundTime(seconds), held.moved);
+      held.moved = true;
+    }
   }
 
   function stripUp() {

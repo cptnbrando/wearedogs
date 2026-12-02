@@ -15,11 +15,24 @@ const MS_PER_SECOND = 1000;
 let tickedTime = 0;
 /** When the last report was seen; null until there has been one, so the glide never starts from the page's load. */
 let tickedAt = null;
+/** The last songTime() came from this tab's own audio element, to the sample, rather than a glide. */
+let exact = false;
+
+/** @returns {boolean} the last songTime() was this tab's own sound, not a guess between another device's reports */
+export function songTimeIsExact() {
+  return exact;
+}
 
 /** @returns {number} where the song is, in seconds */
 export function songTime() {
   const el = audioCore.primaryAudio();
-  if (el && el.src && !el.paused) return el.currentTime;
+  exact = !!(el && el.src && !el.paused);
+  if (exact) {
+    // Kept in step, so a moment's pause in the element (a new song loading) glides from here, not from long ago
+    tickedTime = el.currentTime;
+    tickedAt = performance.now();
+    return tickedTime;
+  }
   const reported = audioCore.currentTime;
   if (!audioCore.isPlaying) {
     // Paused: when it plays again, the glide starts from here and now, not from before the pause

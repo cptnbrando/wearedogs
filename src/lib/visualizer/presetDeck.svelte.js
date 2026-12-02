@@ -22,7 +22,7 @@
 import { audioCore } from "../AudioCore.svelte.js";
 import { lyrics } from "../lyrics.svelte.js";
 import { breakBetween } from "../lyricsFormat.js";
-import { songTime } from "../songClock.js";
+import { songTime, songTimeIsExact } from "../songClock.js";
 
 const STORAGE_KEY = "milkdrop_deck_v1";
 const MAX_FAVORITES = 500;
@@ -222,8 +222,9 @@ class PresetDeck {
     const from = this.#followedAt;
     this.#followedId = trackId;
     // A clock gliding ahead between another device's reports gets pulled back a little: the song
-    // counts from the furthest point reached, so a breakpoint is never crossed twice. Further back is a seek.
-    const pulledBack = sameSong && now < from && from - now <= MAX_PLAYED_GAP_S;
+    // counts from the furthest point reached, so a breakpoint is never crossed twice. Further back is a
+    // seek. This tab's own sound is never a guess: going back there is always a seek.
+    const pulledBack = sameSong && !songTimeIsExact() && now < from && from - now <= MAX_PLAYED_GAP_S;
     if (!pulledBack) this.#followedAt = now;
     if (this.mode !== TIMER_CHOREO || !sameSong || !audioCore.isPlaying) return;
     if (now <= from || now - from > MAX_PLAYED_GAP_S) return;

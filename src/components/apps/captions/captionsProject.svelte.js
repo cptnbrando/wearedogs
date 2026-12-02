@@ -222,20 +222,25 @@ export class CaptionsProject {
   /**
    * @param {number} seconds - the selected breakpoint's new time
    * @param {boolean} [continued] - part of a drag already under way: nothing new to undo
+   * @returns {boolean} false when it did not move (nothing selected, or another breakpoint is there)
    */
   setBreakTime(seconds, continued = false) {
-    if (this.breakSel === -1) return;
+    if (this.breakSel === -1) return false;
     const moved = edit.roundTime(Math.max(0, seconds));
     // Landing on another breakpoint would merge the two: it stays where it was instead
     const others = this.breaks.filter((time, i) => i !== this.breakSel);
-    if (edit.breakNear(others, moved, BREAK_SAME_S) !== -1) return;
+    if (edit.breakNear(others, moved, BREAK_SAME_S) !== -1) return false;
     const move = () => {
       this.breaks = cleanBreaks(this.breaks.filter((time, i) => i !== this.breakSel).concat(moved));
       this.breakSel = this.breaks.indexOf(moved);
     };
-    if (!continued) return this.#change(move);
-    move();
-    this.#touch();
+    if (continued) {
+      move();
+      this.#touch();
+    } else {
+      this.#change(move);
+    }
+    return true;
   }
 
   /** @param {number} delta - seconds to move the selected breakpoint by */
