@@ -956,7 +956,7 @@
     // buttons the arrows are the remote's, to move between them; with nothing focused they are
     // the letters' and the flag's, and taken, so the remote does not also move focus. With the
     // mode off they also keep the browser's own meaning (scrolling on to the info page).
-    const isArrow = e.key.indexOf(ARROW_KEY_PREFIX) === 0;
+    const isArrow = (e.key || "").indexOf(ARROW_KEY_PREFIX) === 0;
     const focused = document.activeElement && document.activeElement !== document.body;
     if (isArrow && tvRemote.on) {
       if (focused) return;

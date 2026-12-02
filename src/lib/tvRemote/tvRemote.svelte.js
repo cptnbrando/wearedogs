@@ -186,6 +186,11 @@ function step(dir, real) {
   // An arrow's code is its name, so a page that reads e.code sees the same key a keyboard sends
   const init = { key: ARROW[dir], code: ARROW[dir], repeat: !!(real && real.repeat), bubbles: true, cancelable: true, composed: true };
   const event = new KeyboardEvent("keydown", init);
+  // Chrome before 51 (key) and 48 (code) leaves both out of a made-up key: they are set on it,
+  // or the page (the toolbox grid, the song list, the landing) would not know the arrow
+  for (const name of ["key", "code"]) {
+    if (event[name] !== init[name]) Object.defineProperty(event, name, { value: init[name] });
+  }
   // Dispatching runs every listener first: one that took the arrow (the toolbox's grid) prevents it
   if (!replay(() => target.dispatchEvent(event))) return;
   const el = document.activeElement;
@@ -287,7 +292,8 @@ function onClick(e) {
 function onKey(e) {
   // Only an event the browser marks untrusted is skipped: older browsers mark none (isTrusted is Chrome 46+)
   if (!tvRemote.on || replaying || e.isTrusted === false) return;
-  const key = e.key || KEY_BY_CODE[e.keyCode];
+  // By number first: some TV browsers name their arrows "Unidentified", and older ones not at all
+  const key = KEY_BY_CODE[e.keyCode] || e.key;
   const dir = DIRS[key];
   // Only the keys the mode acts on are shown: never what is typed (a PIN, a password)
   if (dir || key === ESCAPE) tvRemote.last = `key ${key}`;
