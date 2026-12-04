@@ -34,6 +34,7 @@
     Fingerprint,
     Captions,
     ShieldCheck,
+    FileUser,
   } from "lucide-svelte";
   import { admin } from "../lib/admin.svelte.js";
   import DogsLogo from "./DogsLogo.svelte";
@@ -98,6 +99,7 @@
     fingerprint: "./apps/fingerprint/FingerprintApp.svelte",
     captions: "./apps/captions/CaptionsApp.svelte",
     admin: "./apps/admin/AdminApp.svelte",
+    resume: "./apps/resume/ResumeApp.svelte",
   };
 
   // Lazy loaded app components caching
@@ -303,6 +305,7 @@
     fingerprint: "#ff4f81",
     captions: "#ffe14d",
     admin: "#ff3344",
+    resume: "#4da3ff",
     wordsmith: "#ff3344",
     castle: "#00d7ff",
     money24: "#00ff66",
@@ -403,6 +406,12 @@
       title: "Captions",
       desc: "Time captions and lyrics to any audio or video, word by word, and export them as .srt.",
       icon: Captions,
+    },
+    {
+      id: "resume",
+      title: "Resume",
+      desc: "Edit your resume as plain text, tailor it to a job with any AI chat, and save a one-page PDF.",
+      icon: FileUser,
     },
     {
       id: "soundstripper",

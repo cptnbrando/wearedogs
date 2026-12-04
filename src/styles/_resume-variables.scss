@@ -1,0 +1,65 @@
+// Resume builder tokens.
+// Used by: components/apps/resume/resume.scss (ResumeApp.svelte, the editor around the page)
+// and components/apps/resume/templates/classicSerif.scss (the printed page itself).
+// The toolbox tile accent is $rs-accent, set again in ToolboxPanel.svelte appColors.
+
+// ── Editor (the app around the page) ──
+$rs-accent: #4da3ff;                       // Active tab, primary buttons, focus rings
+$rs-accent-ink: #04121f;                   // Text on the accent colour
+$rs-surface: #0b0c10;                      // App background
+$rs-panel: #14161c;                        // Text boxes and cards
+$rs-raised: #1d2029;                       // Buttons at rest, hovered rows
+$rs-line: #2a2e39;                         // Borders and dividers
+$rs-ink: #eef1f6;                          // Body text
+$rs-muted: #9aa3b2;                        // Labels and hints
+$rs-ok: #3ddc84;                           // "Fits on one page"
+$rs-warn: #ffb347;                         // A paragraph that wastes a line
+$rs-bad: #ff5c6c;                          // The page runs past one sheet
+$rs-radius: 12px;
+$rs-mono: "Roboto Mono", ui-monospace, Menlo, Consolas, monospace; // Text boxes: lines up the "|" fields
+$rs-preview-bg: #2a2d35;                   // Behind the paper in the preview
+$rs-paper-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+
+// ── Classic Serif page (the original Google Docs "Serif" layout, measured from its PDF) ──
+// All sizes are CSS px on an 8.5 × 11 in sheet (96 px per inch), so print is 1:1.
+$cs-page-w: 816px;
+$cs-page-h: 1056px;
+$cs-margin-x: 69px;                        // Left and right, the same on both sides
+$cs-margin-top: 71px;
+$cs-margin-bottom: 23px;
+$cs-main-w: 486px;                         // Experience column
+$cs-gutter: 20px;
+$cs-side-w: 172px;                         // Skills column; contact block sits above it
+$cs-header-h: 60px;                        // Room for three contact lines under any name
+$cs-header-gap: 19px;
+$cs-space: 11px;                           // Heading → first item, and item → item: one even step
+$cs-section-gap: 15px;                     // Between sections in a column (one body line)
+$cs-group-gap: 5px;                        // Between skill groups
+$cs-graph-h: 116px;
+$cs-graph-gap: 15px;                       // Columns → graph
+$cs-footer-gap: 20px;                      // Graph → footer links
+
+$cs-serif: Merriweather, Georgia, "Times New Roman", serif;
+$cs-sans: "Open Sans", Arial, Helvetica, sans-serif;
+$cs-name-size: 29.33px;                    // 22 pt
+$cs-name-line: 40px;
+$cs-heading-size: 12px;                    // 9 pt: section headings and job lines
+$cs-heading-line: 20px;
+$cs-body-size: 10.66px;                    // 8 pt: paragraphs, skills, contact, footer
+$cs-body-line: 15px;
+$cs-contact-line: 19px;
+$cs-date-size: 10px;                       // 7.5 pt
+$cs-date-line: 18px;
+$cs-contact-ink: #333333;                  // Contact lines (not themed, as in the original)
+$cs-paper: #ffffff;
+
+// ── GitHub contribution graph (ContributionGraph.svelte), GitHub's dark theme ──
+$gh-bg: #0d1117;
+$gh-border: #30363d;
+$gh-text: #e6edf3;
+$gh-dim: #7d8590;
+$gh-level-0: #161b22;
+$gh-level-1: #0e4429;
+$gh-level-2: #006d32;
+$gh-level-3: #26a641;
+$gh-level-4: #39d353;

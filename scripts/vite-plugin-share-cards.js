@@ -46,6 +46,11 @@ const APP_CARDS = {
     description:
       "Time captions and lyrics to any audio or video, word by word. Tap along, or let it transcribe, then export .srt for your video editor.",
   },
+  resume: {
+    title: "Resume",
+    description:
+      "Edit a resume as plain text, tailor it to any job with an AI chat, and save a one-page PDF. No account; it stays on your device.",
+  },
 };
 
 /** The card for /music itself: what a link to the player shows. */

@@ -24,6 +24,7 @@
     CalendarCheck,
     Fingerprint,
     Captions,
+    FileUser,
   } from "lucide-svelte";
 
   let { appId } = $props();
@@ -196,6 +197,13 @@
     <Captions
       size={28}
       style="color: var(--color-captions, #ffe14d); filter: drop-shadow(0 0 6px rgba(255, 225, 77, 0.4));"
+    />
+  </div>
+{:else if appId === "resume"}
+  <div class="flex items-center justify-center h-full">
+    <FileUser
+      size={28}
+      style="color: var(--color-resume, #4da3ff); filter: drop-shadow(0 0 6px rgba(77, 163, 255, 0.4));"
     />
   </div>
 {:else if appId === "pocketsand"}

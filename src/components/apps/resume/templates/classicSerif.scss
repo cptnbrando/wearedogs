@@ -1,0 +1,127 @@
+// Classic Serif: the page ClassicSerif.svelte draws. Global (not component-scoped)
+// on purpose: resumePrint.js copies the page out of the app to print it, and the
+// copy has to keep its look. Every class is prefixed rs-cs-.
+@use "../../../../styles/resume-variables" as *;
+
+.rs-cs {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: $cs-page-w;
+  height: $cs-page-h;
+  padding: $cs-margin-top $cs-margin-x $cs-margin-bottom;
+  overflow: hidden;
+  background: $cs-paper;
+  font-family: $cs-serif;
+  font-size: $cs-body-size;
+  line-height: $cs-body-line;
+  text-align: left;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  user-select: text;
+  -webkit-user-select: text;
+
+  *, *::before, *::after { box-sizing: border-box; }
+  p, h1, h2 { margin: 0; padding: 0; font-weight: 400; }
+  a { color: inherit; text-decoration: underline; }
+}
+
+// ── Header: name on the left, contact lines over the skills column ──
+.rs-cs-header {
+  display: flex;
+  flex: none;
+  height: $cs-header-h;
+  margin-bottom: $cs-header-gap;
+}
+
+.rs-cs .rs-cs-name {
+  width: $cs-main-w;
+  font-size: $cs-name-size;
+  font-weight: 700;
+  line-height: $cs-name-line;
+  white-space: nowrap;
+}
+
+.rs-cs-contact {
+  width: $cs-side-w;
+  margin-left: $cs-gutter;
+  color: $cs-contact-ink;
+  font-family: $cs-sans;
+  font-weight: 700;
+  line-height: $cs-contact-line;
+  word-wrap: break-word;
+
+  .rs-cs & p { font-weight: 700; }
+}
+
+// ── Two columns; each has a fixed height so resumeFit.js can see overflow ──
+.rs-cs-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.rs-cs-main { width: $cs-main-w; }
+
+.rs-cs-side {
+  width: $cs-side-w;
+  margin-left: $cs-gutter;
+}
+
+.rs-cs .rs-cs-heading {
+  margin-bottom: $cs-space;
+  font-size: $cs-heading-size;
+  font-weight: 700;
+  line-height: $cs-heading-line;
+  text-transform: uppercase;
+}
+
+.rs-cs-section + .rs-cs-section { margin-top: $cs-section-gap; }
+
+.rs-cs-job + .rs-cs-job { margin-top: $cs-space; }
+
+.rs-cs .rs-cs-jobline {
+  font-size: $cs-heading-size;
+  line-height: $cs-heading-line;
+  b { font-weight: 700; }
+  i { font-style: italic; }
+}
+
+.rs-cs-dates {
+  font-family: $cs-sans;
+  font-size: $cs-date-size;
+  line-height: $cs-date-line;
+}
+
+.rs-cs-para {
+  margin-top: 4px;
+  // A link never splits at its hyphen ("rings-" / "demo.dogs.red"); it moves down whole
+  a { white-space: nowrap; }
+}
+
+.rs-cs-block + .rs-cs-block { margin-top: $cs-group-gap; }
+
+.rs-cs-entry b { font-weight: 700; }
+
+// ── Bottom: the contribution graph in the right corner, then the footer links ──
+.rs-cs-graph {
+  flex: none;
+  align-self: flex-end;
+  width: $cs-main-w;
+  height: $cs-graph-h;
+  margin-top: $cs-graph-gap;
+}
+
+.rs-cs-footer {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: $cs-footer-gap;
+  line-height: 20px;
+}
+
+.rs-cs-footer-right { text-align: right; }
