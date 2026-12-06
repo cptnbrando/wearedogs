@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796520943,
+    "firstCommitTimestamp": 1796534898,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 273839
+    "averageLinesAltered": 273831
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-06",
-      "timestamp": 1796520981,
+      "timestamp": 1796534925,
       "commits": [
         {
-          "hash": "fed6589",
-          "message": "Merge remote-tracking branch 'origin/ai-december2026/resume-builder' into HEAD",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/fed658993591a7663319cbfa3ad17de5a99045d1",
-          "timestamp": 1796520943,
-          "linesChanged": 273839
+          "hash": "fe21091",
+          "message": "fix(header): the Air Train icon in the top bar no longer spells out \"disconnected\"",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/fe21091ed312e7389ce43ef3d1e4954770ae174b",
+          "timestamp": 1796534898,
+          "linesChanged": 273831
         }
       ]
     },
