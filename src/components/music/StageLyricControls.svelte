@@ -5,12 +5,12 @@
    * small in the bottom left or top right corner), its font and its size. The choices are kept by lib/lyrics.svelte.js, and
    * Settings has the same ones (apps/settings/LyricsCard).
    */
-  import { Speech, Minimize, ArrowUpToLine, ArrowDownToLine, FoldVertical, CornerDownLeft, CornerUpRight } from "lucide-svelte";
+  import { Speech, Minimize, ArrowUpToLine, ArrowDownToLine, FoldVertical, CornerDownLeft, CornerUpLeft, CornerUpRight } from "lucide-svelte";
   import { lyrics, LYRIC_PLACES, LYRIC_FONTS, LYRIC_SIZES } from "../../lib/lyrics.svelte.js";
   import StrikeToggle from "./StrikeToggle.svelte";
 
-  const PLACE_ICONS = { top: ArrowUpToLine, middle: FoldVertical, bottom: ArrowDownToLine, "bottom-left": CornerDownLeft, "top-right": CornerUpRight };
-  const PLACE_NAMES = { top: "at the top", middle: "in the middle", bottom: "at the bottom", "bottom-left": "in the bottom left corner", "top-right": "in the top right corner" };
+  const PLACE_ICONS = { top: ArrowUpToLine, middle: FoldVertical, bottom: ArrowDownToLine, "bottom-left": CornerDownLeft, "top-left": CornerUpLeft, "top-right": CornerUpRight };
+  const PLACE_NAMES = { top: "at the top", middle: "in the middle", bottom: "at the bottom", "bottom-left": "in the bottom left corner", "top-left": "in the top left corner", "top-right": "in the top right corner" };
 
   /** @type {{ hasLyrics: boolean, onExit: () => void }} hasLyrics: the song playing has lyrics */
   let { hasLyrics, onExit } = $props();

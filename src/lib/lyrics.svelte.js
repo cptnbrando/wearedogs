@@ -30,7 +30,7 @@ const SOURCE_LOCAL = "local";
 const SOURCE_PUBLISHED = "published";
 
 /** Where the line sits on the full-screen visualizer: across it, or small in a corner. */
-export const LYRIC_PLACES = ["top", "middle", "bottom", "bottom-left", "top-right"];
+export const LYRIC_PLACES = ["top", "middle", "bottom", "bottom-left", "top-left", "top-right"];
 /** Fonts every device already has: nothing is downloaded for these. */
 export const LYRIC_FONTS = [
   { id: "site", name: "DOGS", stack: "inherit" },
