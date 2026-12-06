@@ -1,66 +1,39 @@
 <script>
   /**
-   * Settings > Owner: the owner's key sign-in (src/lib/admin.svelte.js).
+   * Settings > Owner: the owner's sign-in (src/lib/admin.svelte.js).
    *
    * To a visitor this is one quiet card that says it is not for them. It asks
-   * the API nothing until somebody presses its button. For the owner it walks
-   * through whichever step applies: making the key, bringing the key file to
-   * a new browser, unlocking with the PIN, and, once unlocked, the play counts.
+   * the API nothing until somebody presses its button. For the owner it asks
+   * for one thing, the key file: choosing the file signs in, and nothing of
+   * it is kept here. Signed in, it shows until when, and the play counts.
    */
-  import { onDestroy } from "svelte";
-  import { Lock, LockOpen, Download, Upload, Trash2 } from "lucide-svelte";
+  import { Lock } from "lucide-svelte";
   import { admin } from "../../../lib/admin.svelte.js";
-  import { ADMIN_KEY_FILE_NAME, MAX_PIN_LENGTH } from "../../../lib/adminKey.js";
   import PlayCounts from "./PlayCounts.svelte";
 
-  // How long "tap again to confirm" stays armed before it disarms itself
-  const FORGET_CONFIRM_WINDOW_MS = 4000;
-  const KEY_FILE_TYPE = "application/json";
-  const NO_FILE = "Choose the key file first.";
   const TIME_FORMAT = { hour: "2-digit", minute: "2-digit" };
   const CARD_CLASS = "owner-card flex flex-col gap-3 md:gap-4 2xl:gap-5 2xl:p-6";
   const DESC_CLASS = "owner-desc text-xs md:text-sm 2xl:text-base";
   const FORM_CLASS = "grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5";
   const FIELD_CLASS = "owner-field flex flex-col gap-1 text-xs md:text-sm 2xl:text-base";
   const BUTTON_CLASS = "owner-btn shrink-0 px-4 py-3 text-xs sm:py-2 md:text-sm 2xl:px-6 2xl:py-3 2xl:text-base";
-  // In a form the button sits on the fields' baseline: the bottom of its grid cell
-  const SUBMIT_CLASS = BUTTON_CLASS + " self-end";
   const ACTIONS_CLASS = "flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center md:gap-4";
 
   let opened = $state(false);
   let message = $state("");
-  let pin = $state("");
-  let keyFile = $state(null);
-  let forgetArmed = $state(false);
-  let forgetTimer = null;
 
   /** Which step shows: one of these, top to bottom, the first that applies. */
   let step = $derived.by(() => {
     if (!admin.supported) return "unsupported";
     if (admin.unlocked) return "unlocked";
-    if (admin.enrolled === false && (opened || admin.hasKey)) return "none";
-    if (admin.hasKey) return "locked";
     if (!opened) return "closed";
+    if (admin.enrolled === false) return "none";
     return admin.enrolled ? "bring" : "checking";
   });
   let until = $derived(admin.expires ? new Date(admin.expires).toLocaleTimeString([], TIME_FORMAT) : "");
 
   // A session held from earlier in this browser session is checked once, when the card shows
   if (admin.unlocked) admin.check();
-
-  onDestroy(() => clearTimeout(forgetTimer));
-
-  function clearFields() {
-    pin = "";
-    keyFile = null;
-  }
-
-  /** Shows what a step's request came back with; a success clears the typed secrets. */
-  function settle(outcome) {
-    message = outcome.ok ? "" : outcome.error;
-    if (outcome.ok) clearFields();
-    return outcome.ok;
-  }
 
   async function open() {
     opened = true;
@@ -71,37 +44,15 @@
     message = outcome.error;
   }
 
-  async function unlock(event) {
-    event.preventDefault();
-    settle(await admin.unlock(pin));
-  }
-
-  async function bringKey(event) {
-    event.preventDefault();
-    if (!keyFile) return (message = NO_FILE);
-    settle(await admin.importKey(await keyFile.text(), pin));
-  }
-
-  function saveKeyFile() {
-    const url = URL.createObjectURL(new Blob([admin.exportKey()], { type: KEY_FILE_TYPE }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = ADMIN_KEY_FILE_NAME;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function forget() {
-    if (!forgetArmed) {
-      forgetArmed = true;
-      forgetTimer = setTimeout(() => (forgetArmed = false), FORGET_CONFIRM_WINDOW_MS);
-      return;
-    }
-    clearTimeout(forgetTimer);
-    forgetArmed = false;
-    opened = false;
+  /** Choosing the key file is the sign-in. The picker is emptied either way, so the same file can be chosen again. */
+  async function signIn(event) {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    if (!file) return;
     message = "";
-    admin.forget();
+    const outcome = await admin.signIn(await file.text());
+    input.value = "";
+    message = outcome.ok ? "" : outcome.error;
   }
 </script>
 
@@ -129,54 +80,22 @@
       </p>
     {:else if step === "bring"}
       <p class={DESC_CLASS}>
-        The owner's key is not on this device. Bring its key file and the PIN it was made with.
+        Choose the owner's key file to sign in. It is used once, here on this device, and no copy of it is kept.
       </p>
-      <form class={FORM_CLASS} onsubmit={bringKey}>
-        <label class={FIELD_CLASS}>
-          Key file
-          <input class="owner-input" type="file" accept=".json,application/json" onchange={(event) => (keyFile = event.currentTarget.files[0] || null)} />
+      <div class={FORM_CLASS}>
+        <label class="{FIELD_CLASS} sm:col-span-2 lg:col-span-2 xl:col-span-2 2xl:col-span-2">
+          {admin.busy ? "Signing in…" : "Key file"}
+          <input class="owner-input" type="file" accept=".json,application/json" disabled={admin.busy} onchange={signIn} />
         </label>
-        <label class={FIELD_CLASS}>
-          PIN
-          <input class="owner-input" type="password" autocomplete="off" maxlength={MAX_PIN_LENGTH} required bind:value={pin} />
-        </label>
-        <button type="submit" class={SUBMIT_CLASS} disabled={admin.busy}>
-          <Upload size={16} />
-          {admin.busy ? "Opening…" : "Bring the key"}
-        </button>
-      </form>
-    {:else if step === "locked"}
-      <p class={DESC_CLASS}>The owner's key is on this device, locked. The PIN is checked here and is never sent.</p>
-      <form class={FORM_CLASS} onsubmit={unlock}>
-        <label class={FIELD_CLASS}>
-          PIN
-          <input class="owner-input" type="password" autocomplete="off" maxlength={MAX_PIN_LENGTH} required bind:value={pin} />
-        </label>
-        <button type="submit" class={SUBMIT_CLASS} disabled={admin.busy}>
-          <LockOpen size={16} />
-          {admin.busy ? "Unlocking…" : "Unlock"}
-        </button>
-        <button type="button" class="owner-danger-btn self-end px-4 py-3 text-xs sm:py-2 md:text-sm 2xl:px-6 2xl:py-3 2xl:text-base" class:armed={forgetArmed} onclick={forget}>
-          <Trash2 size={16} />
-          {forgetArmed ? "Tap again to confirm" : "Forget this device"}
-        </button>
-      </form>
+      </div>
     {:else}
       <p class={DESC_CLASS} aria-live="polite">
-        Unlocked on this browser until {until}. Closing the browser locks it too.
+        Signed in on this browser until {until}. Closing the browser signs out too.
       </p>
       <div class={ACTIONS_CLASS}>
         <button type="button" class={BUTTON_CLASS} onclick={() => admin.lock()}>
           <Lock size={16} />
-          Lock
-        </button>
-        <button type="button" class={BUTTON_CLASS} disabled={!admin.hasKey} onclick={saveKeyFile}>
-          <Download size={16} />
-          Save key file
-        </button>
-        <button type="button" class="owner-danger-btn px-4 py-3 text-xs sm:py-2 md:text-sm 2xl:px-6 2xl:py-3 2xl:text-base" class:armed={forgetArmed} onclick={forget}>
-          <Trash2 size={16} />
-          {forgetArmed ? "Tap again to confirm" : "Forget this device"}
+          Sign out
         </button>
       </div>
       <PlayCounts />
@@ -232,17 +151,6 @@
     &:hover,
     &:focus-visible {
       background: $bg-input-dark;
-    }
-  }
-
-  .owner-danger-btn {
-    @include cards.settings-button;
-    border-color: $color-alert-red;
-    color: $color-alert-red;
-
-    &.armed {
-      background: $color-alert-red;
-      color: var(--color-text, #ffffff);
     }
   }
 

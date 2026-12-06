@@ -22,7 +22,7 @@
     loading = true;
     const answer = await loadPlayCounts(admin.token);
     loading = false;
-    // The Worker no longer takes the session: back to the PIN
+    // The Worker no longer takes the session: back to signing in
     if (answer.status === STATUS_SIGNED_OUT) return admin.lock();
     error = answer.ok ? "" : answer.error;
     if (!answer.ok) return;
