@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796536484,
+    "firstCommitTimestamp": 1796536590,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 275565
+    "averageLinesAltered": 275605
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-06",
-      "timestamp": 1796536517,
+      "timestamp": 1796536618,
       "commits": [
         {
-          "hash": "fa2da3a",
-          "message": "fix(api): the lyrics list keeps its two-minute lifetime from the cache, and Captions hears a song whole",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/fa2da3a3f09eb28d33b3830d72b66ad1470dd4c8",
-          "timestamp": 1796536484,
-          "linesChanged": 275565
+          "hash": "3bb1927",
+          "message": "feat(music): a random preset keeps away from the ones shown lately",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/3bb1927b85f2bc90c2c580730e7b40b2dbb8788c",
+          "timestamp": 1796536590,
+          "linesChanged": 275605
         }
       ]
     },
