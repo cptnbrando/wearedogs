@@ -1,44 +1,70 @@
 <script>
   /**
-   * The lyric line: the words of the song as they are sung, on one row, each
-   * word flashing in at its moment. Never a second row: a line too wide for
-   * its place is shrunk to fit.
+   * The lyric line: the words of the song as they are sung, on one row. Never
+   * a second row: a line too wide for its place is shrunk to fit.
    *
-   * `slot` is the small line in the player, under its controls at the bottom
-   * left: plain text, as a text box would show it. It starts at the player
-   * column's left edge and has the column's whole width, wherever the place
-   * kept for it sits (.lyric-slot-place in styles/music-panel.scss). `stage` is the big one over
-   * the full-screen visualizer, placed top, middle or bottom, in the listener's
-   * font and size (lib/lyrics.svelte.js keeps the choice).
+   * The player's own small line is plain text, as a text box would show it,
+   * and comes on a whole line at a time. It has two places, and only one of
+   * them is in use at once: `bar` is the player's bottom bar, in its bottom
+   * left corner, on screens wide and tall enough to be a desktop's (BAR_QUERY);
+   * `slot` is the row under the controls, at the player column's left edge and
+   * its whole width (.lyric-slot-place in styles/music-panel.scss), everywhere
+   * else. `stage` is the big one over the full-screen visualizer, placed top,
+   * middle, bottom or in a corner, in the listener's font and size, each word
+   * flashing in at its moment or the line whole (lib/lyrics.svelte.js keeps
+   * the choices).
    *
    * The clock is the song's own (lib/songClock.js), read every frame, so a word
    * lands on the beat it was timed to rather than on the player's slower tick.
    */
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
   import { songTime } from "../../lib/songClock.js";
   import { lyrics, LYRIC_FONTS, LYRIC_SIZES } from "../../lib/lyrics.svelte.js";
   import { lineOnScreen } from "../../lib/lyricsFormat.js";
 
   const SUNG_CLASS = "sung";
   const VARIANT_STAGE = "stage";
+  const VARIANT_BAR = "bar";
+  /** Where the player's bottom bar holds the small line: desktop widths, and tall enough that the bar is there. */
+  const BAR_QUERY = "(min-width: 1024px) and (min-height: 561px)";
 
-  /** @type {{ variant?: "slot" | "stage" }} */
+  /** @type {{ variant?: "slot" | "bar" | "stage" }} */
   let { variant = "slot" } = $props();
+
+  let barFits = $state(false);
 
   let lineIndex = $state(-1);
   let boxEl = $state(null);
   let rowEl = $state(null);
   let fit = $state(1);
 
-  let lines = $derived(lyrics.shown && lyrics.current ? lyrics.current.lines : null);
+  // Of the small line's two places, the one this screen uses
+  let inUse = $derived(variant === VARIANT_STAGE || (variant === VARIANT_BAR) === barFits);
+  let whole = $derived(variant !== VARIANT_STAGE || lyrics.whole);
+  let lines = $derived(inUse && lyrics.shown && lyrics.current ? lyrics.current.lines : null);
   let line = $derived(lines && lineIndex >= 0 ? lines[lineIndex] : null);
   let fontStack = $derived(LYRIC_FONTS.find((font) => font.id === lyrics.font).stack);
   let sizeScale = $derived(variant === VARIANT_STAGE ? LYRIC_SIZES.find((size) => size.id === lyrics.size).scale : 1);
 
   let sungCount = 0;
 
+  onMount(() => {
+    if (variant === VARIANT_STAGE || !window.matchMedia) return;
+    const media = window.matchMedia(BAR_QUERY);
+    const read = () => (barFits = media.matches);
+    read();
+    // Old browsers know only addListener
+    if (!media.addEventListener) {
+      media.addListener(read);
+      return () => media.removeListener(read);
+    }
+    media.addEventListener("change", read);
+    return () => media.removeEventListener("change", read);
+  });
+
   $effect(() => {
     const current = lines;
+    const wholeLine = whole;
     lineIndex = -1;
     sungCount = 0;
     if (!current) return;
@@ -52,7 +78,7 @@
         sungCount = 0;
         return;
       }
-      if (index < 0 || !rowEl) return;
+      if (wholeLine || index < 0 || !rowEl) return;
       const words = current[index].w;
       let sung = 0;
       while (sung < words.length && words[sung][0] <= now) sung++;
@@ -83,6 +109,7 @@
 
 <div
   class="lyric-line lyric-{variant} lyric-at-{lyrics.place}"
+  class:lyric-whole={whole}
   bind:this={boxEl}
   style="--lyric-font: {fontStack}; --lyric-scale: {sizeScale}; --lyric-fit: {fit};"
   aria-hidden="true"
@@ -124,30 +151,53 @@
     animation: lyric-flash 0.32s ease-out;
   }
 
-  // The small line in the player: under the controls, at the left, no frame, one row.
+  // A line shown whole: every word is there from the start, and the row comes in as one.
+  // Only what the fit does not use is animated (the row's transform is its fit).
+  .lyric-whole {
+    .lyric-word {
+      opacity: 1;
+    }
+
+    .lyric-row {
+      animation: lyric-row-flash 0.32s ease-out;
+    }
+  }
+
+  // The small line in the player: no frame, one row, read from the left.
   // Plain text in the device's own font, whatever font the big line is set to.
-  // Out of the flow: it keeps the height its place gives it (top is left alone) and
-  // reaches from one side of the player column to the other, so nothing moves for it.
-  .lyric-slot {
-    position: absolute;
-    left: var(--lyric-slot-inset, 1rem);
-    right: var(--lyric-slot-inset, 1rem);
+  .lyric-slot,
+  .lyric-bar {
     height: 1.25rem;
     line-height: 1.25rem;
     text-align: left;
     font-family: $font-plain-text;
     font-size: 0.8125rem;
     font-weight: 400;
+    letter-spacing: normal;
     color: $mp-lyric-slot-ink;
 
     .lyric-row {
       transform-origin: left center;
-    }
-
-    // Words arrive as if typed: no flash
-    .lyric-word:global(.sung) {
+      // The line arrives as if typed: no flash
       animation: lyric-type 0.14s ease-out;
     }
+  }
+
+  // Under the controls. Out of the flow: it keeps the height its place gives it (top is
+  // left alone) and reaches from one side of the player column to the other, so nothing
+  // moves for it.
+  .lyric-slot {
+    position: absolute;
+    left: var(--lyric-slot-inset, 1rem);
+    right: var(--lyric-slot-inset, 1rem);
+  }
+
+  // In the player's bottom bar (.mp-footer), from its bottom left corner: it has all the
+  // room between the bar's two ends, whether or not a line is on.
+  .lyric-bar {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0 0.875rem;
   }
 
   // The big line over the full-screen visualizer, sized and placed by the
@@ -233,6 +283,21 @@
     }
   }
 
+  @keyframes lyric-row-flash {
+    0% {
+      opacity: 0;
+      filter: brightness(2.2);
+    }
+    45% {
+      opacity: 1;
+      filter: brightness(1.8);
+    }
+    100% {
+      opacity: 1;
+      filter: none;
+    }
+  }
+
   @keyframes lyric-type {
     from {
       opacity: 0;
@@ -275,7 +340,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .lyric-word:global(.sung) {
+    .lyric-word:global(.sung),
+    .lyric-line .lyric-row {
       animation: none;
     }
   }

@@ -1618,7 +1618,8 @@
                 </div>
               </div>
 
-              <!-- The lyric line: one row of plain text under the controls, from the column's left edge -->
+              <!-- The lyric line: one row of plain text under the controls, from the column's left edge.
+                   On a desktop it sits in the bottom bar instead (music/LyricLine.svelte). -->
               <div class="lyric-slot-place"><LyricLine /></div>
             </div>
           </div>
@@ -1802,6 +1803,7 @@
       <div class="mp-status">
         <span class="mp-dot"></span><span>🐕</span>
       </div>
+      <LyricLine variant="bar" />
       <span>MUSIC</span>
     </footer>
   </div>

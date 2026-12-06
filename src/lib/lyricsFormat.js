@@ -10,6 +10,8 @@
  * `e` is the moment the line is over. `b` is the song's choreography: the
  * breakpoints, the moments the visualizer moves on to its next preset
  * (lib/visualizer/presetDeck.svelte.js). It is left out when there are none.
+ * A song with no voice keeps its choreography alone: `lines` is empty and
+ * `b` is not.
  */
 
 export const LYRICS_VERSION = 1;
@@ -84,7 +86,7 @@ export function lineText(line) {
 /**
  * Lyrics rebuilt from anything: only the parts the player uses are kept, in time order.
  * @param {any} raw
- * @returns {Lyrics | null} null when it is not lyrics
+ * @returns {Lyrics | null} null when it is not lyrics: neither a timed word nor a breakpoint
  */
 export function cleanLyrics(raw) {
   if (!raw || raw.v !== LYRICS_VERSION || !Array.isArray(raw.lines)) return null;
@@ -102,9 +104,9 @@ export function cleanLyrics(raw) {
     const last = words[words.length - 1][0];
     lines.push({ w: words, e: round(Math.max(isTime(line.e) ? line.e : 0, last)) });
   }
-  if (!lines.length) return null;
-  lines.sort((a, b) => a.w[0][0] - b.w[0][0]);
   const breaks = cleanBreaks(raw.b);
+  if (!lines.length && !breaks.length) return null;
+  lines.sort((a, b) => a.w[0][0] - b.w[0][0]);
   return breaks.length ? { v: LYRICS_VERSION, lines, b: breaks } : { v: LYRICS_VERSION, lines };
 }
 

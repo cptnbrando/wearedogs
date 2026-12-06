@@ -10,6 +10,7 @@
  * Lyrics are { v: 1, lines: [{ w: [[seconds, "word"], ...], e: seconds }], b: [seconds, ...] }:
  * each line's words with the moment each one is sung, and the moment the line ends. `b`, when
  * given, is the song's choreography: the moments the visualizer moves on to its next preset.
+ * A song with no voice has `b` and no lines.
  *
  * Reads are kept off D1: the list is cached at the edge for LIST_CACHE_SECONDS, and one song's
  * lyrics, asked for with the `v` the list gave, never change, so browsers and the edge keep them.
@@ -156,7 +157,7 @@ async function readLyrics(request) {
   }
   const given = data && data.lyrics;
   if (!given || given.v !== FORMAT_VERSION || !Array.isArray(given.lines)) return null;
-  if (!given.lines.length || given.lines.length > MAX_LINES) return null;
+  if (given.lines.length > MAX_LINES) return null;
   const isTime = (value) => typeof value === "number" && value >= 0 && value <= MAX_SECONDS;
   const lines = [];
   for (const line of given.lines) {
@@ -169,9 +170,12 @@ async function readLyrics(request) {
     }
     lines.push({ w: words, e: line.e });
   }
-  if (given.b === undefined) return { v: FORMAT_VERSION, lines };
+  if (given.b === undefined) return lines.length ? { v: FORMAT_VERSION, lines } : null;
   if (!Array.isArray(given.b) || given.b.length > MAX_BREAKS || !given.b.every(isTime)) return null;
   // Stored as the page keeps them: to the hundredth, in order, each moment once
-  const breaks = given.b.map((time) => Math.round(time * TIME_STEPS_PER_SECOND) / TIME_STEPS_PER_SECOND).sort((a, b) => a - b);
-  return { v: FORMAT_VERSION, lines, b: breaks.filter((time, i) => i === 0 || time !== breaks[i - 1]) };
+  const sorted = given.b.map((time) => Math.round(time * TIME_STEPS_PER_SECOND) / TIME_STEPS_PER_SECOND).sort((a, b) => a - b);
+  const breaks = sorted.filter((time, i) => i === 0 || time !== sorted[i - 1]);
+  // Neither a word nor a breakpoint is not lyrics
+  if (!lines.length && !breaks.length) return null;
+  return { v: FORMAT_VERSION, lines, b: breaks };
 }

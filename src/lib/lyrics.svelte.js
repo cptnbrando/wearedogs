@@ -45,7 +45,7 @@ export const LYRIC_SIZES = [
   { id: "m", name: "Medium", scale: 1 },
   { id: "l", name: "Large", scale: 1.4 },
 ];
-const DEFAULT_PREFS = { shown: true, place: "bottom", font: "site", size: "m" };
+const DEFAULT_PREFS = { shown: true, place: "bottom", font: "site", size: "m", whole: false };
 
 /** @returns {any} the stored value, or null when missing, unreadable or storage is blocked */
 function readStored(key) {
@@ -76,9 +76,11 @@ class LyricsStore {
   font = $state(DEFAULT_PREFS.font);
   /** An id from LYRIC_SIZES. */
   size = $state(DEFAULT_PREFS.size);
+  /** Full screen: a line comes on whole, rather than one word at a time as it is sung. */
+  whole = $state(DEFAULT_PREFS.whole);
   /** The song the lyrics below belong to. */
   trackId = $state(null);
-  /** That song's lyrics cut into one-row lines, or null when it has none (yet). */
+  /** That song's lyrics cut into one-row lines, or null when it has no words (yet). */
   current = $state.raw(null);
   /**
    * That song's choreography: the moments, in order, the visualizer moves on to
@@ -102,6 +104,7 @@ class LyricsStore {
     if (LYRIC_PLACES.includes(prefs.place)) this.place = prefs.place;
     if (LYRIC_FONTS.some((font) => font.id === prefs.font)) this.font = prefs.font;
     if (LYRIC_SIZES.some((size) => size.id === prefs.size)) this.size = prefs.size;
+    if (typeof prefs.whole === "boolean") this.whole = prefs.whole;
     const list = readStored(LIST_KEY);
     if (list && list.ids && typeof list.ids === "object") {
       this.published = list.ids;
@@ -125,18 +128,24 @@ class LyricsStore {
 
   /**
    * Remembers how the listener wants the line shown.
-   * @param {{ shown?: boolean, place?: string, font?: string, size?: string }} patch
+   * @param {{ shown?: boolean, place?: string, font?: string, size?: string, whole?: boolean }} patch
    */
   setPrefs(patch) {
     if (typeof patch.shown === "boolean") this.shown = patch.shown;
     if (LYRIC_PLACES.includes(patch.place)) this.place = patch.place;
     if (LYRIC_FONTS.some((font) => font.id === patch.font)) this.font = patch.font;
     if (LYRIC_SIZES.some((size) => size.id === patch.size)) this.size = patch.size;
-    writeStored(PREFS_KEY, { shown: this.shown, place: this.place, font: this.font, size: this.size });
+    if (typeof patch.whole === "boolean") this.whole = patch.whole;
+    writeStored(PREFS_KEY, { shown: this.shown, place: this.place, font: this.font, size: this.size, whole: this.whole });
   }
 
-  /** @param {string} trackId @returns {boolean} whether that song has lyrics to show */
+  /**
+   * @param {string} trackId
+   * @returns {boolean} whether that song has words to show. A song that is listed may still
+   *   turn out to be choreography alone: once it is loaded, that is known.
+   */
   has(trackId) {
+    if (trackId === this.trackId && this.source) return !!this.current;
     return !!this.published[trackId] || this.localIds.includes(trackId);
   }
 
@@ -165,7 +174,8 @@ class LyricsStore {
 
   #show(trackId, lyrics, source) {
     if (this.trackId !== trackId) return;
-    this.current = lyrics ? splitLongLines(lyrics) : null;
+    // A song with no voice has breakpoints and no lines: nothing to show, a show to run
+    this.current = lyrics && lyrics.lines.length ? splitLongLines(lyrics) : null;
     this.breaks = (lyrics && lyrics.b) || [];
     this.source = lyrics ? source : "";
   }
@@ -242,7 +252,7 @@ class LyricsStore {
    */
   async publish(trackId, lyrics, token) {
     const clean = cleanLyrics(lyrics);
-    if (!clean) return { ok: false, status: 0, data: null, error: "Those lyrics have no timed words." };
+    if (!clean) return { ok: false, status: 0, data: null, error: "Nothing to publish: no timed words and no breakpoints." };
     const answer = await callApi("PUT", `/lyrics/${encodeURIComponent(trackId)}`, { body: { lyrics: clean }, token });
     if (!answer.ok) return answer;
     this.published = { ...this.published, [trackId]: answer.data.updatedAt };

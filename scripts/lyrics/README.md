@@ -27,7 +27,10 @@ Find its file in `music/catalog.json` on the data bucket (`dogs-data`), or in
 `https://data.wearedogs.net` only answers the site's own pages. Work in a scratch folder, not
 in the repo. Through the Cloudflare connector, return the bytes from `execute` in slices of
 about 1.5 MB with `truncate: false`; each result is saved to a tool-results file as
-`{ base64, byteLength }`, which Node decodes and joins on disk.
+`{ base64, byteLength }`, which Node decodes and joins on disk. A whole song also comes back
+in one call when the result is big enough to be saved to a file rather than shown. A song
+outside `music/lockup/` can instead be fetched with Node's `fetch` and the header
+`Referer: https://dogs.red/`; a `lockup` file only comes through the API.
 
 ## 2. Hear the words: several passes, then a vote
 
@@ -60,6 +63,17 @@ and word timestamps on.
   better than a wrong one. Write down which stretches those are for the report.
 - Mind the neuron budget (10,000 a day on the free plan; the Captions app shares it). A song
   costs a few hundred.
+
+Many songs at once: do the listening inside the connector's `execute` itself. It reads the
+song from R2, walks the MP3's frame headers, cuts each window on a frame boundary and posts
+it to Whisper, five or six at a time, so no audio passes through the conversation. One call
+ends after about a minute: keep it under 20 windows, and one call per song for a large file.
+Listening costs about 47 neurons per minute of audio, out of 10,000 a day that the Captions
+app shares: a 40 second window every 18 seconds hears each moment twice, which is enough for
+a first vote, and only the stretches the vote could not settle are heard again.
+
+A voice that belongs to a sample (a radio host talking over an intro, the sampled singer
+alone before the verse) is not the song's lyrics: leave those stretches out.
 
 ## 3. Hear the shape
 
@@ -104,6 +118,9 @@ node scripts/lyrics/check.js draft.json out.json
 
 It cleans the draft with the player's own code, cuts lines to fit one row, refuses words or
 lines out of order, and writes what the player takes.
+
+A song with no voice is a draft with `"lines": []` and its breakpoints: the player shows no
+words for it and still runs its show.
 
 ## 6. Publish it, and look
 

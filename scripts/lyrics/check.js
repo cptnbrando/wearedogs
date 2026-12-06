@@ -14,10 +14,12 @@ import fs from "node:fs";
 import { cleanLyrics, splitLongLines, lineText, MAX_LINE_CHARS } from "../../src/lib/lyricsFormat.js";
 
 const [draftFile, outFile] = process.argv.slice(2);
-const draft = JSON.parse(fs.readFileSync(draftFile, "utf8"));
+const given = JSON.parse(fs.readFileSync(draftFile, "utf8"));
+// A song with no words is a draft with no lines: its breakpoints are the whole of it
+const draft = { lines: given.lines || [], b: given.b || [] };
 const clean = cleanLyrics({ v: 1, lines: draft.lines, b: draft.b });
 if (!clean) {
-  console.error("Not lyrics: the draft needs lines of [seconds, word] pairs.");
+  console.error("Not lyrics: the draft needs lines of [seconds, word] pairs, or breakpoints for a song with no words.");
   process.exit(1);
 }
 
@@ -31,13 +33,14 @@ clean.lines.forEach((line, i) => {
 });
 const droppedWords = draft.lines.reduce((count, line) => count + line.w.length, 0) - clean.lines.reduce((count, line) => count + line.w.length, 0);
 if (droppedWords) problems.push(`${droppedWords} words were dropped as not [seconds, word]`);
-if ((draft.b || []).length !== clean.b.length) problems.push(`${(draft.b || []).length - clean.b.length} breakpoints were dropped (not a time, or twice)`);
+const breaks = clean.b || [];
+if (draft.b.length !== breaks.length) problems.push(`${draft.b.length - breaks.length} breakpoints were dropped (not a time, or twice)`);
 
 const split = splitLongLines(clean);
 const tooLong = split.lines.filter((line) => lineText(line).length > MAX_LINE_CHARS);
 tooLong.forEach((line) => problems.push(`still over ${MAX_LINE_CHARS} characters: "${lineText(line)}"`));
 
-console.log(`${clean.lines.length} lines (${split.lines.length} as the player shows them), ${clean.lines.reduce((count, line) => count + line.w.length, 0)} words, ${clean.b.length} breakpoints`);
+console.log(`${clean.lines.length} lines (${split.lines.length} as the player shows them), ${clean.lines.reduce((count, line) => count + line.w.length, 0)} words, ${breaks.length} breakpoints`);
 if (problems.length) {
   problems.forEach((problem) => console.error("  " + problem));
   process.exit(1);
