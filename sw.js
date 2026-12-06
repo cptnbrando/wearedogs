@@ -7,6 +7,10 @@
  * phone forever after, seeking included. Saved songs never expire.
  * Images: the saved copy shows instantly and is refreshed in the background.
  *
+ * A swapped file keeps its name and comes with a new `?v=` in its address
+ * (src/lib/musicCatalog.svelte.js). That is a new address, so it is fetched
+ * fresh, and once it is saved the copies under the file's older addresses go.
+ *
  * Lockup songs are passcode-gated (Authorization header) and never touched.
  */
 
@@ -64,8 +68,26 @@ async function song(event, req) {
   const res = await fetch(req.url, { mode: "cors", credentials: "omit" }).catch(() => null);
   // Anything unexpected: send the player's own request, exactly as it was
   if (!res || res.status !== 200) return fetch(req);
-  event.waitUntil(cache.put(req.url, res.clone()).catch(() => {}));
+  event.waitUntil(cache.put(req.url, res.clone()).then(() => dropOtherVersions(cache, req.url)).catch(() => {}));
   return res;
+}
+
+/**
+ * Deletes the saved copies of a file that sit under its other addresses: the same path with
+ * another `?v=`, or none. Only the newest take of a song or cover stays on the device.
+ * @param {Cache} cache
+ * @param {string} keptUrl the address just saved
+ */
+async function dropOtherVersions(cache, keptUrl) {
+  const kept = new URL(keptUrl);
+  // Only a swapped file has other addresses; every other save skips the search
+  if (!kept.search) return;
+  const saved = await cache.keys();
+  await Promise.all(saved.map((request) => {
+    const url = new URL(request.url);
+    const sameFile = url.origin === kept.origin && url.pathname === kept.pathname && url.search !== kept.search;
+    return sameFile ? cache.delete(request) : null;
+  }));
 }
 
 /**
@@ -113,7 +135,9 @@ async function image(event, req) {
   // use one, so it goes to the network and its readable copy replaces it
   if (saved && saved.type === "opaque" && req.mode === "cors") saved = null;
   const update = fetch(req).then((res) => {
-    if (res.ok || res.type === "opaque") event.waitUntil(cache.put(req, res.clone()).catch(() => {}));
+    if (res.ok || res.type === "opaque") {
+      event.waitUntil(cache.put(req, res.clone()).then(() => dropOtherVersions(cache, req.url)).catch(() => {}));
+    }
     return res;
   });
   if (!saved) return update;

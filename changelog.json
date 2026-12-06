@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796534898,
+    "firstCommitTimestamp": 1796535540,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 273831
+    "averageLinesAltered": 275263
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-06",
-      "timestamp": 1796534925,
+      "timestamp": 1796535771,
       "commits": [
         {
-          "hash": "fe21091",
-          "message": "fix(header): the Air Train icon in the top bar no longer spells out \"disconnected\"",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/fe21091ed312e7389ce43ef3d1e4954770ae174b",
-          "timestamp": 1796534898,
-          "linesChanged": 273831
+          "hash": "4db13fe",
+          "message": "feat(admin): the owner signs in with the key file alone, no PIN",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/4db13fea5ff68bc25e95f6b32a7406180b38378b",
+          "timestamp": 1796535540,
+          "linesChanged": 275263
         }
       ]
     },
