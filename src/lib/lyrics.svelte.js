@@ -29,8 +29,8 @@ const MAX_CACHED = 40;
 const SOURCE_LOCAL = "local";
 const SOURCE_PUBLISHED = "published";
 
-/** Where the line sits on the full-screen visualizer. */
-export const LYRIC_PLACES = ["top", "middle", "bottom"];
+/** Where the line sits on the full-screen visualizer: across it, or small in a corner. */
+export const LYRIC_PLACES = ["top", "middle", "bottom", "bottom-left", "top-right"];
 /** Fonts every device already has: nothing is downloaded for these. */
 export const LYRIC_FONTS = [
   { id: "site", name: "DOGS", stack: "inherit" },
@@ -45,7 +45,7 @@ export const LYRIC_SIZES = [
   { id: "m", name: "Medium", scale: 1 },
   { id: "l", name: "Large", scale: 1.4 },
 ];
-const DEFAULT_PREFS = { shown: true, place: "bottom", font: "site", size: "m" };
+const DEFAULT_PREFS = { shown: true, place: "bottom", font: "site", size: "m", whole: false };
 
 /** @returns {any} the stored value, or null when missing, unreadable or storage is blocked */
 function readStored(key) {
@@ -76,10 +76,18 @@ class LyricsStore {
   font = $state(DEFAULT_PREFS.font);
   /** An id from LYRIC_SIZES. */
   size = $state(DEFAULT_PREFS.size);
+  /** Full screen: a line comes on whole, rather than one word at a time as it is sung. */
+  whole = $state(DEFAULT_PREFS.whole);
   /** The song the lyrics below belong to. */
   trackId = $state(null);
-  /** That song's lyrics cut into one-row lines, or null when it has none (yet). */
+  /** That song's lyrics cut into one-row lines, or null when it has no words (yet). */
   current = $state.raw(null);
+  /**
+   * That song's choreography: the moments, in order, the visualizer moves on to
+   * its next preset (set in the Captions app, kept with the lyrics). Empty when it has none.
+   * @type {number[]}
+   */
+  breaks = $state.raw([]);
   /** "local", "published" or "": where `current` came from. */
   source = $state("");
   /** Track id → when its published lyrics were last saved. */
@@ -89,6 +97,8 @@ class LyricsStore {
 
   #listAt = 0;
   #listRequest = null;
+  /** The song whose published lyrics are being fetched: asked for by two places at once, they are fetched once. */
+  #asking = null;
 
   constructor() {
     const prefs = readStored(PREFS_KEY) || {};
@@ -96,6 +106,7 @@ class LyricsStore {
     if (LYRIC_PLACES.includes(prefs.place)) this.place = prefs.place;
     if (LYRIC_FONTS.some((font) => font.id === prefs.font)) this.font = prefs.font;
     if (LYRIC_SIZES.some((size) => size.id === prefs.size)) this.size = prefs.size;
+    if (typeof prefs.whole === "boolean") this.whole = prefs.whole;
     const list = readStored(LIST_KEY);
     if (list && list.ids && typeof list.ids === "object") {
       this.published = list.ids;
@@ -119,18 +130,24 @@ class LyricsStore {
 
   /**
    * Remembers how the listener wants the line shown.
-   * @param {{ shown?: boolean, place?: string, font?: string, size?: string }} patch
+   * @param {{ shown?: boolean, place?: string, font?: string, size?: string, whole?: boolean }} patch
    */
   setPrefs(patch) {
     if (typeof patch.shown === "boolean") this.shown = patch.shown;
     if (LYRIC_PLACES.includes(patch.place)) this.place = patch.place;
     if (LYRIC_FONTS.some((font) => font.id === patch.font)) this.font = patch.font;
     if (LYRIC_SIZES.some((size) => size.id === patch.size)) this.size = patch.size;
-    writeStored(PREFS_KEY, { shown: this.shown, place: this.place, font: this.font, size: this.size });
+    if (typeof patch.whole === "boolean") this.whole = patch.whole;
+    writeStored(PREFS_KEY, { shown: this.shown, place: this.place, font: this.font, size: this.size, whole: this.whole });
   }
 
-  /** @param {string} trackId @returns {boolean} whether that song has lyrics to show */
+  /**
+   * @param {string} trackId
+   * @returns {boolean} whether that song has words to show. A song that is listed may still
+   *   turn out to be choreography alone: once it is loaded, that is known.
+   */
   has(trackId) {
+    if (trackId === this.trackId && this.source) return !!this.current;
     return !!this.published[trackId] || this.localIds.includes(trackId);
   }
 
@@ -141,7 +158,9 @@ class LyricsStore {
    */
   async refreshList(force = false) {
     if (this.#listRequest || (!force && Date.now() - this.#listAt < LIST_FRESH_MS)) return;
-    this.#listRequest = callApi("GET", "/lyrics");
+    // A new address every LIST_FRESH_MS: a browser that once kept an old list for hours (it came
+    // with a long lifetime on it) cannot hand that one back. The Worker ignores the number.
+    this.#listRequest = callApi("GET", `/lyrics?at=${Math.floor(Date.now() / LIST_FRESH_MS)}`);
     const answer = await this.#listRequest;
     this.#listRequest = null;
     // An error still counts as an answer: wait before asking again
@@ -159,7 +178,9 @@ class LyricsStore {
 
   #show(trackId, lyrics, source) {
     if (this.trackId !== trackId) return;
-    this.current = lyrics ? splitLongLines(lyrics) : null;
+    // A song with no voice has breakpoints and no lines: nothing to show, a show to run
+    this.current = lyrics && lyrics.lines.length ? splitLongLines(lyrics) : null;
+    this.breaks = (lyrics && lyrics.b) || [];
     this.source = lyrics ? source : "";
   }
 
@@ -169,6 +190,8 @@ class LyricsStore {
    */
   async load(trackId) {
     this.trackId = trackId;
+    // A page left open for hours still hears of lyrics published since: asked at most once in a while
+    this.refreshList();
     if (!trackId) return this.#show(trackId, null, "");
     const local = cleanLyrics(readStored(LOCAL_PREFIX + trackId));
     if (local) return this.#show(trackId, local, SOURCE_LOCAL);
@@ -179,7 +202,10 @@ class LyricsStore {
     if (kept) return this.#show(trackId, kept, SOURCE_PUBLISHED);
 
     this.#show(trackId, null, "");
+    if (this.#asking === trackId) return;
+    this.#asking = trackId;
     const answer = await callApi("GET", `/lyrics/${encodeURIComponent(trackId)}?v=${updatedAt}`);
+    if (this.#asking === trackId) this.#asking = null;
     const lyrics = answer.ok && answer.data ? cleanLyrics(answer.data.lyrics) : null;
     if (!lyrics) return;
     this.#keep(trackId, { updatedAt: answer.data.updatedAt, lyrics });
@@ -196,13 +222,20 @@ class LyricsStore {
   }
 
   /**
-   * The lyrics as they were saved, before cutting into rows: for editing.
+   * A song's lyrics as they were saved, before cutting into rows: for editing.
+   * This device's copy, else the published ones, fetched when this browser does not hold them.
    * @param {string} trackId
-   * @returns {import("./lyricsFormat.js").Lyrics | null} this device's copy, else the kept published one
+   * @returns {Promise<import("./lyricsFormat.js").Lyrics | null>} null when the song has none
    */
-  stored(trackId) {
+  async fetchStored(trackId) {
+    const local = cleanLyrics(readStored(LOCAL_PREFIX + trackId));
+    if (local) return local;
+    const updatedAt = this.published[trackId];
+    if (!updatedAt) return null;
     const cached = readStored(CACHE_PREFIX + trackId);
-    return cleanLyrics(readStored(LOCAL_PREFIX + trackId)) || cleanLyrics(cached && cached.lyrics);
+    if (cached && cached.updatedAt === updatedAt) return cleanLyrics(cached.lyrics);
+    const answer = await callApi("GET", `/lyrics/${encodeURIComponent(trackId)}?v=${updatedAt}`);
+    return answer.ok && answer.data ? cleanLyrics(answer.data.lyrics) : null;
   }
 
   /**
@@ -235,7 +268,7 @@ class LyricsStore {
    */
   async publish(trackId, lyrics, token) {
     const clean = cleanLyrics(lyrics);
-    if (!clean) return { ok: false, status: 0, data: null, error: "Those lyrics have no timed words." };
+    if (!clean) return { ok: false, status: 0, data: null, error: "Nothing to publish: no timed words and no breakpoints." };
     const answer = await callApi("PUT", `/lyrics/${encodeURIComponent(trackId)}`, { body: { lyrics: clean }, token });
     if (!answer.ok) return answer;
     this.published = { ...this.published, [trackId]: answer.data.updatedAt };

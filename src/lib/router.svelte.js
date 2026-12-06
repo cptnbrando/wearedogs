@@ -16,7 +16,7 @@ export const VALID_APPS = new Set([
   'gopro', 'soundboard', 'snake', 'paint', 'stopwatch', 'dataflash', 'qrgenerator', 'rescue', 'memes',
   'worldcup', 'blog', 'settings', 'arcade', 'creatures', 'missingcreatures',
   'soundstripper', 'converter', 'reader', 'windshieldwiper', 'changelog', 'wiretap', 'frames',
-  'passwords', 'pocketsand', 'dogsinc', 'fingerprint', 'captions', 'lyricvideo', 'admin',
+  'passwords', 'pocketsand', 'dogsinc', 'fingerprint', 'captions', 'lyricvideo', 'admin', 'resume',
 ]);
 
 /**
@@ -165,8 +165,8 @@ export function parsePath(path) {
     return { type: 'arcade-game', game: ARCADE_SLUGS[s0] };
   }
 
-  // /apps/gopro  /apps/snake  … (specific app)
-  if (s0 === 'apps' && parts.length === 2 && VALID_APPS.has(s1)) {
+  // /apps/gopro  /apps/snake  … (specific app); /app/resume reads the same
+  if ((s0 === 'apps' || s0 === 'app') && parts.length === 2 && VALID_APPS.has(s1)) {
     const resolvedApp = s1 === 'creatures' ? 'missingcreatures' : s1;
     return { type: 'app', app: resolvedApp };
   }

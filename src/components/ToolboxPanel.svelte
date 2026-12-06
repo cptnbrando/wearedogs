@@ -35,10 +35,12 @@
     Captions,
     ShieldCheck,
     Clapperboard,
+    FileUser,
   } from "lucide-svelte";
   import { admin } from "../lib/admin.svelte.js";
   import DogsLogo from "./DogsLogo.svelte";
   import TetherIcon from "./TetherIcon.svelte";
+  import LyricLine from "./music/LyricLine.svelte";
   import AppCard from "./AppCard.svelte";
   import { goHome } from "../lib/goHome.js";
   import { onDoubleTap } from "../lib/doubleTap.js";
@@ -100,6 +102,7 @@
     captions: "./apps/captions/CaptionsApp.svelte",
     lyricvideo: "./apps/lyricvideo/LyricVideoApp.svelte",
     admin: "./apps/admin/AdminApp.svelte",
+    resume: "./apps/resume/ResumeApp.svelte",
   };
 
   // Lazy loaded app components caching
@@ -306,6 +309,7 @@
     captions: "#ffe14d",
     lyricvideo: "#b26bff",
     admin: "#ff3344",
+    resume: "#4da3ff",
     wordsmith: "#ff3344",
     castle: "#00d7ff",
     money24: "#00ff66",
@@ -412,6 +416,12 @@
       title: "Lyric Video",
       desc: "Make a visualizer video with lyrics from any song, or play it full screen. Vertical, horizontal or square.",
       icon: Clapperboard,
+    },
+    {
+      id: "resume",
+      title: "Resume",
+      desc: "Edit your resume as plain text, tailor it to a job with any AI chat, and save a one-page PDF.",
+      icon: FileUser,
     },
     {
       id: "soundstripper",
@@ -748,6 +758,8 @@
       <div class="sys-status">
         <span>/util</span>
       </div>
+      <!-- The song's words while one plays, on a desktop -->
+      <LyricLine variant="bar" />
       <div class="stats-counter">
         <span>APPS LOADED: {appCount}</span>
       </div>

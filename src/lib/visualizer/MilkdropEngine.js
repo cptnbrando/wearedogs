@@ -21,6 +21,8 @@ export const AUTO_ADVANCE_MS = 30000;
 const MAX_PIXEL_RATIO = 2;
 /** How many presets "previous" can walk back through. */
 const MAX_HISTORY = 50;
+/** How many of the last presets shown a random pick keeps away from (never more than half of what it picks from). */
+export const MAX_RECENT = 120;
 const WEBGL2 = "webgl2";
 
 /** The preset packs, smallest wait first, then the realistic ones. Each is its own chunk. */
@@ -73,6 +75,8 @@ export class MilkdropEngine {
   names = [];
   current = "";
   history = [];
+  /** Names shown lately, oldest first: a random pick keeps away from them. presetDeck hands in what earlier visits saw. */
+  recent = [];
   auto = true;
   /** Auto-advance and "next" pick at random; off, they walk the list in order. */
   shuffle = true;
@@ -193,6 +197,7 @@ export class MilkdropEngine {
       if (this.history.length > MAX_HISTORY) this.history.shift();
     }
     this.current = name;
+    this.recent = this.recent.filter((shown) => shown !== name).concat(name).slice(-MAX_RECENT);
     this.visualizer.loadPreset(preset, blend);
     this.onPreset(name);
     this.restartAuto();
@@ -223,33 +228,43 @@ export class MilkdropEngine {
     return shown.length ? shown : source;
   }
 
-  /** A different preset, picked at random. */
+  /**
+   * A different preset, picked at random from the ones not shown lately, so
+   * the same few do not keep coming back, on this visit or the next.
+   */
   random(blend = BLEND_SECONDS) {
     const list = this.list();
     if (!list.length) return;
-    let name = this.current;
-    while (name === this.current && list.length > 1) {
-      name = list[Math.floor(Math.random() * list.length)];
-    }
-    this.loadPreset(list.indexOf(name) === -1 ? list[0] : name, blend);
+    const kept = Math.min(MAX_RECENT, Math.floor(list.length / 2));
+    const lately = new Set(kept ? this.recent.slice(-kept) : []);
+    lately.add(this.current);
+    const fresh = list.filter((name) => !lately.has(name));
+    const from = fresh.length ? fresh : list;
+    this.loadPreset(from[Math.floor(Math.random() * from.length)], blend);
   }
 
-  /** The next preset in the list, wrapping round. One just turned down is no longer in it: the next name after it is. */
-  next() {
+  /**
+   * The next preset in the list, wrapping round. One just turned down is no longer in it: the next name after it is.
+   * @param {number} [blend] seconds to melt into it
+   */
+  next(blend = BLEND_SECONDS) {
     const list = this.list();
     if (!list.length) return;
     const at = list.indexOf(this.current);
     if (at !== -1) {
-      this.loadPreset(list[(at + 1) % list.length]);
+      this.loadPreset(list[(at + 1) % list.length], blend);
       return;
     }
-    this.loadPreset(list.find((name) => name.localeCompare(this.current) > 0) || list[0]);
+    this.loadPreset(list.find((name) => name.localeCompare(this.current) > 0) || list[0], blend);
   }
 
-  /** Moves on the way the listener set it: a random preset, or the next in order. */
-  advance() {
-    if (this.shuffle) this.random();
-    else this.next();
+  /**
+   * Moves on the way the listener set it: a random preset, or the next in order.
+   * @param {number} [blend] seconds to melt into it (the song's choreography asks for a quick one)
+   */
+  advance(blend = BLEND_SECONDS) {
+    if (this.shuffle) this.random(blend);
+    else this.next(blend);
   }
 
   /** The preset that was on before this one; with none, the one before it in the list. */
@@ -266,7 +281,7 @@ export class MilkdropEngine {
     this.loadPreset(list[(at - 1 + list.length) % list.length], BLEND_SECONDS, false);
   }
 
-  /** Auto-advance: another preset every AUTO_ADVANCE_MS. */
+  /** Auto-advance by the clock: another preset every AUTO_ADVANCE_MS. presetDeck turns it off while a song's choreography leads. */
   setAuto(on) {
     this.auto = !!on;
     this.restartAuto();

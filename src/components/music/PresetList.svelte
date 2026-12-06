@@ -1,13 +1,14 @@
 <script>
   /**
    * PresetList: every MilkDrop preset with a search box, a heart and a
-   * thumbs-down on each. "Hearts" narrows it to the listener's own list. A
+   * thumbs-down on each. "Hearts" narrows it to the listener's own list, and
+   * has the switch that makes the show play only those. A
    * turned-down preset leaves "All" and the show for the thumbs-down list,
    * where its thumb lets it back in. Tapping a name puts that
    * preset on screen. Used by the player's PRESETS tab and by the full-screen
    * deck (MilkdropControls); the deck itself is lib/visualizer/presetDeck.
    */
-  import { Search, Heart, ThumbsDown } from "lucide-svelte";
+  import { Search, Heart, ThumbsDown, ListMusic } from "lucide-svelte";
   import { presetDeck } from "../../lib/visualizer/presetDeck.svelte.js";
 
   /** How many matching presets the list draws at once: enough to browse, cheap to draw. */
@@ -82,6 +83,18 @@
       </button>
     </div>
   </div>
+  {#if filter === FILTER_HEARTS || presetDeck.favoritesOnly}
+    <button
+      type="button"
+      class="only-btn flex w-full shrink-0 items-center gap-2 border-b border-white/10 px-3 py-1.5 text-left font-mono text-[10px] sm:py-1 md:px-4 md:text-[11px] lg:text-[11px] xl:text-[11px] 2xl:px-5 2xl:py-3 2xl:text-[14px]"
+      class:only-on={presetDeck.favoritesOnly}
+      aria-pressed={presetDeck.favoritesOnly}
+      onclick={() => presetDeck.setFavoritesOnly(!presetDeck.favoritesOnly)}
+    >
+      <ListMusic size={12} class="shrink-0" aria-hidden="true" />
+      <span class="truncate">{presetDeck.favoritesOnly ? "Playing only your hearts. Tap to play them all." : "Play only your hearts"}</span>
+    </button>
+  {/if}
   <ul class="preset-rows min-h-0 flex-1 overflow-y-auto py-1">
     {#each listed as name (name)}
       <li class="flex items-center">
@@ -148,6 +161,23 @@
   .filter-on {
     background: $bg-blog-hover;
     color: $color-blog-ink-strong;
+  }
+
+  .only-btn {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: $color-blog-ink;
+    transition: background $transition-speed-fast ease, color $transition-speed-fast ease;
+
+    &:hover,
+    &:focus-visible {
+      background: $bg-blog-hover;
+      color: $color-blog-ink-strong;
+    }
+  }
+
+  .only-on {
+    color: $color-neon-green;
   }
 
   .heart-btn {

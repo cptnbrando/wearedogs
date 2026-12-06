@@ -1,0 +1,15 @@
+// The names every Captions sheet shares: which screen is which, and the two inks.
+// Used by captions.scss and captionsBreaks.scss.
+
+// A screen this short is a phone on its side: everything gives up height
+$short-screen: 500px;
+// A phone held upright, and anything else narrow and tall
+$phone-tall: "(max-width: 767px) and (min-height: #{$short-screen + 1px})";
+// A phone on its side, wide enough for the tabs to stand as a rail beside the stage and the panel
+$rail-short: "(min-width: 480px) and (max-height: #{$short-screen})";
+// Where the tabs are a rail down the side: that phone, and everything from a tablet up
+$rail: "(min-width: 768px), #{$rail-short}";
+@use "../../../styles/variables" as v;
+
+$muted: v.$color-captions-muted;
+$ink: v.$color-captions-ink;

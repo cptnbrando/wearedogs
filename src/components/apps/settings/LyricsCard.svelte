@@ -1,13 +1,15 @@
 <script>
   /**
    * LyricsCard: how the lyric line looks over the full-screen visualizer:
-   * where it sits, its font and its size. The same choices as the full-screen
-   * top row, kept by lib/lyrics.svelte.js.
+   * where it sits, its font, its size, and whether a line comes on whole or one
+   * word at a time. The same choices as the full-screen controls, kept by
+   * lib/lyrics.svelte.js.
    */
   import { lyrics, LYRIC_PLACES, LYRIC_FONTS, LYRIC_SIZES } from "../../../lib/lyrics.svelte.js";
 
   const SAMPLE_LINE = "DOGS RUN THE WORLD";
-  const PLACE_NAMES = { top: "Top", middle: "Middle", bottom: "Bottom" };
+  const PLACE_NAMES = { top: "Top", middle: "Middle", bottom: "Bottom", "bottom-left": "Bottom left", "top-right": "Top right" };
+  const WORD_CHOICES = [{ whole: false, name: "One at a time" }, { whole: true, name: "Whole line" }];
   const GROUP_CLASS = "flex flex-wrap gap-2 md:gap-3";
   const ROW_CLASS = "flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4 2xl:gap-6";
   const LABEL_CLASS = "lyrics-label shrink-0 text-xs sm:w-28 md:text-sm 2xl:w-40 2xl:text-base";
@@ -68,6 +70,23 @@
             class:lyrics-on={lyrics.size === entry.id}
             aria-pressed={lyrics.size === entry.id}
             onclick={() => lyrics.setPrefs({ size: entry.id })}
+          >
+            {entry.name}
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <div class={ROW_CLASS} role="group" aria-label="How a lyric line comes on">
+      <span class={LABEL_CLASS}>Words</span>
+      <div class={GROUP_CLASS}>
+        {#each WORD_CHOICES as entry}
+          <button
+            type="button"
+            class={CHOICE_CLASS}
+            class:lyrics-on={lyrics.whole === entry.whole}
+            aria-pressed={lyrics.whole === entry.whole}
+            onclick={() => lyrics.setPrefs({ whole: entry.whole })}
           >
             {entry.name}
           </button>

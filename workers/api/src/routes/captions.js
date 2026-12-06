@@ -4,7 +4,7 @@
  *
  *   POST /captions/pass { token }                     -> { pass, expires }
  *   GET  /captions/allowance                          -> { mine, all }   seconds left today
- *   POST /captions/transcribe { pass, audio, seconds, language?, hint? }
+ *   POST /captions/transcribe { pass, audio, seconds, language?, hint?, music? }
  *                                                     -> { segments, language, mine, all }
  *   GET    /captions/projects                         -> { projects: [{ id, name, updatedAt }] }   owner
  *   GET    /captions/projects/<id>                    -> { id, name, body, updatedAt }             owner
@@ -207,7 +207,9 @@ async function transcribe(request, env, { ipKey, cors }) {
 
   let result;
   try {
-    const input = { audio: piece.audio, vad_filter: true };
+    // The voice filter skips silence in speech, but it takes singing over a band for noise and
+    // throws the whole song away: a song is sent as it is
+    const input = { audio: piece.audio, vad_filter: !piece.music };
     if (piece.language) input.language = piece.language;
     if (piece.hint) input.initial_prompt = `${HINT_PREFIX}${piece.hint}.`;
     result = await env.AI.run(MODEL, input);
@@ -250,7 +252,7 @@ function cleanSegments(raw) {
   }).filter((segment) => segment.text);
 }
 
-/** @returns {Promise<{ pass: string, audio: string, seconds: number, language: string, hint: string } | null>} */
+/** @returns {Promise<{ pass: string, audio: string, seconds: number, language: string, hint: string, music: boolean } | null>} */
 async function readPiece(request) {
   const data = await readJson(request, MAX_TRANSCRIBE_BYTES);
   if (!data || typeof data.audio !== "string" || !data.audio || data.audio.length > MAX_AUDIO_LENGTH) return null;
@@ -260,7 +262,7 @@ async function readPiece(request) {
   const language = typeof data.language === "string" && LANGUAGE_PATTERN.test(data.language) ? data.language : "";
   // Letters, digits, spaces and commas only: the hint becomes part of the model's prompt
   const hint = typeof data.hint === "string" ? data.hint.replace(/[^\p{L}\p{N} ,'-]/gu, "").trim().slice(0, MAX_HINT_LENGTH) : "";
-  return { pass: data.pass, audio: data.audio, seconds, language, hint };
+  return { pass: data.pass, audio: data.audio, seconds, language, hint, music: data.music === true };
 }
 
 /** The owner's saved projects. */

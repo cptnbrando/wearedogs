@@ -2,6 +2,7 @@
   import { ArrowLeft } from "lucide-svelte";
   import DogsLogo from "./DogsLogo.svelte";
   import TetherIcon from "./TetherIcon.svelte";
+  import LyricLine from "./music/LyricLine.svelte";
   import { goHome } from "../lib/goHome.js";
   import { onDoubleTap } from "../lib/doubleTap.js";
 
@@ -72,6 +73,8 @@
         <!-- <span class="status-indicator-green"></span> -->
         <!-- <span>🐕</span> -->
       </div>
+      <!-- The song's words while one plays, on a desktop -->
+      <LyricLine variant="bar" />
       <div class="stats-counter">
         <span>DOGS DOGS DOGS</span>
       </div>

@@ -52,6 +52,11 @@ const APP_CARDS = {
     description:
       "Turn any song into a MilkDrop visualizer video with its lyrics: vertical, horizontal or square, made in your browser.",
   },
+  resume: {
+    title: "Resume",
+    description:
+      "Edit a resume as plain text, tailor it to any job with an AI chat, and save a one-page PDF. No account; it stays on your device.",
+  },
 };
 
 /** The card for /music itself: what a link to the player shows. */

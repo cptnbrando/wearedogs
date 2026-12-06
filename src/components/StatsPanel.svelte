@@ -13,6 +13,7 @@
   import SwipeTabNav from "./SwipeTabNav.svelte";
   import DogsLogo from "./DogsLogo.svelte";
   import TetherIcon from "./TetherIcon.svelte";
+  import LyricLine from "./music/LyricLine.svelte";
   import { goHome } from "../lib/goHome.js";
   import { onDoubleTap } from "../lib/doubleTap.js";
   import {
@@ -542,6 +543,8 @@
         <span class="status-indicator-green"></span>
         <span>🐕</span>
       </div>
+      <!-- The song's words while one plays, on a desktop -->
+      <LyricLine variant="bar" />
       <div class="stats-counter">
         <span>BARKBARKBARKBARK</span>
       </div>

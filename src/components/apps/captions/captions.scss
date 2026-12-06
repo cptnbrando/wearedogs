@@ -2,11 +2,7 @@
 // them, every class prefixed cap-. Spacing and type sizes are Tailwind classes
 // in the markup; this holds the look, the editor's grid and the waveform.
 @use "../../../styles/variables" as *;
-
-// A screen this short is a phone on its side: everything gives up height
-$short-screen: 500px;
-$muted: var(--color-text-muted, rgba(255, 255, 255, 0.55));
-$ink: var(--color-text, #ffffff);
+@use "./captionsShared" as *;
 
 .cap-app {
   // Read by the waveform's canvas drawing (CaptionsTransport.svelte)
@@ -15,6 +11,7 @@ $ink: var(--color-text, #ffffff);
   --cap-mark: rgba(255, 255, 255, 0.22);
   --cap-accent: #{$color-captions};
   --cap-ink: rgba(255, 255, 255, 0.8);
+  --cap-break: #{$color-captions-break};
   color: $ink;
 }
 
@@ -81,10 +78,23 @@ $ink: var(--color-text, #ffffff);
     background: $color-captions-soft;
   }
 
+  // A word that has a breakpoint on it, in the breakpoint's own colour
+  &.is-break {
+    border-color: $color-captions-break;
+    background: $color-captions-break-soft;
+    color: $color-captions-break;
+  }
+
   &:disabled {
     opacity: 0.4;
     cursor: default;
   }
+}
+
+.cap-btn-danger:hover,
+.cap-btn-danger:focus-visible {
+  border-color: $color-alert-red;
+  color: $color-alert-red;
 }
 
 // A button that is a row in a list of actions: its label starts at the left
@@ -176,12 +186,29 @@ button.cap-chip {
 
 // ── The editor's grid ──
 // Phone upright: the stage, one panel (lines or a tool), and the tabs under the thumb.
+// Anything narrow and tall stacks this way: side by side it would leave the stage half empty.
 .cap-editor {
   display: grid;
   grid-template:
     "stage" auto
     "panel" minmax(0, 1fr)
     "nav" auto / minmax(0, 1fr);
+}
+
+// Close is with the tabs wherever they are a rail. On a phone held upright the
+// tabs are under the thumb, so it is a small button beside the name instead.
+.cap-editor .cap-nav-close {
+  display: none;
+}
+
+@media #{$rail} {
+  .cap-editor .cap-nav-close {
+    display: flex;
+  }
+
+  .cap-editor .cap-head-close {
+    display: none;
+  }
 }
 
 .cap-nav {
@@ -210,12 +237,35 @@ button.cap-chip {
   display: none;
 }
 
-// Phone on its side, and small tablets: the stage beside the panel.
-@media (min-width: 640px) {
+// Phone on its side: the tabs are a rail, and the stage stands beside the panel.
+// There is no height to spare for a row of tabs.
+@media #{$rail-short} {
   .cap-editor {
-    grid-template:
-      "stage panel" minmax(0, 1fr)
-      "nav nav" auto / minmax(0, 1fr) minmax(0, 1fr);
+    grid-template: "nav stage panel" minmax(0, 1fr) / auto minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+
+  .cap-editor .cap-nav {
+    flex-direction: column;
+  }
+
+  // Six tabs share the little height there is: each keeps its icon and its short name
+  .cap-editor .cap-nav .cap-nav-btn {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.625rem;
+  }
+
+  .cap-editor .cap-nav-short {
+    display: inline;
+  }
+
+  .cap-editor .cap-nav-long {
+    display: none;
+  }
+
+  .cap-editor .cap-nav-close {
+    margin-top: 0;
   }
 }
 
@@ -225,13 +275,6 @@ button.cap-chip {
     grid-template:
       "nav stage" auto
       "nav panel" minmax(0, 1fr) / auto minmax(0, 1fr);
-  }
-}
-
-// A wide phone on its side: the rail, then the stage beside the panel.
-@media (min-width: 768px) and (max-height: $short-screen) {
-  .cap-editor {
-    grid-template: "nav stage panel" minmax(0, 1fr) / auto minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
@@ -261,12 +304,9 @@ button.cap-chip {
   }
 }
 
-// Televisions and very wide screens: stage, tool and lines side by side.
-@media (min-width: 1536px) and (min-height: #{$short-screen + 1px}) {
-  .cap-editor {
-    grid-template: "nav stage tools lines" minmax(0, 1fr) / auto minmax(0, 1.6fr) minmax(0, 0.85fr) minmax(0, 1.15fr);
-  }
-}
+// Televisions and very wide screens keep that grid. The toolbox panel the app
+// lives in never grows past a desktop's width, and the type is bigger there:
+// a fourth column would leave each one too narrow for its own buttons.
 
 .cap-nav-btn {
   border-radius: 8px;
@@ -296,6 +336,10 @@ button.cap-chip {
     background: $color-captions-soft;
     color: $color-captions;
   }
+}
+
+.cap-head {
+  flex: 0 0 auto;
 }
 
 .cap-name {
@@ -412,7 +456,7 @@ button.cap-chip {
 }
 
 .cap-overview {
-  height: 1rem;
+  height: 0.75rem;
 }
 
 .cap-strip {
@@ -422,6 +466,10 @@ button.cap-chip {
 
 // From tablets up there is height to spare for the caption and the strip
 @media (min-width: 768px) and (min-height: #{$short-screen + 1px}) {
+  .cap-overview {
+    height: 1rem;
+  }
+
   .cap-preview-audio {
     height: clamp(3rem, 8vh, 7rem);
   }
@@ -432,7 +480,7 @@ button.cap-chip {
 }
 
 // Where the stage has a column's whole height, the picture and the strip take it
-@media (min-width: 640px) and (max-width: 767px), (min-width: 768px) and (max-height: $short-screen), (min-width: 1536px) {
+@media #{$rail-short} {
   .cap-preview-video {
     flex: 1 1 0;
     height: auto;
@@ -440,17 +488,15 @@ button.cap-chip {
   }
 }
 
+// Televisions: the type is bigger there and the panel no taller, so the stage
+// stays close to a desktop's size and leaves the tool under it its room
 @media (min-width: 1536px) and (min-height: #{$short-screen + 1px}) {
   .cap-strip {
-    height: clamp(6rem, 22vh, 16rem);
-  }
-
-  .cap-overview {
-    height: 2rem;
+    height: clamp(4.5rem, 6vh, 5.5rem);
   }
 
   .cap-preview-audio {
-    height: clamp(6rem, 22vh, 14rem);
+    height: clamp(3rem, 5vh, 4rem);
   }
 }
 
@@ -502,6 +548,40 @@ button.cap-chip {
   border-radius: 12px;
   border: 1px solid $border-light;
   background: $bg-card-dark;
+}
+
+// The word bar. On a phone the list has the panel to itself until a word is
+// picked; then the bar comes up under it, where the thumb is.
+.cap-lines-panel:not(.has-sel) .cap-wordbar {
+  display: none;
+}
+
+// Undo is in the row above the list, except where the bar takes that row's place
+.cap-wordbar .cap-bar-undo {
+  display: none;
+}
+
+// A phone held upright has no height for both: while a word is picked, the bar
+// stands in for the row of choices, and the list keeps what is left
+@media #{$phone-tall} {
+  .cap-lines-panel.has-sel:not(.is-writing) .cap-modes {
+    display: none;
+  }
+
+  .cap-wordbar .cap-bar-undo {
+    display: inline-flex;
+  }
+}
+
+// From tablets up it is always there, above the list, as a desk's toolbar is.
+@media (min-width: 768px) and (min-height: #{$short-screen + 1px}) {
+  .cap-lines-panel:not(.has-sel) .cap-wordbar {
+    display: flex;
+  }
+
+  .cap-lines-panel .cap-list {
+    order: 1;
+  }
 }
 
 .cap-list {
@@ -560,15 +640,19 @@ button.cap-chip {
     background: $color-captions-soft;
   }
 
+  // A breakpoint falls on this word: the visualizer changes preset here
+  &.is-break {
+    box-shadow: inset 0 -3px 0 $color-captions-break;
+  }
+
   &.is-cursor {
     border-color: $color-neon-green;
     box-shadow: 0 0 0 1px $color-neon-green;
   }
 }
 
-.cap-word-time {
-  color: $muted;
-  font-variant-numeric: tabular-nums;
+.cap-line-break {
+  color: $color-captions-break;
 }
 
 // ── Tap along ──
@@ -687,8 +771,24 @@ button.cap-chip {
 }
 
 // ── Phones on their side: little height, so the stage is cut to the bone ──
+@media #{$rail-short} {
+  // Close is in the rail there, and the name gives its row to the waveform
+  .cap-editor .cap-head {
+    display: none;
+  }
+
+  // The waveform takes whatever height the stage's column has left
+  .cap-editor .cap-transport {
+    flex: 1 1 auto;
+  }
+
+  .cap-editor .cap-strip {
+    flex: 1 1 0;
+    min-height: 3rem;
+  }
+}
+
 @media (max-height: $short-screen) {
-  .cap-app .cap-name,
   .cap-overview {
     display: none;
   }
@@ -701,33 +801,70 @@ button.cap-chip {
     height: 3rem;
   }
 
-  .cap-pad {
+  // Two classes, to win over the taller minimum the pads carry in their markup
+  .cap-app .cap-pad {
     min-height: 3.5rem;
+  }
+
+  // The same for everything a thumb presses in the panels: a little shorter, still wide
+  .cap-lines-panel .cap-btn,
+  .cap-lines-panel .cap-word,
+  .cap-lines-panel .cap-input,
+  .cap-breaks .cap-btn,
+  .cap-breaks .cap-break {
+    min-height: 2.25rem;
   }
 }
 
-// There the lines keep the panel's whole height: the word bar stands beside them
-@media (max-height: $short-screen) and (min-width: 640px) {
+// There the lines keep the panel's whole height: the ways to show them stand
+// in a narrow column before the list, and the word bar beside it once a word is picked
+@media #{$rail-short} {
   .cap-lines-panel:not(.is-writing) {
-    flex-direction: row-reverse;
+    flex-direction: row;
   }
 
-  .cap-lines-panel:not(.is-writing) .cap-modes {
+  .cap-lines-panel:not(.is-writing) .cap-modes,
+  .cap-lines-panel:not(.is-writing) .cap-modes > span {
+    flex: 0 0 auto;
     flex-direction: column;
+    align-items: stretch;
+    margin-left: 0;
   }
 
-  .cap-wordbar {
-    flex: 0 0 44%;
+  // Icons alone: the column is as narrow as a thumb
+  .cap-lines-panel:not(.is-writing) .cap-mode-label {
+    display: none;
+  }
+
+  // With the word bar up, the list is one narrow column of words: each line's time gives them its place
+  .cap-lines-panel.has-sel:not(.is-writing) .cap-line-time {
+    display: none;
+  }
+
+  .cap-lines-panel .cap-wordbar {
+    flex: 0 0 56%;
+    gap: 0.375rem;
     min-width: 0;
+    padding: 0.375rem;
     overflow-y: auto;
   }
 
-  .cap-nudges {
+  .cap-wordbar .cap-nudges,
+  .cap-wordbar .cap-ops {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .cap-ops {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  // Narrow buttons: the icon stands over its name, as on a phone held upright
+  .cap-wordbar .cap-ops .cap-btn {
+    flex-direction: column;
+    gap: 0.125rem;
+    min-height: 2.25rem;
+    padding: 0.125rem;
+    font-size: 0.625rem;
+  }
+
+  .cap-wordbar .cap-clock {
+    font-size: 0.75rem;
   }
 }
 

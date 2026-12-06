@@ -77,6 +77,15 @@ $color-sand-glow: rgba(232, 192, 125, 0.25);
 $color-captions: var(--color-captions, #ffe14d);
 $color-captions-soft: rgba(255, 225, 77, 0.12);
 $color-captions-line: rgba(255, 225, 77, 0.4);
+// The Captions app's text on its dark panels: words, and the quieter labels and times
+// (apps/captions/_captionsShared.scss, read by captions.scss and captionsBreaks.scss).
+$color-captions-ink: var(--color-text, #ffffff);
+$color-captions-muted: var(--color-text-muted, rgba(255, 255, 255, 0.55));
+// A song's breakpoints, where the visualizer changes preset: the Breakpoints
+// panel, the waveform's markers and the marked words (apps/captions/captions.scss).
+$color-captions-break: var(--color-captions-break, #b98cff);
+$color-captions-break-soft: rgba(185, 140, 255, 0.14);
+$color-captions-break-line: rgba(185, 140, 255, 0.5);
 
 // ── Lyric Video: the accent, the record button and the take's progress ──
 // Used in apps/lyricvideo/lyricvideo.scss; the toolbox icon color matches.
@@ -111,6 +120,13 @@ $vinyl-sheen: rgba(255, 255, 255, 0.24);   // The streak of light across the rec
 $vinyl-sheen-soft: rgba(255, 255, 255, 0.12); // Its dimmer twin on the far side
 
 $font-primary: "Inter", "Outfit", sans-serif;
+$mp-ctrl-ink: rgba(255, 255, 255, 0.5);        // The player's small round controls at rest (music/EditLyricsButton.svelte)
+$mp-ctrl-ink-hover: rgba(255, 255, 255, 0.9);  // and under the pointer
+$mp-lyric-slot-ink: rgba(255, 255, 255, 0.82); // The small lyric line in every pane's bottom bar (music/LyricLine.svelte)
+// Full-screen stage (music/StageTransport.svelte)
+$stage-seek-rest: rgba(255, 255, 255, 0.22);   // The seek bar ahead of where the song is
+// The notice in a tab that only follows another tab's sound (music-panel.scss .other-tab-note)
+$mp-other-tab-ink: rgba(255, 255, 255, 0.78);
 $transition-speed-fast: 0.15s;
 $transition-speed-normal: 0.25s;
 

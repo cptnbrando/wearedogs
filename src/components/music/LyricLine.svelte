@@ -1,60 +1,82 @@
 <script>
   /**
-   * The lyric line: the words of the song as they are sung, on one row, each
-   * word flashing in at its moment. Never a second row: a line too wide for
-   * its place is shrunk to fit.
+   * The lyric line: the words of the song as they are sung, on one row. Never
+   * a second row: a line too wide for its place is shrunk to fit.
    *
-   * `slot` is the small line in the player, above the seek bar. `stage` is
-   * the big one over the full-screen visualizer, placed top, middle or bottom
-   * (lib/lyrics.svelte.js keeps the listener's choice).
+   * The small line is plain text in the listener's lyric font (the DOGS one
+   * unless they chose another) and comes on a whole line at a time. `bar` is
+   * that line in a pane's bottom bar, from its bottom left corner, on screens
+   * wide and tall enough to be a desktop's (BAR_QUERY): every pane of the site
+   * has one (the music player, BasePanel, StatsPanel, ToolboxPanel), so there
+   * the words follow the listener round the site while a song plays. A bar in
+   * use keeps the lyrics store on the song that is on, since outside the
+   * player nothing else does. `slot` is the row under the player's controls,
+   * at the player column's left edge and its whole width (.lyric-slot-place in
+   * styles/music-panel.scss): the line's place on every other screen, where
+   * the other panes show none. `stage` is the big one over the full-screen visualizer, placed top,
+   * middle, bottom or in a corner, in the listener's font and size, each word
+   * flashing in at its moment or the line whole (lib/lyrics.svelte.js keeps
+   * the choices).
    *
-   * The clock is the audio element's own, read every frame, so a word lands
-   * on the beat it was timed to rather than on the player's slower tick.
+   * The clock is the song's own (lib/songClock.js), read every frame, so a word
+   * lands on the beat it was timed to rather than on the player's slower tick.
    */
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
+  import { songTime } from "../../lib/songClock.js";
   import { audioCore } from "../../lib/AudioCore.svelte.js";
   import { lyrics, LYRIC_FONTS, LYRIC_SIZES } from "../../lib/lyrics.svelte.js";
   import { lineOnScreen } from "../../lib/lyricsFormat.js";
 
-  const MS_PER_SECOND = 1000;
   const SUNG_CLASS = "sung";
   const VARIANT_STAGE = "stage";
+  const VARIANT_BAR = "bar";
+  /** Where a pane's bottom bar holds the small line: desktop widths, and tall enough that the bar is there. */
+  const BAR_QUERY = "(min-width: 1024px) and (min-height: 561px)";
 
-  /** @type {{ variant?: "slot" | "stage" }} */
+  /** @type {{ variant?: "slot" | "bar" | "stage" }} */
   let { variant = "slot" } = $props();
+
+  let barFits = $state(false);
 
   let lineIndex = $state(-1);
   let boxEl = $state(null);
   let rowEl = $state(null);
   let fit = $state(1);
 
-  let lines = $derived(lyrics.shown && lyrics.current ? lyrics.current.lines : null);
+  // Of the small line's two places, the one this screen uses
+  let inUse = $derived(variant === VARIANT_STAGE || (variant === VARIANT_BAR) === barFits);
+  let whole = $derived(variant !== VARIANT_STAGE || lyrics.whole);
+  let lines = $derived(inUse && lyrics.shown && lyrics.current ? lyrics.current.lines : null);
   let line = $derived(lines && lineIndex >= 0 ? lines[lineIndex] : null);
   let fontStack = $derived(LYRIC_FONTS.find((font) => font.id === lyrics.font).stack);
   let sizeScale = $derived(variant === VARIANT_STAGE ? LYRIC_SIZES.find((size) => size.id === lyrics.size).scale : 1);
 
-  // The player's own time moves in ticks; between two of them the clock glides.
-  let tickedTime = 0;
-  let tickedAt = 0;
-  $effect(() => {
-    tickedTime = audioCore.currentTime;
-    tickedAt = performance.now();
+  let sungCount = 0;
+
+  onMount(() => {
+    if (variant === VARIANT_STAGE || !window.matchMedia) return;
+    const media = window.matchMedia(BAR_QUERY);
+    const read = () => (barFits = media.matches);
+    read();
+    // Old browsers know only addListener
+    if (!media.addEventListener) {
+      media.addListener(read);
+      return () => media.removeListener(read);
+    }
+    media.addEventListener("change", read);
+    return () => media.removeEventListener("change", read);
   });
 
-  /** @returns {number} where the song is, in seconds */
-  function songTime() {
-    const el = audioCore.primaryAudio();
-    // This tab makes the sound: its element knows the time to the sample
-    if (el && el.src && !el.paused) return el.currentTime;
-    if (!audioCore.isPlaying) return audioCore.currentTime;
-    // Another tab or device plays it: glide from the last time it reported
-    return tickedTime + (performance.now() - tickedAt) / MS_PER_SECOND;
-  }
-
-  let sungCount = 0;
+  // Outside the player nothing else tells the store which song is on: a bar in use does
+  $effect(() => {
+    if (variant !== VARIANT_BAR || !barFits) return;
+    const track = audioCore.library[audioCore.currentTrackIndex];
+    if (track && track.id !== lyrics.trackId) lyrics.load(track.id);
+  });
 
   $effect(() => {
     const current = lines;
+    const wholeLine = whole;
     lineIndex = -1;
     sungCount = 0;
     if (!current) return;
@@ -68,7 +90,7 @@
         sungCount = 0;
         return;
       }
-      if (index < 0 || !rowEl) return;
+      if (wholeLine || index < 0 || !rowEl) return;
       const words = current[index].w;
       let sung = 0;
       while (sung < words.length && words[sung][0] <= now) sung++;
@@ -99,6 +121,7 @@
 
 <div
   class="lyric-line lyric-{variant} lyric-at-{lyrics.place}"
+  class:lyric-whole={whole}
   bind:this={boxEl}
   style="--lyric-font: {fontStack}; --lyric-scale: {sizeScale}; --lyric-fit: {fit};"
   aria-hidden="true"
@@ -113,6 +136,16 @@
 </div>
 
 <style lang="scss">
+  @use "../../styles/variables" as *;
+
+  // The corner places keep clear of what phone video apps lay over a clip (Reels, TikTok):
+  // their header covers about the top tenth, the name and caption about the bottom quarter,
+  // and the picture's edges are trimmed a little. A recording of the stage, cropped tall or
+  // not, then still shows its words.
+  $corner-from-top: 12%;
+  $corner-from-bottom: 26%;
+  $corner-from-side: 4%;
+
   // Colours come from the player's palette (src/lib/musicPalettes.js), set on .mp-container.
   .lyric-line {
     overflow: hidden;
@@ -138,21 +171,55 @@
     animation: lyric-flash 0.32s ease-out;
   }
 
-  // The small line in the player: where the seek bar starts, no frame, one row.
-  .lyric-slot {
-    flex-shrink: 0;
-    height: 1.25rem;
-    line-height: 1.25rem;
-    width: 100%;
-    text-align: left;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: rgba(var(--mp-ink-rgb, 255, 255, 255), 0.92);
+  // A line shown whole: every word is there from the start, and the row comes in as one.
+  // Only what the fit does not use is animated (the row's transform is its fit).
+  .lyric-whole {
+    .lyric-word {
+      opacity: 1;
+    }
 
     .lyric-row {
-      transform-origin: left center;
+      animation: lyric-row-flash 0.32s ease-out;
     }
+  }
+
+  // The small line: no frame, one row, read from the left. The DOGS font (the site's
+  // own, whatever the bar around it is set in) unless the listener chose another.
+  .lyric-slot,
+  .lyric-bar {
+    height: 1.25rem;
+    line-height: 1.25rem;
+    text-align: left;
+    font-family: var(--font-primary, #{$font-primary});
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    color: $mp-lyric-slot-ink;
+
+    .lyric-row {
+      font-family: var(--lyric-font);
+      transform-origin: left center;
+      // The line arrives as if typed: no flash
+      animation: lyric-type 0.14s ease-out;
+    }
+  }
+
+  // Under the controls. Out of the flow: it keeps the height its place gives it (top is
+  // left alone) and reaches from one side of the player column to the other, so nothing
+  // moves for it.
+  .lyric-slot {
+    position: absolute;
+    left: var(--lyric-slot-inset, 1rem);
+    right: var(--lyric-slot-inset, 1rem);
+  }
+
+  // In a pane's bottom bar, from its bottom left corner: it has all the room between
+  // the bar's two ends, whether or not a line is on.
+  .lyric-bar {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0 0.875rem;
   }
 
   // The big line over the full-screen visualizer, sized and placed by the
@@ -186,8 +253,38 @@
       margin-top: -0.65em;
     }
 
+    // Above the stage's controls (a transport row and a row of buttons), however short the screen
     &.lyric-at-bottom {
       bottom: 16%;
+      bottom: max(16%, 118px);
+    }
+
+    // The corners: a small line towards the corner, read from its own edge
+    &.lyric-at-bottom-left,
+    &.lyric-at-top-right {
+      left: $corner-from-side;
+      right: $corner-from-side;
+      font-size: calc(clamp(0.8rem, min(2.2vw, 5vh), 2.6rem) * var(--lyric-scale));
+      font-size: calc(clamp(0.8rem, min(2.2cqw, 5cqh), 2.6rem) * var(--lyric-scale));
+      font-weight: 700;
+    }
+
+    &.lyric-at-bottom-left {
+      bottom: $corner-from-bottom;
+      text-align: left;
+
+      .lyric-row {
+        transform-origin: left center;
+      }
+    }
+
+    &.lyric-at-top-right {
+      top: $corner-from-top;
+      text-align: right;
+
+      .lyric-row {
+        transform-origin: right center;
+      }
     }
   }
 
@@ -208,6 +305,30 @@
     }
   }
 
+  @keyframes lyric-row-flash {
+    0% {
+      opacity: 0;
+      filter: brightness(2.2);
+    }
+    45% {
+      opacity: 1;
+      filter: brightness(1.8);
+    }
+    100% {
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  @keyframes lyric-type {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
   // Short screens: the player has no height to spare, so the small line is smaller.
   @media (max-height: 700px) {
     .lyric-slot {
@@ -221,11 +342,28 @@
   @media (max-height: 500px) {
     .lyric-stage.lyric-at-bottom {
       bottom: 26%;
+      bottom: max(26%, 118px);
+    }
+  }
+
+  // Phones upright: the stage's controls stack in three rows
+  @media (max-width: 639px) {
+    .lyric-stage.lyric-at-bottom {
+      bottom: 22%;
+      bottom: max(22%, 168px);
+    }
+  }
+
+  // TV and ultra-wide: the controls are taller
+  @media (min-width: 1536px) {
+    .lyric-stage.lyric-at-bottom {
+      bottom: max(16%, 150px);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .lyric-word:global(.sung) {
+    .lyric-word:global(.sung),
+    .lyric-line .lyric-row {
       animation: none;
     }
   }

@@ -1,5 +1,5 @@
 <script>
-  import { onMount, onDestroy, untrack, tick } from "svelte";
+  import { onMount, onDestroy, untrack } from "svelte";
   import * as THREE from "three";
   import {
     Play,
@@ -15,6 +15,7 @@
     Mic2,
     ExternalLink,
     ArrowLeft,
+    AppWindow,
     Music,
     Guitar,
     Tv,
@@ -48,14 +49,18 @@
   import PresetList from "./music/PresetList.svelte";
   import LyricLine from "./music/LyricLine.svelte";
   import StrikeToggle from "./music/StrikeToggle.svelte";
+  import EditLyricsButton from "./music/EditLyricsButton.svelte";
   import SortCycler from "./music/SortCycler.svelte";
   import SoundSwitch from "./music/SoundSwitch.svelte";
   import TetherIcon from "./TetherIcon.svelte";
   import TipIcon from "./icons/TipIcon.svelte";
   import { TIP_URL, TIP_MUSIC_LABEL } from "../lib/tip.js";
   import StageLyricControls from "./music/StageLyricControls.svelte";
+  import StageTransport from "./music/StageTransport.svelte";
+  import { formatSongTime } from "../lib/songClock.js";
   import { presetDeck } from "../lib/visualizer/presetDeck.svelte.js";
   import { lyrics } from "../lib/lyrics.svelte.js";
+  import { screenWake } from "../lib/screenWake.js";
   import { trackMonthYear } from "../lib/trackDate.js";
 
   import { fade } from "svelte/transition";
@@ -117,10 +122,9 @@
   const TV_KEY = "music_tv_v1";
   const TV_ON = "on";
   const TV_OFF = "off";
-  /** A second tap on the circle this soon after the first is a double tap. */
-  const DOUBLE_TAP_MS = 300;
   /** Full screen: the controls fade this long after the last touch or move. */
   const STAGE_IDLE_MS = 3200;
+  const OTHER_TAB_NOTE = "Another tab is playing the music";
   const TAB_TRACKS = "tracks";
   const TAB_PRESETS = "presets";
   const VIEW_MUSIC = "music";
@@ -144,7 +148,6 @@
   let stageEl = $state(null);
   let stageIdle = $state(false);
   let stageIdleTimer = null;
-  let circleTapTimer = null;
   let listTab = $state(TAB_TRACKS);
   let visualizerEngine = null;
   let overlayPushed = false;
@@ -152,6 +155,8 @@
   // The record is the visualizer whenever the TV is on. MilkDrop only needs
   // the player's audio graph to exist; the plain shaders wait for a song.
   // Tethered with the sound on the other device: MilkDrop here hears that device's levels (soundEcho)
+  // A tab that follows another tab plays nothing itself: its buttons steer the tab with the sound
+  let followsOtherTab = $derived(!!audioCore.masterTabId && audioCore.masterTabId !== audioCore.tabId && !audioCore.masterIsRemote);
   let echoWanted = $derived(CAN_VISUALIZE && tvOn && isMilkdrop && tether.linked && audioCore.masterIsRemote);
   let milkdropAnalyser = $derived(echoWanted && soundEcho.analyser ? soundEcho.analyser : audioCore.analyser);
   let showVisualizer = $derived(CAN_VISUALIZE && tvOn && (isMilkdrop ? !!milkdropAnalyser : hasMusicPlayed));
@@ -361,6 +366,11 @@
     };
   });
 
+  // Full screen with a song playing keeps the screen on, as a full-screen video does (lib/screenWake.js)
+  $effect(() => {
+    if (isFullscreenVisualizer && audioCore.isPlaying) return screenWake.hold();
+  });
+
   function handleWindowClick(e) {
     if (
       showVolumeSlider &&
@@ -389,7 +399,8 @@
   // Derive sort values
   function getTrackFilename(track) {
     if (!track.src) return "";
-    return track.src.split("/").pop();
+    // Without the `?v=` a swapped file's address carries (lib/musicCatalog.svelte.js)
+    return track.src.split("?")[0].split("/").pop();
   }
 
   // Derive sort values by season
@@ -460,6 +471,12 @@
     }
   });
 
+  // Each song is a moment to ask whether the catalog changed (a swapped file,
+  // a new song); it answers from memory when it asked within the minute
+  $effect(() => {
+    if (currentTrack) musicCatalog.refresh();
+  });
+
   let titleContainerWidth = $state(0);
   let titleTextWidth = $state(0);
   let artistContainerWidth = $state(0);
@@ -524,7 +541,7 @@
       const blobUrl = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = blobUrl;
-      a.download = decodeURIComponent(url.split("/").pop() || "") || `${track.id}.mp3`;
+      a.download = decodeURIComponent(url.split("?")[0].split("/").pop() || "") || `${track.id}.mp3`;
       // Old Firefox ignores clicks on detached anchors; revoking right away
       // cancels the save in Safari/Firefox, so give the download a head start.
       document.body.appendChild(a);
@@ -588,39 +605,26 @@
     }
   }
 
-  // The circle (record, tape or visualizer): one tap opens the song list, two
-  // go full screen. The single tap waits a moment to see whether a second comes.
+  // The circle (record, tape or visualizer): one tap fills the screen with it.
+  // A double tap there leaves again (handleStageTap).
   function handleRecordClick() {
-    if (circleTapTimer) {
-      clearTimeout(circleTapTimer);
-      circleTapTimer = null;
-      enterFullscreen();
-      return;
-    }
-    circleTapTimer = setTimeout(() => {
-      circleTapTimer = null;
-      openSongList();
-    }, DOUBLE_TAP_MS);
+    enterFullscreen();
   }
 
-  // Phones open the list as its own page. Wider screens already show it, so
-  // there the song that is playing is brought into view.
-  function openSongList() {
-    listTab = TAB_TRACKS;
-    if (window.innerWidth <= MOBILE_MAX_WIDTH) {
-      showMobileTracklist = true;
-      return;
-    }
-    focusedTrackId = currentTrack.id;
-    tick().then(scrollFocusedTrackIntoView);
+  // On a phone the song list is its own page over the player: this opens and
+  // closes it. A wider screen always shows the list, so there it does nothing.
+  function toggleSongList() {
+    if (window.innerWidth > MOBILE_MAX_WIDTH) return;
+    if (!showMobileTracklist) listTab = TAB_TRACKS;
+    showMobileTracklist = !showMobileTracklist;
   }
 
-  // The title / artist / album text opens the song list too, same as the
-  // circle. The share button lives in the same block, so only taps on the
-  // text rows count.
+  // The title / artist / album text opens the song list on a phone; the same
+  // text, in the bar at the top of the open list, closes it. The share button
+  // lives in the same block, so only taps on the text rows count.
   function handleTrackInfoClick(e) {
     if (!e.target.closest(".scroll-container")) return;
-    openSongList();
+    toggleSongList();
   }
 
   function toggleCrossfade() {
@@ -650,13 +654,6 @@
         if (Math.random() < 0.4) triggerSparkBurst(3);
       }
     }
-  }
-
-  function fmtTime(s) {
-    if (!s || isNaN(s)) return "0:00";
-    return `${Math.floor(s / 60)}:${Math.floor(s % 60)
-      .toString()
-      .padStart(2, "0")}`;
   }
 
   /**
@@ -1020,6 +1017,13 @@
       >
           <!-- Left side player details -->
           <div class="player-side" class:tracklist-open={showMobileTracklist}>
+            <!-- Another tab of this browser has the sound: this one only shows and steers it -->
+            {#if followsOtherTab}
+              <p class="other-tab-note text-[10px] sm:text-[10px] md:text-[11px] lg:text-[11px] xl:text-xs 2xl:text-sm" role="status">
+                <AppWindow size={12} aria-hidden="true" />
+                <span class="truncate">{OTHER_TAB_NOTE}</span>
+              </p>
+            {/if}
             <!-- Top block (Vinyl & track info) - disappears on mobile tracklist active -->
             <div
               class="player-top-block transition-all duration-300 ease-in-out"
@@ -1042,7 +1046,7 @@
                     onclick={handleRecordClick}
                     role="button"
                     tabindex="0"
-                    aria-label="Open the song list. Double tap for full screen."
+                    aria-label="Full screen"
                   >
                     {#if !isFullscreenVisualizer}
                       {#key isMilkdrop}
@@ -1077,7 +1081,7 @@
                       onclick={handleRecordClick}
                       role="button"
                       tabindex="0"
-                      aria-label="Open tracklist"
+                      aria-label="Full screen"
                     >
                       <div class="vinyl-record" class:spinning={isAnimating}>
                         <div class="groove g1"></div>
@@ -1122,7 +1126,7 @@
                       onclick={handleRecordClick}
                       role="button"
                       tabindex="0"
-                      aria-label="Open tracklist"
+                      aria-label="Full screen"
                     >
                       <div class="cassette-tape">
                         <div
@@ -1166,7 +1170,7 @@
                       onclick={handleRecordClick}
                       role="button"
                       tabindex="0"
-                      aria-label="Open tracklist"
+                      aria-label="Full screen"
                     >
                       <div class="floppy-disk">
                         <div class="floppy-corner"></div>
@@ -1215,7 +1219,7 @@
                       onclick={handleRecordClick}
                       role="button"
                       tabindex="0"
-                      aria-label="Open tracklist"
+                      aria-label="Full screen"
                     >
                       <div class="music-box">
                         <div
@@ -1383,12 +1387,9 @@
 
             <!-- Bottom block (Controls & Faders) - persistent on mobile -->
             <div class="player-controls-block">
-              <!-- The lyric line: one row, where the seek bar starts -->
-              <LyricLine />
-
               <!-- Seek bar -->
               <div class="progress-row">
-                <span class="ptime">{fmtTime(audioCore.currentTime)}</span>
+                <span class="ptime">{formatSongTime(audioCore.currentTime)}</span>
                 <div
                   class="progress-wrap waveform-slider-wrap relative h-9 flex items-end"
                 >
@@ -1428,7 +1429,7 @@
                     aria-label="Seek"
                   />
                 </div>
-                <span class="ptime">{fmtTime(audioCore.duration)}</span>
+                <span class="ptime">{formatSongTime(audioCore.duration)}</span>
               </div>
 
               <!-- Player main buttons -->
@@ -1595,6 +1596,8 @@
                 >
                   <Speech size={14} />
                 </StrikeToggle>
+                <!-- The owner, signed in: this song's lyrics, open in Captions -->
+                <EditLyricsButton trackId={currentTrack.id} />
                 <!-- Tethered: which device the sound comes out of -->
                 {#if tether.linked}
                   <SoundSwitch />
@@ -1617,6 +1620,10 @@
                   </button>
                 </div>
               </div>
+
+              <!-- The lyric line: one row of plain text under the controls, from the column's left edge.
+                   On a desktop it sits in the bottom bar instead (music/LyricLine.svelte). -->
+              <div class="lyric-slot-place"><LyricLine /></div>
             </div>
           </div>
 
@@ -1626,9 +1633,16 @@
             <div
               class="mobile-close-bar hidden py-2 px-4 border-b border-white/5 flex items-center justify-between"
             >
-              <span class="text-xs font-bold text-white/50">Track Library</span>
+              <!-- The song's text again, since the list covers it: tapping it closes the list -->
               <button
-                class="px-3 py-1 bg-white/5 text-white/75 rounded-lg text-xs font-bold"
+                class="mr-3 min-w-0 flex-1 truncate text-left text-xs font-bold text-white/75 sm:text-xs md:text-sm"
+                onclick={toggleSongList}
+                aria-label="Close the song list"
+              >
+                {currentTrack.title}<span class="font-normal text-white/45">{" · "}{currentTrack.artist || "WEAREDOGS"}</span>
+              </button>
+              <button
+                class="shrink-0 px-3 py-1 bg-white/5 text-white/75 rounded-lg text-xs font-bold"
                 onclick={() => {
                   showMobileTracklist = false;
                 }}
@@ -1792,6 +1806,7 @@
       <div class="mp-status">
         <span class="mp-dot"></span><span>🐕</span>
       </div>
+      <LyricLine variant="bar" />
       <span>MUSIC</span>
     </footer>
   </div>
@@ -1832,14 +1847,23 @@
         <LyricLine variant="stage" />
       </div>
 
+      <!-- Phones upright: the transport sits between the two rows of controls. Wider screens:
+           those rows share one line, and the transport has its own above it. -->
       <div
-        class="visualizer-overlay flex-col items-center sm:flex-row sm:items-end"
+        class="visualizer-overlay flex-col items-center"
         onclick={(e) => e.stopPropagation()}
       >
+        <div class="hidden w-full justify-center sm:flex md:flex lg:flex xl:flex 2xl:flex">
+          <StageTransport />
+        </div>
+        <div class="flex w-full flex-col items-center justify-center gap-2 sm:flex-row sm:items-end md:gap-2 lg:gap-2 xl:gap-2 2xl:gap-3">
         <StageLyricControls
           hasLyrics={lyrics.has(currentTrack.id)}
           onExit={leaveFullscreen}
         />
+        <div class="flex w-full justify-center sm:hidden md:hidden lg:hidden xl:hidden 2xl:hidden">
+          <StageTransport />
+        </div>
         {#if VISUALIZERS.length > 1}
         <div
           class="flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-lg p-1 border border-white/10"
@@ -1860,6 +1884,7 @@
         {#if isMilkdrop}
           <MilkdropControls />
         {/if}
+        </div>
       </div>
     </div>
   {/if}

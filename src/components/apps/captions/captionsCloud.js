@@ -54,16 +54,22 @@ export async function listCloudProjects(token) {
 /**
  * @param {string} id
  * @param {string} token
- * @returns {Promise<{ ok: boolean, error: string, lines: any[] }>} lines as captionsEdit.js linesFromStored() reads them
+ * @returns {Promise<{ ok: boolean, error: string, lines: any[], breaks: any[] }>} lines as captionsEdit.js
+ *   linesFromStored() reads them; breaks: the project's breakpoints, as they were stored
  */
 export async function loadCloudProject(id, token) {
   const answer = await callApi("GET", `${PROJECTS_PATH}/${id}`, { token });
-  if (!answer.ok || !answer.data) return { ok: false, error: answer.error, lines: [] };
+  if (!answer.ok || !answer.data) return { ok: false, error: answer.error, lines: [], breaks: [] };
   try {
     const snapshot = JSON.parse(answer.data.body);
-    return { ok: true, error: "", lines: Array.isArray(snapshot.lines) ? snapshot.lines : [] };
+    return {
+      ok: true,
+      error: "",
+      lines: Array.isArray(snapshot.lines) ? snapshot.lines : [],
+      breaks: Array.isArray(snapshot.breaks) ? snapshot.breaks : [],
+    };
   } catch (e) {
-    return { ok: false, error: "That project could not be read.", lines: [] };
+    return { ok: false, error: "That project could not be read.", lines: [], breaks: [] };
   }
 }
 

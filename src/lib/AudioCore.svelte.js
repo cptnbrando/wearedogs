@@ -51,7 +51,8 @@ export class AudioCore {
   // Sync state
   tabId = Math.random().toString(36).substring(2, 11);
   channel = null;
-  masterTabId = null;
+  /** The tab with the sound. Another tab's id here means this one only follows it (the panel says so). */
+  masterTabId = $state(null);
   isSyncing = false;
   // A tethered device (src/lib/tether.svelte.js): sync messages go to it as
   // well as to this browser's other tabs. Null when no device is tethered.

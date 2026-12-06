@@ -1,15 +1,16 @@
 <script>
   /**
    * StageLyricControls: the full-screen visualizer's top row. Leave full
-   * screen, lyrics on or off, where the line sits (top, middle, bottom), its
-   * font and its size. The choices are kept by lib/lyrics.svelte.js, and
+   * screen, lyrics on or off, where the line sits (top, middle, bottom, or
+   * small in the bottom left or top right corner), its font and its size. The choices are kept by lib/lyrics.svelte.js, and
    * Settings has the same ones (apps/settings/LyricsCard).
    */
-  import { Speech, Minimize, ArrowUpToLine, ArrowDownToLine, FoldVertical } from "lucide-svelte";
+  import { Speech, Minimize, ArrowUpToLine, ArrowDownToLine, FoldVertical, CornerDownLeft, CornerUpRight } from "lucide-svelte";
   import { lyrics, LYRIC_PLACES, LYRIC_FONTS, LYRIC_SIZES } from "../../lib/lyrics.svelte.js";
   import StrikeToggle from "./StrikeToggle.svelte";
 
-  const PLACE_ICONS = { top: ArrowUpToLine, middle: FoldVertical, bottom: ArrowDownToLine };
+  const PLACE_ICONS = { top: ArrowUpToLine, middle: FoldVertical, bottom: ArrowDownToLine, "bottom-left": CornerDownLeft, "top-right": CornerUpRight };
+  const PLACE_NAMES = { top: "at the top", middle: "in the middle", bottom: "at the bottom", "bottom-left": "in the bottom left corner", "top-right": "in the top right corner" };
 
   /** @type {{ hasLyrics: boolean, onExit: () => void }} hasLyrics: the song playing has lyrics */
   let { hasLyrics, onExit } = $props();
@@ -41,8 +42,8 @@
     <button
       type="button"
       class="stage-btn"
-      aria-label="Lyrics sit at the {lyrics.place}. Tap to move them."
-      title="Lyrics sit at the {lyrics.place}. Tap to move them."
+      aria-label="Lyrics sit {PLACE_NAMES[lyrics.place]}. Tap to move them."
+      title="Lyrics sit {PLACE_NAMES[lyrics.place]}. Tap to move them."
       onclick={() => lyrics.setPrefs({ place: after(LYRIC_PLACES, lyrics.place) })}
     >
       <PlaceIcon size={15} />

@@ -2,10 +2,10 @@
   /**
    * TetherIcon: the tether in a panel's top bar, beside the back button.
    * Connected in Air Train, it shows; while the connection is being found
-   * again, it pulses; and on a device that has paired before, it says
-   * "disconnected", so Air Train is one tap away. A device that never used
-   * Air Train shows nothing. A tap opens Air Train (lib/tether.svelte.js holds
-   * the connection).
+   * again, it pulses; and on a device that has paired before, a quiet
+   * unplugged icon stays, with no word beside it, so Air Train is one tap
+   * away. A device that never used Air Train shows nothing. A tap opens Air
+   * Train (lib/tether.svelte.js holds the connection).
    */
   import { Cable, Unplug } from "lucide-svelte";
   import { tether } from "../lib/tether.svelte.js";
@@ -13,7 +13,6 @@
 
   /** The Air Train app (ToolboxPanel's id for Data Train). */
   const AIR_TRAIN_APP = "dataflash";
-  const OFF_TEXT = "disconnected";
 
   let peer = $derived(tether.peerName || "your other device");
   let label = $derived(
@@ -21,7 +20,7 @@
       ? (tether.linked ? "Tethered to " : "Air Train: connected to ") + peer + ". Open Air Train."
       : tether.holding
         ? "Air Train: finding " + peer + " again. Open Air Train."
-        : "Air Train: disconnected. Open Air Train to reconnect.",
+        : "Air Train is off. Open Air Train to connect again.",
   );
 </script>
 
@@ -39,7 +38,6 @@
       <Cable class="h-4 w-4 2xl:h-6 2xl:w-6" aria-hidden="true" />
     {:else}
       <Unplug class="h-4 w-4 2xl:h-6 2xl:w-6" aria-hidden="true" />
-      <span class="tether-icon-text text-[0.625rem] md:text-xs 2xl:text-base" aria-hidden="true">{OFF_TEXT}</span>
     {/if}
   </button>
 {/if}
@@ -59,12 +57,6 @@
       color: $color-blog-ink-strong;
       border-color: $border-light;
     }
-  }
-
-  .tether-icon-text {
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .is-on {

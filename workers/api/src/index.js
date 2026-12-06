@@ -16,7 +16,8 @@
  * /waitlist (Castle, Money 24 and 40 waitlist signups), /admin (the owner's
  * sign-in, lib/admin.js), /plays (hidden play counts for the music player),
  * /captions (speech to text and saved projects for the Captions app), /lyrics
- * (timed lyrics for the music player).
+ * (timed lyrics for the music player), /media (the owner's uploads of songs and covers to the
+ * data bucket, and the music catalog).
  * Adding an app:
  *   1. src/routes/<app>.js exporting { path: "/<app>", handle(request, env, ctx, visitor) }
  *   2. register it in ROUTES below
@@ -38,10 +39,12 @@ import admin from "./routes/admin.js";
 import plays from "./routes/plays.js";
 import captions from "./routes/captions.js";
 import lyrics from "./routes/lyrics.js";
+import media from "./routes/media.js";
 
 const ROUTES = {
   [likes.path]: likes, [mail.path]: mail, [fingerprint.path]: fingerprint, [waitlist.path]: waitlist,
   [admin.path]: admin, [plays.path]: plays, [captions.path]: captions, [lyrics.path]: lyrics,
+  [media.path]: media,
 };
 const SERVICE_UNAVAILABLE = "Service temporarily unavailable";
 const BOT_UA_PATTERN =

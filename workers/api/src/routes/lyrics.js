@@ -7,8 +7,10 @@
  *   PUT    /lyrics/<track id> { lyrics } -> { id, updatedAt }             the owner only
  *   DELETE /lyrics/<track id>        -> { deleted }                       the owner only
  *
- * Lyrics are { v: 1, lines: [{ w: [[seconds, "word"], ...], e: seconds }] }: each line's words
- * with the moment each one is sung, and the moment the line ends.
+ * Lyrics are { v: 1, lines: [{ w: [[seconds, "word"], ...], e: seconds }], b: [seconds, ...] }:
+ * each line's words with the moment each one is sung, and the moment the line ends. `b`, when
+ * given, is the song's choreography: the moments the visualizer moves on to its next preset.
+ * A song with no voice has `b` and no lines.
  *
  * Reads are kept off D1: the list is cached at the edge for LIST_CACHE_SECONDS, and one song's
  * lyrics, asked for with the `v` the list gave, never change, so browsers and the edge keep them.
@@ -26,6 +28,9 @@ const MAX_LINES = 1500;
 const MAX_WORDS_PER_LINE = 80;
 const MAX_WORD_LENGTH = 80;
 const MAX_SECONDS = 6 * 60 * 60;
+const MAX_BREAKS = 400;
+/** Times are kept to the hundredth of a second, as the page keeps them (src/lib/lyricsFormat.js). */
+const TIME_STEPS_PER_SECOND = 100;
 const FORMAT_VERSION = 1;
 const LIST_CACHE_SECONDS = 120;
 const VERSIONED_CACHE_SECONDS = 30 * 24 * 60 * 60;
@@ -59,7 +64,12 @@ export default {
       const version = url.searchParams.get("v") || "";
       const cacheKey = id ? `${url.origin}/lyrics/one/${id}/${/^\d{1,16}$/.test(version) ? version : "latest"}` : listKey;
       const cached = await caches.default.match(cacheKey);
-      if (cached) return reply(200, await cached.json(), { ...cors, "Cache-Control": cached.headers.get("Cache-Control") });
+      if (cached) {
+        // The lifetime is worked out again here: the edge may hand a kept answer back with the
+        // zone's own, longer browser lifetime on it, and a browser would then sit on an old list
+        const body = await cached.json();
+        return reply(200, body, { ...cors, "Cache-Control": cacheControlFor(id, version, body.updatedAt) });
+      }
       const { success } = await env.READ_LIMITER.limit({ key: ipKey });
       if (!success) return reply(429, { error: "Slow down" }, cors);
       return id ? readOne(env, ctx, cors, id, version, cacheKey) : readList(env, ctx, cors, cacheKey);
@@ -72,6 +82,9 @@ export default {
     if (!success) return reply(429, { error: "Slow down" }, cors);
     if (!(await isAdmin(request, env))) return reply(401, { error: "Sign in" }, cors);
     if (!id) return reply(400, { error: "Bad request" }, cors);
+    // A body that is not lyrics is turned away before it costs a write or empties the cache
+    const lyrics = request.method === "PUT" ? await readLyrics(request) : null;
+    if (request.method === "PUT" && !lyrics) return reply(400, { error: "Those lyrics could not be read." }, cors);
     if (!(await spendWrites(env, APP, LYRICS_WRITE_ROWS, LYRICS_DAILY_WRITE_CAP))) {
       return reply(429, { error: "Too many saves today. Try again tomorrow." }, cors);
     }
@@ -81,8 +94,6 @@ export default {
       const outcome = await env.DB.prepare(DELETE_SQL).bind(id).run();
       return reply(200, { deleted: outcome.meta.changes > 0 }, cors);
     }
-    const lyrics = await readLyrics(request);
-    if (!lyrics) return reply(400, { error: "Those lyrics could not be read." }, cors);
     const updatedAt = Date.now();
     const outcome = await env.DB.prepare(SAVE_SQL).bind(id, JSON.stringify(lyrics), updatedAt, MAX_TRACKS).run();
     if (!outcome.meta.changes) return reply(409, { error: "The lyrics shelf is full." }, cors);
@@ -90,10 +101,23 @@ export default {
   },
 };
 
+/**
+ * How long an answer may be kept: the list briefly, one song's lyrics for good when they were
+ * asked for by the version they have, briefly otherwise.
+ * @param {string} id - the track, or "" for the list
+ * @param {string} version - the `v` asked for
+ * @param {number} [updatedAt] - when that song's lyrics were last saved
+ * @returns {string} a Cache-Control value
+ */
+function cacheControlFor(id, version, updatedAt) {
+  if (!id) return `public, max-age=${LIST_CACHE_SECONDS}`;
+  return `public, max-age=${version === String(updatedAt) ? VERSIONED_CACHE_SECONDS : UNVERSIONED_CACHE_SECONDS}`;
+}
+
 /** Which tracks have lyrics, and when each was last saved. */
 async function readList(env, ctx, cors, cacheKey) {
   const { results } = await env.DB.prepare(LIST_SQL).bind(MAX_TRACKS).all();
-  const cacheControl = `public, max-age=${LIST_CACHE_SECONDS}`;
+  const cacheControl = cacheControlFor("", "");
   const body = { lyrics: results };
   ctx.waitUntil(keep(cacheKey, body, cacheControl));
   return reply(200, body, { ...cors, "Cache-Control": cacheControl });
@@ -103,8 +127,7 @@ async function readList(env, ctx, cors, cacheKey) {
 async function readOne(env, ctx, cors, id, version, cacheKey) {
   const row = await env.DB.prepare(READ_SQL).bind(id).first();
   if (!row) return reply(404, { error: "No lyrics for that track" }, cors);
-  const seconds = version === String(row.updatedAt) ? VERSIONED_CACHE_SECONDS : UNVERSIONED_CACHE_SECONDS;
-  const cacheControl = `public, max-age=${seconds}`;
+  const cacheControl = cacheControlFor(id, version, row.updatedAt);
   const body = { id, updatedAt: row.updatedAt, lyrics: JSON.parse(row.body) };
   ctx.waitUntil(keep(cacheKey, body, cacheControl));
   return reply(200, body, { ...cors, "Cache-Control": cacheControl });
@@ -120,7 +143,7 @@ function keep(cacheKey, body, cacheControl) {
 /**
  * The lyrics in a PUT body, rebuilt from only the parts the player uses.
  * @param {Request} request
- * @returns {Promise<{ v: number, lines: { w: [number, string][], e: number }[] } | null>} null when they are not lyrics
+ * @returns {Promise<{ v: number, lines: { w: [number, string][], e: number }[], b?: number[] } | null>} null when they are not lyrics
  */
 async function readLyrics(request) {
   if (!(request.headers.get("Content-Type") || "").startsWith(JSON_TYPE)) return null;
@@ -134,7 +157,7 @@ async function readLyrics(request) {
   }
   const given = data && data.lyrics;
   if (!given || given.v !== FORMAT_VERSION || !Array.isArray(given.lines)) return null;
-  if (!given.lines.length || given.lines.length > MAX_LINES) return null;
+  if (given.lines.length > MAX_LINES) return null;
   const isTime = (value) => typeof value === "number" && value >= 0 && value <= MAX_SECONDS;
   const lines = [];
   for (const line of given.lines) {
@@ -147,5 +170,12 @@ async function readLyrics(request) {
     }
     lines.push({ w: words, e: line.e });
   }
-  return { v: FORMAT_VERSION, lines };
+  if (given.b === undefined) return lines.length ? { v: FORMAT_VERSION, lines } : null;
+  if (!Array.isArray(given.b) || given.b.length > MAX_BREAKS || !given.b.every(isTime)) return null;
+  // Stored as the page keeps them: to the hundredth, in order, each moment once
+  const sorted = given.b.map((time) => Math.round(time * TIME_STEPS_PER_SECOND) / TIME_STEPS_PER_SECOND).sort((a, b) => a - b);
+  const breaks = sorted.filter((time, i) => i === 0 || time !== sorted[i - 1]);
+  // Neither a word nor a breakpoint is not lyrics
+  if (!lines.length && !breaks.length) return null;
+  return { v: FORMAT_VERSION, lines, b: breaks };
 }

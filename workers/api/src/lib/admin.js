@@ -1,18 +1,19 @@
 /**
  * The owner's sign-in, for routes only the owner may use.
  *
- * The owner holds a key: a P-384 private key made on their own computer
- * (scripts/owner-key.js) and kept in a key file, locked with a PIN, on the
- * owner's devices and nowhere else (src/lib/adminKey.js reads it in the
- * browser). This Worker holds only the public half, in admin_keys. To sign
- * in, the browser asks for a challenge, signs it with the key, and gets a
- * session token back. The private key and the PIN never leave the owner's
- * devices, and nothing kept here can be used to sign in.
+ * The owner holds a key: a P-521 private key made on their own computer
+ * (scripts/owner-key.js) and kept in a key file, which is the whole secret:
+ * there is no PIN (src/lib/adminKey.js reads the file in the browser, uses
+ * it once and keeps no copy). This Worker holds only the public half, in
+ * admin_keys. To sign in, the browser asks for a challenge, signs it with
+ * the key, and gets a session token back. The private key never leaves the
+ * owner's hands, and nothing kept here can be used to sign in.
  *
  * There is no password and no way to register a key through the site. The
  * one row of admin_keys is written from the owner's computer, with the
  * owner's own Cloudflare login (scripts/owner-key.js prints the command).
- * To replace the key, delete the row and register the new one the same way:
+ * Registering a new key the same way replaces the old one, which stops
+ * working that moment. To leave no key at all:
  *   npx wrangler d1 execute sql --remote -c workers/api/wrangler.jsonc --command "DELETE FROM admin_keys"
  *
  * A session token is an expiry time signed with a key made from HASH_SALT and
@@ -29,15 +30,15 @@ const BEARER_PREFIX = "Bearer ";
 const TOKEN_PATTERN = /^(\d{13})\.([0-9a-f]{64})$/;
 const CHALLENGE_PATTERN = /^(\d{13})\.([0-9a-f]{32})\.([0-9a-f]{64})$/;
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+=*$/;
-/** A P-384 public key is 120 bytes of SPKI, 160 characters of base64; a signature is 96 bytes, 128 characters. */
+/** A P-521 public key is 158 bytes of SPKI, 212 characters of base64; a signature is 132 bytes, 176 characters. */
 const MAX_PUBLIC_KEY_LENGTH = 400;
 const MAX_SIGNATURE_LENGTH = 200;
 const SESSION_LABEL = "admin-session:";
 const CHALLENGE_LABEL = "admin-challenge:";
 /** What the browser signs is this and the challenge, so a signature made for anything else is no use here. */
 const LOGIN_LABEL = "dogs-admin-login:";
-const KEY_ALGORITHM = { name: "ECDSA", namedCurve: "P-384" };
-const SIGN_ALGORITHM = { name: "ECDSA", hash: "SHA-384" };
+const KEY_ALGORITHM = { name: "ECDSA", namedCurve: "P-521" };
+const SIGN_ALGORITHM = { name: "ECDSA", hash: "SHA-512" };
 const KEY_FORMAT = "spki";
 const READ_KEY_SQL = "SELECT public_key FROM admin_keys WHERE id = 1";
 /** What a route's cors option needs so the page may send the token and use every method. */
@@ -70,7 +71,7 @@ export async function registeredKey(env) {
   return row ? row.public_key : "";
 }
 
-/** @returns {Promise<CryptoKey | null>} null when the text is not a P-384 public key */
+/** @returns {Promise<CryptoKey | null>} null when the text is not a P-521 public key */
 async function importPublicKey(publicKey) {
   if (typeof publicKey !== "string" || publicKey.length > MAX_PUBLIC_KEY_LENGTH || !BASE64_PATTERN.test(publicKey)) return null;
   try {

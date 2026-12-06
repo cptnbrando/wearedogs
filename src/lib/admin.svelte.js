@@ -6,20 +6,17 @@
  * `unlocked` and `token` to publish lyrics.
  *
  * The owner holds a key file (made by scripts/owner-key.js on their own
- * computer) locked with a PIN. There is no password and no set-up here: a
- * browser gets the key by being handed the file. Unlocking signs a
- * challenge with it and gets a session token good for twelve hours. The token
- * is kept in memory and in sessionStorage only, so closing the browser signs
- * out. The PIN is never stored and never sent.
+ * computer). There is no password, no PIN and no set-up here: handing the
+ * page that file is the only way in. The page signs one challenge with it,
+ * gets a session token good for twelve hours, and keeps nothing of the key.
+ * The token is kept in memory and in sessionStorage only, so closing the
+ * browser signs out, and signing in again takes the file again.
  *
  * A visitor's browser asks the Worker nothing: `check()` runs only when
  * somebody opens the owner's card on purpose, or a session is already held.
  */
 import { callApi } from "./dogsApi.js";
-import {
-  adminKeySupported, hasAdminKey, unlockAdminKey, signChallenge,
-  exportAdminKeyFile, importAdminKeyFile, forgetAdminKey,
-} from "./adminKey.js";
+import { adminKeySupported, clearOldAdminKey, openAdminKeyFile, signChallenge } from "./adminKey.js";
 
 const SESSION_KEY = "dogs_admin_session_v1";
 const TOKEN_PATTERN = /^\d{13}\.[0-9a-f]{64}$/;
@@ -28,7 +25,7 @@ const MAX_TIMER_MS = 2147483647;
 const STATUS_REFUSED = 401;
 const STATUS_NOT_SET_UP = 409;
 const NO_SECURE_PAGE = "This needs a secure page (https).";
-const KEY_REFUSED = "The site did not accept this key. It is not the registered one, so it was removed from this device.";
+const KEY_REFUSED = "The site did not accept this key file. It is not the registered one.";
 
 /** @typedef {{ ok: boolean, error: string }} Outcome */
 
@@ -59,8 +56,6 @@ class Admin {
   supported = adminKeySupported();
   /** A key is registered with the Worker. null until check() has asked. */
   enrolled = $state(null);
-  /** This device holds a key, locked behind its PIN. */
-  hasKey = $state(false);
   /** The session token for "Authorization: Bearer", or "" when locked. */
   token = $state("");
   /** When the session ends, in ms since 1970. */
@@ -73,7 +68,7 @@ class Admin {
 
   constructor() {
     if (typeof window === "undefined" || !this.supported) return;
-    this.hasKey = hasAdminKey();
+    clearOldAdminKey();
     const session = readSession();
     if (session) this.#open(session);
   }
@@ -86,7 +81,7 @@ class Admin {
     this.#expiryTimer = setTimeout(() => this.lock(), Math.min(MAX_TIMER_MS, Math.max(0, session.expires - Date.now())));
   }
 
-  /** Signs out of this browser. The key stays on the device, behind its PIN. */
+  /** Signs out of this browser. */
   lock() {
     clearTimeout(this.#expiryTimer);
     this.token = "";
@@ -134,48 +129,16 @@ class Admin {
   }
 
   /**
-   * Opens this device's key with the PIN and signs in.
-   * @param {string} pin
-   * @returns {Promise<Outcome>}
-   */
-  unlock(pin) {
-    return this.#work(async () => {
-      const answer = await this.#signIn(await unlockAdminKey(pin));
-      return answer.ok ? done() : failed(answer.error);
-    });
-  }
-
-  /**
-   * Brings a key file to this device and signs in with it.
+   * Signs in with the key file. Nothing of the file is kept.
    * @param {string} text - the key file's contents
-   * @param {string} pin - the PIN the key was made with
    * @returns {Promise<Outcome>}
    */
-  importKey(text, pin) {
+  signIn(text) {
     return this.#work(async () => {
-      const answer = await this.#signIn(await importAdminKeyFile(text, pin));
-      if (answer.ok) {
-        this.hasKey = true;
-        return done();
-      }
-      // A key the Worker refuses outright is not the registered one: no use keeping it
-      const refused = answer.status === STATUS_REFUSED;
-      if (refused) forgetAdminKey();
-      this.hasKey = hasAdminKey();
-      return failed(refused ? KEY_REFUSED : answer.error);
+      const answer = await this.#signIn(await openAdminKeyFile(text));
+      if (answer.ok) return done();
+      return failed(answer.status === STATUS_REFUSED ? KEY_REFUSED : answer.error);
     });
-  }
-
-  /** @returns {string} the key file's contents (still locked behind the PIN); throws when this device holds no key */
-  exportKey() {
-    return exportAdminKeyFile();
-  }
-
-  /** Removes the key from this device and signs out. The key file still works. */
-  forget() {
-    forgetAdminKey();
-    this.hasKey = false;
-    this.lock();
   }
 }
 
