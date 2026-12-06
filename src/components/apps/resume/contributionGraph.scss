@@ -1,0 +1,20 @@
+// ContributionGraph.svelte. Global for the same reason as classicSerif.scss:
+// the printed copy of the page has to keep these colours. Prefixed rs-gh-.
+@use "../../../styles/resume-variables" as *;
+
+.rs-gh {
+  display: block;
+  font-family: $cs-sans;
+  font-size: 8px;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.rs-gh-frame { fill: $gh-bg; stroke: $gh-border; stroke-width: 1; }
+.rs-gh-title { fill: $gh-text; font-size: 9px; font-weight: 700; }
+.rs-gh-dim { fill: $gh-dim; font-size: 7px; }
+.rs-gh-l0 { fill: $gh-level-0; }
+.rs-gh-l1 { fill: $gh-level-1; }
+.rs-gh-l2 { fill: $gh-level-2; }
+.rs-gh-l3 { fill: $gh-level-3; }
+.rs-gh-l4 { fill: $gh-level-4; }
