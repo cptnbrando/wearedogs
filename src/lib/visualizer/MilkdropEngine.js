@@ -21,6 +21,8 @@ export const AUTO_ADVANCE_MS = 30000;
 const MAX_PIXEL_RATIO = 2;
 /** How many presets "previous" can walk back through. */
 const MAX_HISTORY = 50;
+/** How many of the last presets shown a random pick keeps away from (never more than half of what it picks from). */
+export const MAX_RECENT = 120;
 const WEBGL2 = "webgl2";
 
 /** The preset packs, smallest wait first, then the realistic ones. Each is its own chunk. */
@@ -73,6 +75,8 @@ export class MilkdropEngine {
   names = [];
   current = "";
   history = [];
+  /** Names shown lately, oldest first: a random pick keeps away from them. presetDeck hands in what earlier visits saw. */
+  recent = [];
   auto = true;
   /** Auto-advance and "next" pick at random; off, they walk the list in order. */
   shuffle = true;
@@ -186,6 +190,7 @@ export class MilkdropEngine {
       if (this.history.length > MAX_HISTORY) this.history.shift();
     }
     this.current = name;
+    this.recent = this.recent.filter((shown) => shown !== name).concat(name).slice(-MAX_RECENT);
     this.visualizer.loadPreset(preset, blend);
     this.onPreset(name);
     this.restartAuto();
@@ -216,15 +221,19 @@ export class MilkdropEngine {
     return shown.length ? shown : source;
   }
 
-  /** A different preset, picked at random. */
+  /**
+   * A different preset, picked at random from the ones not shown lately, so
+   * the same few do not keep coming back, on this visit or the next.
+   */
   random(blend = BLEND_SECONDS) {
     const list = this.list();
     if (!list.length) return;
-    let name = this.current;
-    while (name === this.current && list.length > 1) {
-      name = list[Math.floor(Math.random() * list.length)];
-    }
-    this.loadPreset(list.indexOf(name) === -1 ? list[0] : name, blend);
+    const kept = Math.min(MAX_RECENT, Math.floor(list.length / 2));
+    const lately = new Set(kept ? this.recent.slice(-kept) : []);
+    lately.add(this.current);
+    const fresh = list.filter((name) => !lately.has(name));
+    const from = fresh.length ? fresh : list;
+    this.loadPreset(from[Math.floor(Math.random() * from.length)], blend);
   }
 
   /**

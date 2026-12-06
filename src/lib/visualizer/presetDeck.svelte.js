@@ -23,8 +23,11 @@ import { audioCore } from "../AudioCore.svelte.js";
 import { lyrics } from "../lyrics.svelte.js";
 import { breakBetween } from "../lyricsFormat.js";
 import { songTime, songTimeIsExact } from "../songClock.js";
+import { MAX_RECENT } from "./MilkdropEngine.js";
 
 const STORAGE_KEY = "milkdrop_deck_v1";
+/** The presets shown lately, kept apart from the deck: it is written at every change of preset. */
+const RECENT_STORAGE_KEY = "milkdrop_recent_v1";
 const MAX_FAVORITES = 500;
 /** More than there are presets, so a listener can turn down every one they like. */
 const MAX_DISLIKED = 2000;
@@ -59,6 +62,18 @@ function readStored() {
   }
 }
 
+/** @returns {string[]} the presets earlier visits showed last, oldest first */
+function readRecent() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(RECENT_STORAGE_KEY) || "null");
+    if (!Array.isArray(stored)) return [];
+    return stored.filter((name) => typeof name === "string" && name.length <= MAX_NAME_LENGTH).slice(-MAX_RECENT);
+  } catch {
+    // Storage blocked or corrupt: nothing counts as shown lately
+    return [];
+  }
+}
+
 class PresetDeck {
   /** Every preset loaded so far, sorted. Empty until the visualizer has started once. */
   names = $state.raw([]);
@@ -89,6 +104,8 @@ class PresetDeck {
   #link = null;
   /** A preset another device asked for, until it is on screen here (it is not sent back). */
   #fromPeer = "";
+  /** The presets shown lately, oldest first (MilkdropEngine.recent), from this visit and the ones before. */
+  #recent = readRecent();
 
   constructor() {
     const stored = readStored();
@@ -136,6 +153,17 @@ class PresetDeck {
     }
   }
 
+  /** Keeps what the engine has shown lately, for the next engine and the next visit. */
+  #saveRecent() {
+    if (!this.#engine) return;
+    this.#recent = this.#engine.recent;
+    try {
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(this.#recent));
+    } catch {
+      // Not kept: the next visit starts with nothing shown lately
+    }
+  }
+
   /** Hands the engine the listener's choices. */
   #apply() {
     const engine = this.#engine;
@@ -158,6 +186,7 @@ class PresetDeck {
     return {
       onPreset: (name) => {
         this.current = name;
+        this.#saveRecent();
         if (name === this.#fromPeer) {
           this.#fromPeer = "";
           return;
@@ -173,6 +202,8 @@ class PresetDeck {
     this.#engine = engine;
     // The show carries on from the preset the last engine left on
     engine.resume = this.current;
+    // A new engine starts from what the last one, or the last visit, had shown
+    engine.recent = this.#recent;
     engine.auto = this.mode === TIMER_CLOCK;
     engine.shuffle = this.shuffle;
     engine.setPool(this.favoritesOnly ? this.favorites : null);
