@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796547131,
+    "firstCommitTimestamp": 1796548516,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 275879
+    "averageLinesAltered": 279172
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-06",
-      "timestamp": 1796547161,
+      "timestamp": 1796548555,
       "commits": [
         {
-          "hash": "9c48ab6",
-          "message": "fix(music): the corner lyric places keep clear of what Reels and TikTok lay over a clip",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/9c48ab61b83f8a87f2161e7029800cfbe25074ee",
-          "timestamp": 1796547131,
-          "linesChanged": 275879
+          "hash": "58f5b65",
+          "message": "fix(lyricvideo): the short address is dogs.red/mp4, since /lv is Latvian",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/58f5b65e14c22f776562f5a144c86123ccd97474",
+          "timestamp": 1796548516,
+          "linesChanged": 279172
         }
       ]
     },
