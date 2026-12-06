@@ -14,7 +14,7 @@
    * at the player column's left edge and its whole width (.lyric-slot-place in
    * styles/music-panel.scss): the line's place on every other screen, where
    * the other panes show none. `stage` is the big one over the full-screen visualizer, placed top,
-   * middle, bottom or in a corner, in the listener's font and size, each word
+   * middle, bottom or in a corner (bottom left, top left, top right), in the listener's font and size, each word
    * flashing in at its moment or the line whole (lib/lyrics.svelte.js keeps
    * the choices).
    *
@@ -138,13 +138,19 @@
 <style lang="scss">
   @use "../../styles/variables" as *;
 
-  // The corner places keep clear of what phone video apps lay over a clip (Reels, TikTok):
-  // their header covers about the top tenth, the name and caption about the bottom quarter,
-  // and the picture's edges are trimmed a little. A recording of the stage, cropped tall or
-  // not, then still shows its words.
-  $corner-from-top: 12%;
-  $corner-from-bottom: 26%;
+  // The corner places keep clear of what phone video apps lay over a clip (Reels, TikTok, a
+  // post in a feed): a header and the poster's name over about the top tenth, the name and
+  // caption over about the bottom quarter, and the picture's edges trimmed a little.
+  //
+  // Those apps show a clip 9:16. A phone's screen is taller, so they also trim the top and
+  // bottom off a recording of it. The corners are therefore counted from the 9:16 middle of
+  // the stage ($clip): on a screen that is no taller than that, it is the whole stage.
+  $corner-from-top: 0.12;
+  $corner-from-bottom: 0.26;
   $corner-from-side: 4%;
+  // A 9:16 clip as wide as the stage, and what a taller stage has above (and below) it
+  $clip: min(100cqh, 177.78cqw);
+  $trimmed: max(0px, (100cqh - 177.78cqw) / 2);
 
   // Colours come from the player's palette (src/lib/musicPalettes.js), set on .mp-container.
   .lyric-line {
@@ -244,8 +250,10 @@
       transform-origin: center center;
     }
 
+    // Under the header those apps lay over a clip, like the top corners
     &.lyric-at-top {
       top: 9%;
+      top: calc(#{$trimmed} + #{$corner-from-top} * #{$clip});
     }
 
     &.lyric-at-middle {
@@ -261,6 +269,7 @@
 
     // The corners: a small line towards the corner, read from its own edge
     &.lyric-at-bottom-left,
+    &.lyric-at-top-left,
     &.lyric-at-top-right {
       left: $corner-from-side;
       right: $corner-from-side;
@@ -269,8 +278,20 @@
       font-weight: 700;
     }
 
+    // Browsers without container units count from the whole stage
     &.lyric-at-bottom-left {
-      bottom: $corner-from-bottom;
+      bottom: $corner-from-bottom * 100%;
+      bottom: calc(#{$trimmed} + #{$corner-from-bottom} * #{$clip});
+    }
+
+    &.lyric-at-top-left,
+    &.lyric-at-top-right {
+      top: $corner-from-top * 100%;
+      top: calc(#{$trimmed} + #{$corner-from-top} * #{$clip});
+    }
+
+    &.lyric-at-bottom-left,
+    &.lyric-at-top-left {
       text-align: left;
 
       .lyric-row {
@@ -279,7 +300,6 @@
     }
 
     &.lyric-at-top-right {
-      top: $corner-from-top;
       text-align: right;
 
       .lyric-row {
