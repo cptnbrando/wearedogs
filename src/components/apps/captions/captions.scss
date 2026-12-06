@@ -15,6 +15,16 @@
   color: $ink;
 }
 
+// The site hides scrollbars everywhere (app.scss). Captions keeps them: its lists of
+// songs, lines, words and breakpoints run long, and a bar shows how far there is to go.
+// The window around the app (ToolboxPanel's body) scrolls too on a short screen.
+.panel-body:has(> .cap-app),
+.cap-app,
+.cap-app * {
+  scrollbar-width: thin;
+  scrollbar-color: $color-captions-line transparent;
+}
+
 .cap-muted {
   color: $muted;
 }
