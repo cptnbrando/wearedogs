@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796536105,
+    "firstCommitTimestamp": 1796536484,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 275525
+    "averageLinesAltered": 275565
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-06",
-      "timestamp": 1796536135,
+      "timestamp": 1796536517,
       "commits": [
         {
-          "hash": "1bcffa4",
-          "message": "feat(music): full screen gains a play and seek row, two corner spots for the lyrics, and a tab that follows another says so",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/1bcffa4ef5384b076cd1e50010c323e37ef30dee",
-          "timestamp": 1796536105,
-          "linesChanged": 275525
+          "hash": "fa2da3a",
+          "message": "fix(api): the lyrics list keeps its two-minute lifetime from the cache, and Captions hears a song whole",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/fa2da3a3f09eb28d33b3830d72b66ad1470dd4c8",
+          "timestamp": 1796536484,
+          "linesChanged": 275565
         }
       ]
     },
