@@ -113,9 +113,7 @@ $vinyl-sheen: rgba(255, 255, 255, 0.24);   // The streak of light across the rec
 $vinyl-sheen-soft: rgba(255, 255, 255, 0.12); // Its dimmer twin on the far side
 
 $font-primary: "Inter", "Outfit", sans-serif;
-// Plain text as a text box shows it, in the device's own font (music/LyricLine.svelte .lyric-slot)
-$font-plain-text: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-$mp-lyric-slot-ink: rgba(255, 255, 255, 0.82); // The small lyric line under the player's controls
+$mp-lyric-slot-ink: rgba(255, 255, 255, 0.82); // The small lyric line in every pane's bottom bar (music/LyricLine.svelte)
 // Full-screen stage (music/StageTransport.svelte)
 $stage-seek-rest: rgba(255, 255, 255, 0.22);   // The seek bar ahead of where the song is
 // The notice in a tab that only follows another tab's sound (music-panel.scss .other-tab-note)

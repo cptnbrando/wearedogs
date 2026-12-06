@@ -39,6 +39,7 @@
   import { admin } from "../lib/admin.svelte.js";
   import DogsLogo from "./DogsLogo.svelte";
   import TetherIcon from "./TetherIcon.svelte";
+  import LyricLine from "./music/LyricLine.svelte";
   import AppCard from "./AppCard.svelte";
   import { goHome } from "../lib/goHome.js";
   import { onDoubleTap } from "../lib/doubleTap.js";
@@ -748,6 +749,8 @@
       <div class="sys-status">
         <span>/util</span>
       </div>
+      <!-- The song's words while one plays, on a desktop -->
+      <LyricLine variant="bar" />
       <div class="stats-counter">
         <span>APPS LOADED: {appCount}</span>
       </div>

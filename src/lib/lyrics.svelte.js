@@ -97,6 +97,8 @@ class LyricsStore {
 
   #listAt = 0;
   #listRequest = null;
+  /** The song whose published lyrics are being fetched: asked for by two places at once, they are fetched once. */
+  #asking = null;
 
   constructor() {
     const prefs = readStored(PREFS_KEY) || {};
@@ -156,7 +158,9 @@ class LyricsStore {
    */
   async refreshList(force = false) {
     if (this.#listRequest || (!force && Date.now() - this.#listAt < LIST_FRESH_MS)) return;
-    this.#listRequest = callApi("GET", "/lyrics");
+    // A new address every LIST_FRESH_MS: a browser that once kept an old list for hours (it came
+    // with a long lifetime on it) cannot hand that one back. The Worker ignores the number.
+    this.#listRequest = callApi("GET", `/lyrics?at=${Math.floor(Date.now() / LIST_FRESH_MS)}`);
     const answer = await this.#listRequest;
     this.#listRequest = null;
     // An error still counts as an answer: wait before asking again
@@ -186,6 +190,8 @@ class LyricsStore {
    */
   async load(trackId) {
     this.trackId = trackId;
+    // A page left open for hours still hears of lyrics published since: asked at most once in a while
+    this.refreshList();
     if (!trackId) return this.#show(trackId, null, "");
     const local = cleanLyrics(readStored(LOCAL_PREFIX + trackId));
     if (local) return this.#show(trackId, local, SOURCE_LOCAL);
@@ -196,7 +202,10 @@ class LyricsStore {
     if (kept) return this.#show(trackId, kept, SOURCE_PUBLISHED);
 
     this.#show(trackId, null, "");
+    if (this.#asking === trackId) return;
+    this.#asking = trackId;
     const answer = await callApi("GET", `/lyrics/${encodeURIComponent(trackId)}?v=${updatedAt}`);
+    if (this.#asking === trackId) this.#asking = null;
     const lyrics = answer.ok && answer.data ? cleanLyrics(answer.data.lyrics) : null;
     if (!lyrics) return;
     this.#keep(trackId, { updatedAt: answer.data.updatedAt, lyrics });

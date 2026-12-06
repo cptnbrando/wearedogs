@@ -3,13 +3,17 @@
    * The lyric line: the words of the song as they are sung, on one row. Never
    * a second row: a line too wide for its place is shrunk to fit.
    *
-   * The player's own small line is plain text, as a text box would show it,
-   * and comes on a whole line at a time. It has two places, and only one of
-   * them is in use at once: `bar` is the player's bottom bar, in its bottom
-   * left corner, on screens wide and tall enough to be a desktop's (BAR_QUERY);
-   * `slot` is the row under the controls, at the player column's left edge and
-   * its whole width (.lyric-slot-place in styles/music-panel.scss), everywhere
-   * else. `stage` is the big one over the full-screen visualizer, placed top,
+   * The small line is plain text in the listener's lyric font (the DOGS one
+   * unless they chose another) and comes on a whole line at a time. `bar` is
+   * that line in a pane's bottom bar, from its bottom left corner, on screens
+   * wide and tall enough to be a desktop's (BAR_QUERY): every pane of the site
+   * has one (the music player, BasePanel, StatsPanel, ToolboxPanel), so there
+   * the words follow the listener round the site while a song plays. A bar in
+   * use keeps the lyrics store on the song that is on, since outside the
+   * player nothing else does. `slot` is the row under the player's controls,
+   * at the player column's left edge and its whole width (.lyric-slot-place in
+   * styles/music-panel.scss): the line's place on every other screen, where
+   * the other panes show none. `stage` is the big one over the full-screen visualizer, placed top,
    * middle, bottom or in a corner, in the listener's font and size, each word
    * flashing in at its moment or the line whole (lib/lyrics.svelte.js keeps
    * the choices).
@@ -19,13 +23,14 @@
    */
   import { onMount, tick } from "svelte";
   import { songTime } from "../../lib/songClock.js";
+  import { audioCore } from "../../lib/AudioCore.svelte.js";
   import { lyrics, LYRIC_FONTS, LYRIC_SIZES } from "../../lib/lyrics.svelte.js";
   import { lineOnScreen } from "../../lib/lyricsFormat.js";
 
   const SUNG_CLASS = "sung";
   const VARIANT_STAGE = "stage";
   const VARIANT_BAR = "bar";
-  /** Where the player's bottom bar holds the small line: desktop widths, and tall enough that the bar is there. */
+  /** Where a pane's bottom bar holds the small line: desktop widths, and tall enough that the bar is there. */
   const BAR_QUERY = "(min-width: 1024px) and (min-height: 561px)";
 
   /** @type {{ variant?: "slot" | "bar" | "stage" }} */
@@ -60,6 +65,13 @@
     }
     media.addEventListener("change", read);
     return () => media.removeEventListener("change", read);
+  });
+
+  // Outside the player nothing else tells the store which song is on: a bar in use does
+  $effect(() => {
+    if (variant !== VARIANT_BAR || !barFits) return;
+    const track = audioCore.library[audioCore.currentTrackIndex];
+    if (track && track.id !== lyrics.trackId) lyrics.load(track.id);
   });
 
   $effect(() => {
@@ -163,20 +175,22 @@
     }
   }
 
-  // The small line in the player: no frame, one row, read from the left.
-  // Plain text in the device's own font, whatever font the big line is set to.
+  // The small line: no frame, one row, read from the left. The DOGS font (the site's
+  // own, whatever the bar around it is set in) unless the listener chose another.
   .lyric-slot,
   .lyric-bar {
     height: 1.25rem;
     line-height: 1.25rem;
     text-align: left;
-    font-family: $font-plain-text;
+    font-family: var(--font-primary, #{$font-primary});
     font-size: 0.8125rem;
-    font-weight: 400;
+    font-weight: 500;
     letter-spacing: normal;
+    text-transform: none;
     color: $mp-lyric-slot-ink;
 
     .lyric-row {
+      font-family: var(--lyric-font);
       transform-origin: left center;
       // The line arrives as if typed: no flash
       animation: lyric-type 0.14s ease-out;
@@ -192,8 +206,8 @@
     right: var(--lyric-slot-inset, 1rem);
   }
 
-  // In the player's bottom bar (.mp-footer), from its bottom left corner: it has all the
-  // room between the bar's two ends, whether or not a line is on.
+  // In a pane's bottom bar, from its bottom left corner: it has all the room between
+  // the bar's two ends, whether or not a line is on.
   .lyric-bar {
     flex: 1 1 0;
     min-width: 0;
