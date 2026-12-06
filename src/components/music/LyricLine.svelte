@@ -4,9 +4,12 @@
    * word flashing in at its moment. Never a second row: a line too wide for
    * its place is shrunk to fit.
    *
-   * `slot` is the small line in the player, above the seek bar. `stage` is
-   * the big one over the full-screen visualizer, placed top, middle or bottom
-   * (lib/lyrics.svelte.js keeps the listener's choice).
+   * `slot` is the small line in the player, under its controls at the bottom
+   * left: plain text, as a text box would show it. It starts at the player
+   * column's left edge and has the column's whole width, wherever the place
+   * kept for it sits (.lyric-slot-place in styles/music-panel.scss). `stage` is the big one over
+   * the full-screen visualizer, placed top, middle or bottom, in the listener's
+   * font and size (lib/lyrics.svelte.js keeps the choice).
    *
    * The clock is the song's own (lib/songClock.js), read every frame, so a word
    * lands on the beat it was timed to rather than on the player's slower tick.
@@ -94,6 +97,8 @@
 </div>
 
 <style lang="scss">
+  @use "../../styles/variables" as *;
+
   // Colours come from the player's palette (src/lib/musicPalettes.js), set on .mp-container.
   .lyric-line {
     overflow: hidden;
@@ -119,20 +124,29 @@
     animation: lyric-flash 0.32s ease-out;
   }
 
-  // The small line in the player: where the seek bar starts, no frame, one row.
+  // The small line in the player: under the controls, at the left, no frame, one row.
+  // Plain text in the device's own font, whatever font the big line is set to.
+  // Out of the flow: it keeps the height its place gives it (top is left alone) and
+  // reaches from one side of the player column to the other, so nothing moves for it.
   .lyric-slot {
-    flex-shrink: 0;
+    position: absolute;
+    left: var(--lyric-slot-inset, 1rem);
+    right: var(--lyric-slot-inset, 1rem);
     height: 1.25rem;
     line-height: 1.25rem;
-    width: 100%;
     text-align: left;
+    font-family: $font-plain-text;
     font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: rgba(var(--mp-ink-rgb, 255, 255, 255), 0.92);
+    font-weight: 400;
+    color: $mp-lyric-slot-ink;
 
     .lyric-row {
       transform-origin: left center;
+    }
+
+    // Words arrive as if typed: no flash
+    .lyric-word:global(.sung) {
+      animation: lyric-type 0.14s ease-out;
     }
   }
 
@@ -186,6 +200,15 @@
       opacity: 1;
       transform: none;
       filter: none;
+    }
+  }
+
+  @keyframes lyric-type {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
     }
   }
 

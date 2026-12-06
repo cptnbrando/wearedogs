@@ -130,6 +130,10 @@
   flex-direction: column;
   align-items: center;
   padding: 22px 18px 16px;
+  /* The small lyric line starts this far in, level with the column's padding (music/LyricLine.svelte) */
+  --lyric-slot-inset: 18px;
+  /* That line is placed against this column */
+  position: relative;
   gap: 13px;
   overflow-y: auto;
   border-right: 1px solid rgba(255, 255, 255, 0.05);
@@ -143,6 +147,22 @@
   flex-direction: column;
   align-items: center;
   min-width: 0;
+}
+
+/* The row kept under the controls for the small lyric line, which lies over it at the
+   column's full width (music/LyricLine.svelte .lyric-slot). Always there, so the
+   controls never move when a line comes or goes. */
+.lyric-slot-place {
+  flex-shrink: 0;
+  width: 100%;
+  height: 1.25rem;
+}
+
+/* Short screens: the line is smaller (LyricLine.svelte does the same) */
+@media (max-height: 700px) {
+  .lyric-slot-place {
+    height: 0.875rem;
+  }
 }
 
 .vinyl-wrapper {
@@ -1090,6 +1110,7 @@
 @media (min-width: 641px) and (max-height: 760px) {
   .player-side {
     padding: 14px 16px 12px;
+    --lyric-slot-inset: 16px;
     gap: 10px;
   }
 
@@ -1140,6 +1161,7 @@
 
   .player-side {
     padding: 10px 14px 8px;
+    --lyric-slot-inset: 14px;
     gap: 8px;
   }
 
@@ -1207,6 +1229,7 @@
     border-right: none;
     border-bottom: none;
     padding: 12px 14px;
+    --lyric-slot-inset: 14px;
     max-height: none;
     flex-shrink: 0;
     overflow: hidden;

@@ -392,7 +392,8 @@
   // Derive sort values
   function getTrackFilename(track) {
     if (!track.src) return "";
-    return track.src.split("/").pop();
+    // Without the `?v=` a swapped file's address carries (lib/musicCatalog.svelte.js)
+    return track.src.split("?")[0].split("/").pop();
   }
 
   // Derive sort values by season
@@ -463,6 +464,12 @@
     }
   });
 
+  // Each song is a moment to ask whether the catalog changed (a swapped file,
+  // a new song); it answers from memory when it asked within the minute
+  $effect(() => {
+    if (currentTrack) musicCatalog.refresh();
+  });
+
   let titleContainerWidth = $state(0);
   let titleTextWidth = $state(0);
   let artistContainerWidth = $state(0);
@@ -527,7 +534,7 @@
       const blobUrl = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = blobUrl;
-      a.download = decodeURIComponent(url.split("/").pop() || "") || `${track.id}.mp3`;
+      a.download = decodeURIComponent(url.split("?")[0].split("/").pop() || "") || `${track.id}.mp3`;
       // Old Firefox ignores clicks on detached anchors; revoking right away
       // cancels the save in Safari/Firefox, so give the download a head start.
       document.body.appendChild(a);
@@ -1373,9 +1380,6 @@
 
             <!-- Bottom block (Controls & Faders) - persistent on mobile -->
             <div class="player-controls-block">
-              <!-- The lyric line: one row, where the seek bar starts -->
-              <LyricLine />
-
               <!-- Seek bar -->
               <div class="progress-row">
                 <span class="ptime">{fmtTime(audioCore.currentTime)}</span>
@@ -1607,6 +1611,9 @@
                   </button>
                 </div>
               </div>
+
+              <!-- The lyric line: one row of plain text under the controls, from the column's left edge -->
+              <div class="lyric-slot-place"><LyricLine /></div>
             </div>
           </div>
 
