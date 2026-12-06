@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796536590,
+    "firstCommitTimestamp": 1796540401,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 275605
+    "averageLinesAltered": 275761
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-06",
-      "timestamp": 1796536618,
+      "timestamp": 1796540436,
       "commits": [
         {
-          "hash": "3bb1927",
-          "message": "feat(music): a random preset keeps away from the ones shown lately",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/3bb1927b85f2bc90c2c580730e7b40b2dbb8788c",
-          "timestamp": 1796536590,
-          "linesChanged": 275605
+          "hash": "6374dfb",
+          "message": "feat(music): lyrics come on a whole line at a time, in the bottom bar on a desktop",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/6374dfb9efce642c2a246f7fe051cd458b574fc5",
+          "timestamp": 1796540401,
+          "linesChanged": 275761
         }
       ]
     },
