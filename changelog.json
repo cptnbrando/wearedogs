@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796543097,
+    "firstCommitTimestamp": 1796543440,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 275791
+    "averageLinesAltered": 275871
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-06",
-      "timestamp": 1796543128,
+      "timestamp": 1796543477,
       "commits": [
         {
-          "hash": "57da26f",
-          "message": "feat(music): on a desktop the lyric line sits in every pane's bottom bar, in the DOGS font",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/57da26f40d6ffb20d721229468102042728ff46e",
-          "timestamp": 1796543097,
-          "linesChanged": 275791
+          "hash": "907555f",
+          "message": "feat(music): the owner gets a button in the player that opens the song's lyrics in Captions",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/907555fbc45f22cd6b38f1a7f465a0c9486a32de",
+          "timestamp": 1796543440,
+          "linesChanged": 275871
         }
       ]
     },
