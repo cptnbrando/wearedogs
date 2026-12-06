@@ -41,6 +41,9 @@
     "TURNSTILE_HOSTNAMES": "wearedogs.net,www.wearedogs.net,dogs.red,wearedogs.pages.dev,castle.dogs.red,money24.dogs.red,40.dogs.red,40.wearedogs.net,yeahdogs.github.io"
   },
   "ai": { "binding": "AI" },
+  // The data host's bucket (https://data.wearedogs.net). Only /media writes to it, only for the owner,
+  // and only song and cover files plus the music catalog (src/lib/catalog.js).
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "dogs-data" }],
   "d1_databases": [
     {
       "binding": "DB",
@@ -62,7 +65,9 @@
     // One play is one request; nobody hears more than a few songs a minute
     { "name": "PLAYS_LIMITER", "namespace_id": "1006", "simple": { "limit": 12, "period": 60 } },
     // A long video is sent in two-minute pieces, a few at a time, plus the app's own reads
-    { "name": "CAPTIONS_LIMITER", "namespace_id": "1007", "simple": { "limit": 40, "period": 60 } }
+    { "name": "CAPTIONS_LIMITER", "namespace_id": "1007", "simple": { "limit": 40, "period": 60 } },
+    // The owner's uploads: one song is a few files, a catalog save and the reads around them
+    { "name": "MEDIA_LIMITER", "namespace_id": "1008", "simple": { "limit": 60, "period": 60 } }
   ],
   // Hourly cleanup removes like fingerprint records after their 20-day window and Fingerprint app
   // profiles a year after their last visit, yesterday's captions tallies and wrong-password counts;

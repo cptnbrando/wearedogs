@@ -1,0 +1,99 @@
+// The Admin app's look, shared by its shell (AdminApp.svelte) and its tabs
+// (AdminLyrics.svelte, AdminMusic.svelte). Colours come from styles/_variables.scss.
+@use "../../../styles/variables" as *;
+
+// The quieter text under a heading
+@mixin muted {
+  color: $color-blog-ink;
+}
+
+// A tab's heading
+@mixin title {
+  color: $color-neon-red;
+}
+
+// What came of the last action
+@mixin note-ok {
+  color: $color-neon-green;
+}
+
+@mixin note-error {
+  color: $color-alert-red;
+}
+
+// A text box, a search box or a select
+@mixin field {
+  border-radius: 8px;
+  border: 1px solid $color-blog-line;
+  background: $bg-input-dark;
+  color: $color-blog-ink-strong;
+}
+
+// One song in a list; it opens to show its actions
+@mixin song {
+  border-radius: 12px;
+  border: 1px solid $color-blog-line;
+  background: $bg-input-dark;
+
+  &.is-open {
+    border-color: $color-neon-red;
+  }
+}
+
+// The row that opens and closes a song
+@mixin song-head {
+  border-radius: 12px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: $bg-blog-hover;
+  }
+}
+
+// A small label on a song: its state
+@mixin chip {
+  border-radius: 9999px;
+  border: 1px solid $color-blog-line;
+  color: $color-blog-ink;
+  white-space: nowrap;
+
+  &.is-live {
+    border-color: $color-neon-green;
+    color: $color-neon-green;
+  }
+}
+
+@mixin button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  border: 1px solid $color-blog-line;
+  background: $bg-input-dark;
+  color: $color-blog-ink-strong;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color $transition-speed-fast ease, background $transition-speed-fast ease;
+
+  :global(svg) {
+    flex-shrink: 0;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: $color-blog-ink;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+// The button that does the tab's main thing
+@mixin button-main {
+  border-color: $color-neon-red;
+  color: $color-neon-red;
+}

@@ -7,18 +7,26 @@
  * The built-in list (src/data/music/tracks.js) is always there; the catalog
  * adds to it, and a catalog track with a built-in track's id replaces it.
  *
+ * A song's file can be swapped for a new take without a new name: the catalog
+ * then gives its address a new `?v=` (the Admin app's Music tab writes it,
+ * src/components/apps/admin/adminMusic.js). A new address is a file nothing
+ * has kept, so every listener hears the new take the next time the song
+ * loads. A catalog track with a built-in track's id replaces that track, so
+ * the built-in songs can be swapped the same way.
+ *
  * Requests are kept few (the data host's free tier is the budget): the last
  * catalog is kept in localStorage and shown at once, and the file is fetched
- * again only when the music panel opens and the copy is older than
- * CATALOG_FRESH_MS. The data host refuses localhost, so on a dev server only
- * the built-in list (and any stored copy) shows.
+ * again only when the copy is older than CATALOG_FRESH_MS and somebody is
+ * there to hear the difference: the music panel opens, a song starts, or the
+ * page comes back to the front. The data host refuses localhost, so on a dev
+ * server only the built-in list (and any stored copy) shows.
  */
 
 const CATALOG_URL = "https://data.wearedogs.net/music/catalog.json";
 const CATALOG_KIND = "dogs-music";
 const STORAGE_KEY = "music_catalog_v1";
 /** How long a stored catalog is trusted before the file is fetched again. */
-const CATALOG_FRESH_MS = 5 * 60 * 1000;
+const CATALOG_FRESH_MS = 60 * 1000;
 const MAX_TRACKS = 500;
 const MAX_TEXT_LENGTH = 200;
 const MAX_URL_LENGTH = 500;
@@ -123,6 +131,8 @@ class MusicCatalog {
   tracks = $state([]);
   checkedAt = 0;
   loading = false;
+  /** Set once the music has been opened: from then on, coming back to the page asks again. */
+  watching = false;
 
   constructor() {
     if (typeof window === "undefined") return;
@@ -134,23 +144,44 @@ class MusicCatalog {
 
   /**
    * Fetches the catalog if the stored copy is stale. Safe to call on every
-   * open of the music panel; a failure keeps what is already shown.
+   * open of the music panel and every song; a failure keeps what is already shown.
    * @returns {Promise<void>}
    */
   async refresh() {
+    if (!this.watching && typeof document !== "undefined") {
+      this.watching = true;
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) this.refresh();
+      });
+    }
     if (this.loading || Date.now() - this.checkedAt < CATALOG_FRESH_MS) return;
     this.loading = true;
     try {
       const res = await fetch(CATALOG_URL, { cache: "no-cache" });
       // No catalog on the host is an answer too: wait before asking again
       this.checkedAt = Date.now();
-      if (!res.ok) return;
-      this.tracks = catalogTracks(await res.json());
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ at: this.checkedAt, tracks: this.tracks }));
+      if (res.ok) this.adopt(await res.json());
     } catch (e) {
-      // Offline, blocked (localhost), or storage is full: keep the last catalog
+      // Offline or blocked (localhost): keep the last catalog
     } finally {
       this.loading = false;
+    }
+  }
+
+  /**
+   * Takes a catalog as the one to play from, and keeps it for the next visit.
+   * The Admin app hands its saves straight here, so the owner hears a change at once.
+   * @param {any} raw - the catalog file, parsed
+   */
+  adopt(raw) {
+    const tracks = catalogTracks(raw);
+    this.checkedAt = Date.now();
+    // The same catalog again is no change: the player's list, and its shuffle, stay as they are
+    if (JSON.stringify(tracks) !== JSON.stringify(this.tracks)) this.tracks = tracks;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ at: this.checkedAt, tracks }));
+    } catch (e) {
+      // Storage is blocked or full: the catalog lasts until the page is closed
     }
   }
 }
