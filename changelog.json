@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796540401,
+    "firstCommitTimestamp": 1796543097,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 275761
+    "averageLinesAltered": 275791
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-06",
-      "timestamp": 1796540436,
+      "timestamp": 1796543128,
       "commits": [
         {
-          "hash": "6374dfb",
-          "message": "feat(music): lyrics come on a whole line at a time, in the bottom bar on a desktop",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/6374dfb9efce642c2a246f7fe051cd458b574fc5",
-          "timestamp": 1796540401,
-          "linesChanged": 275761
+          "hash": "57da26f",
+          "message": "feat(music): on a desktop the lyric line sits in every pane's bottom bar, in the DOGS font",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/57da26f40d6ffb20d721229468102042728ff46e",
+          "timestamp": 1796543097,
+          "linesChanged": 275791
         }
       ]
     },
