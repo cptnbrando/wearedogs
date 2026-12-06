@@ -6,8 +6,6 @@
    */
   import { Upload, Download, Smartphone, CloudUpload, CloudOff, Trash2, RefreshCw } from "lucide-svelte";
   import { lyrics } from "../../../lib/lyrics.svelte.js";
-  import { cleanLyrics } from "../../../lib/lyricsFormat.js";
-  import { callApi } from "../../../lib/dogsApi.js";
   import { admin } from "../../../lib/admin.svelte.js";
   import { linesFromLyrics } from "./captionsEdit.js";
   import { EXPORT_FORMATS, IMPORT_ACCEPT, readCaptionsFile, exportCaptions } from "./captionsFiles.js";
@@ -80,12 +78,7 @@
   /** The song's lyrics as the player has them: this device's, else the published ones. */
   async function loadCurrent() {
     busy = true;
-    let current = lyrics.stored(project.trackId);
-    const updatedAt = lyrics.published[project.trackId];
-    if (!current && updatedAt) {
-      const answer = await callApi("GET", `/lyrics/${encodeURIComponent(project.trackId)}?v=${updatedAt}`);
-      current = answer.ok && answer.data ? cleanLyrics(answer.data.lyrics) : null;
-    }
+    const current = await lyrics.fetchStored(project.trackId);
     busy = false;
     if (!current) return say("This song has no lyrics yet.", true);
     // Published lyrics with no breakpoints leave the ones made here alone

@@ -49,6 +49,7 @@
   import PresetList from "./music/PresetList.svelte";
   import LyricLine from "./music/LyricLine.svelte";
   import StrikeToggle from "./music/StrikeToggle.svelte";
+  import EditLyricsButton from "./music/EditLyricsButton.svelte";
   import SortCycler from "./music/SortCycler.svelte";
   import SoundSwitch from "./music/SoundSwitch.svelte";
   import TetherIcon from "./TetherIcon.svelte";
@@ -1595,6 +1596,8 @@
                 >
                   <Speech size={14} />
                 </StrikeToggle>
+                <!-- The owner, signed in: this song's lyrics, open in Captions -->
+                <EditLyricsButton trackId={currentTrack.id} />
                 <!-- Tethered: which device the sound comes out of -->
                 {#if tether.linked}
                   <SoundSwitch />

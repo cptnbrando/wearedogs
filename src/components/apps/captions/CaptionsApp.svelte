@@ -21,6 +21,8 @@
   import { KIND_FILE, KIND_TRACK } from "./captionsStore.js";
   import { admin } from "../../../lib/admin.svelte.js";
   import { lyricSongs, takeCaptionsAsk } from "./captionsSongs.js";
+  import { lyrics } from "../../../lib/lyrics.svelte.js";
+  import { linesFromLyrics } from "./captionsEdit.js";
   import CaptionsStart from "./CaptionsStart.svelte";
   import CaptionsPreview from "./CaptionsPreview.svelte";
   import CaptionsTransport from "./CaptionsTransport.svelte";
@@ -82,7 +84,14 @@
     opening = true;
     const opened = await media.openTrack(track);
     opening = false;
-    if (opened) project.open({ kind: KIND_TRACK, id: track.id, name: track.title, trackId: track.id });
+    if (!opened) return;
+    project.open({ kind: KIND_TRACK, id: track.id, name: track.title, trackId: track.id });
+    if (project.lines.length || project.breaks.length) return;
+    // Nothing kept on this device for the song: it starts from the lyrics everyone has
+    await lyrics.refreshList();
+    const current = await lyrics.fetchStored(track.id);
+    const stillEmpty = project.trackId === track.id && !project.lines.length && !project.breaks.length;
+    if (current && stillEmpty) project.replaceLines(linesFromLyrics(current), current.b || null);
   }
 
   function closeProject() {
@@ -231,7 +240,7 @@
     if (media.kind && event.key === " " && event.target && event.target.tagName === BUTTON_TAG) event.preventDefault();
   }
 
-  // Opened from the Admin app for one song: that song opens straight away
+  // Opened from the Admin app or the player for one song: that song opens straight away
   const askedTrackId = takeCaptionsAsk();
   const askedTrack = askedTrackId && admin.unlocked ? lyricSongs().find((track) => track.id === askedTrackId) : null;
   if (askedTrack) openTrack(askedTrack);

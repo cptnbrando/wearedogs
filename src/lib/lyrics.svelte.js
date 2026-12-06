@@ -222,13 +222,20 @@ class LyricsStore {
   }
 
   /**
-   * The lyrics as they were saved, before cutting into rows: for editing.
+   * A song's lyrics as they were saved, before cutting into rows: for editing.
+   * This device's copy, else the published ones, fetched when this browser does not hold them.
    * @param {string} trackId
-   * @returns {import("./lyricsFormat.js").Lyrics | null} this device's copy, else the kept published one
+   * @returns {Promise<import("./lyricsFormat.js").Lyrics | null>} null when the song has none
    */
-  stored(trackId) {
+  async fetchStored(trackId) {
+    const local = cleanLyrics(readStored(LOCAL_PREFIX + trackId));
+    if (local) return local;
+    const updatedAt = this.published[trackId];
+    if (!updatedAt) return null;
     const cached = readStored(CACHE_PREFIX + trackId);
-    return cleanLyrics(readStored(LOCAL_PREFIX + trackId)) || cleanLyrics(cached && cached.lyrics);
+    if (cached && cached.updatedAt === updatedAt) return cleanLyrics(cached.lyrics);
+    const answer = await callApi("GET", `/lyrics/${encodeURIComponent(trackId)}?v=${updatedAt}`);
+    return answer.ok && answer.data ? cleanLyrics(answer.data.lyrics) : null;
   }
 
   /**

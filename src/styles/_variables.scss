@@ -113,6 +113,8 @@ $vinyl-sheen: rgba(255, 255, 255, 0.24);   // The streak of light across the rec
 $vinyl-sheen-soft: rgba(255, 255, 255, 0.12); // Its dimmer twin on the far side
 
 $font-primary: "Inter", "Outfit", sans-serif;
+$mp-ctrl-ink: rgba(255, 255, 255, 0.5);        // The player's small round controls at rest (music/EditLyricsButton.svelte)
+$mp-ctrl-ink-hover: rgba(255, 255, 255, 0.9);  // and under the pointer
 $mp-lyric-slot-ink: rgba(255, 255, 255, 0.82); // The small lyric line in every pane's bottom bar (music/LyricLine.svelte)
 // Full-screen stage (music/StageTransport.svelte)
 $stage-seek-rest: rgba(255, 255, 255, 0.22);   // The seek bar ahead of where the song is
