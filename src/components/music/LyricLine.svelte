@@ -138,6 +138,14 @@
 <style lang="scss">
   @use "../../styles/variables" as *;
 
+  // The corner places keep clear of what phone video apps lay over a clip (Reels, TikTok):
+  // their header covers about the top tenth, the name and caption about the bottom quarter,
+  // and the picture's edges are trimmed a little. A recording of the stage, cropped tall or
+  // not, then still shows its words.
+  $corner-from-top: 12%;
+  $corner-from-bottom: 26%;
+  $corner-from-side: 4%;
+
   // Colours come from the player's palette (src/lib/musicPalettes.js), set on .mp-container.
   .lyric-line {
     overflow: hidden;
@@ -251,18 +259,18 @@
       bottom: max(16%, 118px);
     }
 
-    // The corners: a small line tucked right into the corner, read from its own edge
+    // The corners: a small line towards the corner, read from its own edge
     &.lyric-at-bottom-left,
     &.lyric-at-top-right {
-      left: 1.25%;
-      right: 1.25%;
+      left: $corner-from-side;
+      right: $corner-from-side;
       font-size: calc(clamp(0.8rem, min(2.2vw, 5vh), 2.6rem) * var(--lyric-scale));
       font-size: calc(clamp(0.8rem, min(2.2cqw, 5cqh), 2.6rem) * var(--lyric-scale));
       font-weight: 700;
     }
 
     &.lyric-at-bottom-left {
-      bottom: 1.5%;
+      bottom: $corner-from-bottom;
       text-align: left;
 
       .lyric-row {
@@ -271,7 +279,7 @@
     }
 
     &.lyric-at-top-right {
-      top: 1.5%;
+      top: $corner-from-top;
       text-align: right;
 
       .lyric-row {
