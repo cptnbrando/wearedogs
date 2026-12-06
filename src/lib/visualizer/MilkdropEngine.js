@@ -96,6 +96,10 @@ export class MilkdropEngine {
   autoMs = AUTO_ADVANCE_MS;
   /** Called after every frame is drawn: a recorder copies it from here. */
   onFrame = null;
+  /** True while frames are drawn only when asked for (drawFrame), not by the screen's clock. */
+  frozen = false;
+  /** Settles once every pack has arrived (or failed to): then every preset that will ever be here is. */
+  allPacks = null;
 
   /**
    * @param {HTMLCanvasElement} canvas - one that has never given out a context
@@ -127,7 +131,7 @@ export class MilkdropEngine {
       this.addPack(firstPack);
       if (!this.resumePreset()) this.random(0);
       this.draw();
-      this.loadRemainingPacks();
+      this.allPacks = this.loadRemainingPacks();
     } catch (e) {
       console.warn("MilkDrop could not start:", e);
     }
@@ -176,11 +180,36 @@ export class MilkdropEngine {
   }
 
   draw() {
-    if (this.destroyed) return;
+    if (this.destroyed || this.frozen) return;
     this.resize();
     this.visualizer.render();
     if (this.onFrame) this.onFrame();
     this.animationFrameId = requestAnimationFrame(() => this.draw());
+  }
+
+  /** Stops drawing by the screen's clock: frames then come one at a time, from drawFrame (a video made faster than it plays). */
+  freeze() {
+    this.frozen = true;
+    cancelAnimationFrame(this.animationFrameId);
+  }
+
+  /** Back to drawing by the screen's clock. */
+  thaw() {
+    if (!this.frozen) return;
+    this.frozen = false;
+    this.draw();
+  }
+
+  /**
+   * Draws one frame, for a moment of its own rather than now.
+   * @param {{ elapsedTime: number, audioLevels: { timeByteArray: Uint8Array, timeByteArrayL: Uint8Array, timeByteArrayR: Uint8Array } }} moment
+   *   elapsedTime: seconds since the frame before; audioLevels: the sound just before it, as an analyser gives it
+   */
+  drawFrame(moment) {
+    if (this.destroyed || !this.visualizer) return;
+    this.resize();
+    this.visualizer.render(moment);
+    if (this.onFrame) this.onFrame();
   }
 
   /**

@@ -1,8 +1,9 @@
 <script>
   /**
    * Making the video: its shape and sharpness, the part of the song it takes,
-   * the take itself (it plays the song through once, recording), and the
-   * finished video to watch, save or share.
+   * the making itself, and the finished video to watch, save or share. Where
+   * the browser has the encoders the video is drawn frame by frame, faster
+   * than the song plays; elsewhere the song plays through once and is recorded.
    */
   import { Circle, Square, Download, Share2, Volume2, VolumeX, MapPin } from "lucide-svelte";
   import { session, SHAPES, QUALITIES } from "./lyricVideoSession.svelte.js";
@@ -98,9 +99,11 @@
     <p class="lv-muted text-xs 2xl:text-lg">{clock(session.end - session.from, false)} of video.</p>
   </div>
 
-  <button type="button" class="{CHIP} self-start" class:is-on={session.settings.hear} aria-pressed={session.settings.hear} onclick={() => session.setSettings({ hear: !session.settings.hear })}>
-    {#if session.settings.hear}<Volume2 size={16} class="inline" /> Hear it while it records{:else}<VolumeX size={16} class="inline" /> Silent while it records{/if}
-  </button>
+  {#if !session.fast}
+    <button type="button" class="{CHIP} self-start" class:is-on={session.settings.hear} aria-pressed={session.settings.hear} onclick={() => session.setSettings({ hear: !session.settings.hear })}>
+      {#if session.settings.hear}<Volume2 size={16} class="inline" /> Hear it while it records{:else}<VolumeX size={16} class="inline" /> Silent while it records{/if}
+    </button>
+  {/if}
 
   {#if session.recording}
     <div class="flex flex-col gap-2 2xl:gap-4">
@@ -108,10 +111,27 @@
         <div class="lv-progress-bar h-full" style="width: {session.progress * PERCENT}%"></div>
       </div>
       <button type="button" class="{BUTTON} lv-btn-rec self-start" onclick={() => session.stopTake()}><Square size={18} /> Stop and keep</button>
-      <p class="lv-muted text-xs 2xl:text-lg">It records as the song plays. Keep this tab in front: a hidden tab stops drawing.</p>
+      <p class="lv-muted text-xs 2xl:text-lg">
+        {#if session.rendering}
+          Drawing the video, {Math.round(session.progress * PERCENT)}% done. No sound plays, and you can use other apps or tabs meanwhile.
+        {:else if session.fast}
+          Reading the song…
+        {:else}
+          It records as the song plays. Keep this tab in front: a hidden tab stops drawing.
+        {/if}
+      </p>
     </div>
   {:else}
-    <button type="button" class="{BUTTON} lv-btn-rec self-start" disabled={!session.presetOn} onclick={() => session.startTake()}><Circle size={18} /> Make the video</button>
+    <div class="flex flex-col gap-2 2xl:gap-4">
+      <button type="button" class="{BUTTON} lv-btn-rec self-start" disabled={!session.presetOn} onclick={() => session.startTake()}><Circle size={18} /> Make the video</button>
+      <p class="lv-muted text-xs 2xl:text-lg">
+        {#if session.fast}
+          One press: it is drawn frame by frame, faster than the song plays, and comes out as an .mp4.
+        {:else}
+          It plays the song through once and records it.
+        {/if}
+      </p>
+    </div>
   {/if}
   {#if session.error}<p class="lv-error text-sm 2xl:text-xl" role="alert">{session.error}</p>{/if}
 

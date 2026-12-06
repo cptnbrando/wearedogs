@@ -2,15 +2,18 @@
   /**
    * The video's lyrics: where they came from, a caption file to read them
    * from, the Captions app to edit them, and how the line looks on the video.
+   * A caption file also brings the song's sections (its breakpoints); the plan
+   * saved from here is that file with the video's whole set-up in it.
    */
-  import { FileText, PenLine, Trash2, Eye, EyeOff } from "lucide-svelte";
-  import { session, PLACES } from "./lyricVideoSession.svelte.js";
-  import { FROM_FILE, FROM_CAPTIONS, FROM_PUBLISHED } from "./lyricVideoLyrics.js";
+  import { FileText, PenLine, Trash2, Eye, EyeOff, Save, Smartphone } from "lucide-svelte";
+  import { session, PLACES, SHAPE_VERTICAL } from "./lyricVideoSession.svelte.js";
+  import { FROM_FILE, FROM_CAPTIONS, FROM_PUBLISHED, FROM_HERE } from "./lyricVideoLyrics.js";
   import { MODE_WORDS, MODE_LINE } from "./lyricDraw.js";
   import { LYRIC_FONTS } from "../../../lib/lyrics.svelte.js";
 
   const CAPTION_ACCEPT = ".srt,.vtt,.lrc,.json,text/vtt,application/x-subrip";
-  const FROM_LABELS = { [FROM_FILE]: "a caption file", [FROM_CAPTIONS]: "Captions", [FROM_PUBLISHED]: "the music player" };
+  const FROM_LABELS = { [FROM_FILE]: "a caption file", [FROM_CAPTIONS]: "Captions", [FROM_PUBLISHED]: "the music player", [FROM_HERE]: "this app" };
+  const PLAN_TYPE = "application/json";
   const MODES = [
     { id: MODE_WORDS, name: "Word by word" },
     { id: MODE_LINE, name: "Whole line" },
@@ -30,6 +33,20 @@
   let fileInput = $state(null);
 
   let lineCount = $derived(session.lyrics ? session.lyrics.lines.length : 0);
+  let vertical = $derived(session.settings.shape === SHAPE_VERTICAL);
+
+  /** Saves the plan: the words, the sections, each section's preset and the video's settings, as one .json. */
+  function savePlan() {
+    const plan = session.planFile();
+    const url = URL.createObjectURL(new Blob([plan.text], { type: PLAN_TYPE }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = plan.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
 
   function picked(event) {
     const file = event.currentTarget.files[0];
@@ -46,7 +63,7 @@
   <div class="flex flex-col gap-2 2xl:gap-4">
     <p class="text-sm md:text-base 2xl:text-2xl">
       {#if lineCount}
-        {lineCount} lines, from {FROM_LABELS[session.lyricsFrom] || "earlier"}.
+        {lineCount} lines and {session.sections.length} sections, from {FROM_LABELS[session.lyricsFrom] || "earlier"}.
       {:else}
         No lyrics yet: the video is the visualizer alone.
       {/if}
@@ -59,9 +76,12 @@
       {#if lineCount}
         <button type="button" class={BUTTON} disabled={session.recording} onclick={remove}><Trash2 size={18} /> Remove</button>
       {/if}
+      <button type="button" class={BUTTON} onclick={savePlan} title="One file with the words, the sections, each section's preset and these settings. Open it here as a caption file to get it all back.">
+        <Save size={18} /> Save the plan
+      </button>
     </div>
     <input bind:this={fileInput} type="file" accept={CAPTION_ACCEPT} class="hidden" onchange={picked} />
-    <p class="lv-muted text-xs 2xl:text-lg">Takes .srt, .vtt, .lrc or Captions' .json. Edits made in Captions come back here on their own.</p>
+    <p class="lv-muted text-xs 2xl:text-lg">Takes .srt, .vtt, .lrc, Captions' .json (its breakpoints become the video's sections) or a plan saved here. Edits made in Captions come back on their own.</p>
     {#if session.error}<p class="lv-error text-sm 2xl:text-xl" role="alert">{session.error}</p>{/if}
     {#if session.note}<p class="lv-ok text-sm 2xl:text-xl">{session.note}</p>{/if}
   </div>
@@ -76,10 +96,20 @@
         <span class={LABEL}>Where</span>
         <div class="flex flex-wrap gap-2 2xl:gap-4">
           {#each PLACES as place (place.id)}
-            <button type="button" class={CHIP} class:is-on={Math.abs(session.look.y - place.y) < PLACE_MATCH} onclick={() => session.setLook({ y: place.y })}>{place.name}</button>
+            <button type="button" class={CHIP} class:is-on={Math.abs(session.look.y - place.y) < PLACE_MATCH && session.look.align === place.align} onclick={() => session.setLook({ y: place.y, align: place.align })}>{place.name}</button>
           {/each}
         </div>
         <input type="range" class="lv-range" min={Y_MIN} max={Y_MAX} step={Y_STEP} value={session.look.y} aria-label="Height on the video" oninput={(event) => session.setLook({ y: Number(event.currentTarget.value) })} />
+        {#if vertical}
+          <div class="flex flex-wrap gap-2 2xl:gap-4">
+            <button type="button" class={CHIP} class:is-on={session.look.safe} aria-pressed={session.look.safe} title="The line stays out from under the header, the caption and the buttons those apps put over a clip" onclick={() => session.setLook({ safe: !session.look.safe })}>
+              <Smartphone size={16} class="inline" /> Clear of Reels and TikTok
+            </button>
+            <button type="button" class={CHIP} class:is-on={session.settings.guides} aria-pressed={session.settings.guides} title="Shades what those apps cover, on the preview only" onclick={() => session.setSettings({ guides: !session.settings.guides })}>
+              Show what they cover
+            </button>
+          </div>
+        {/if}
       </div>
 
       <div class="flex flex-col gap-2 2xl:gap-4">

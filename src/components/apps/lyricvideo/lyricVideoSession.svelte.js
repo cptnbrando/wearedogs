@@ -6,28 +6,39 @@
  * were. The file, the lyrics and the settings are also kept in the browser
  * (lyricVideoKeep.js), so a reload brings them back too.
  *
- * A take plays the sound once from `from` to `to` (the end when 0) and
- * records the finished frame and the sound into a video, kept here until it
- * is saved or replaced.
+ * A video runs from `from` to `to` (the end when 0). Where the browser has
+ * the encoders it is drawn frame by frame, faster than the song plays and
+ * whether or not the tab is in front (videoRenderer.js); elsewhere the song
+ * plays through once and the screen is recorded (videoRecorder.js). Either
+ * way the video is kept here until it is saved or replaced.
+ *
+ * The picture changes at the song's own moments (lyricVideoShow.js): at its
+ * sections, each with a preset of its own if it was given one, or by a clock
+ * counted in the song's time. The preview follows the same plan.
  */
 
-import { CaptionsMedia } from "../captions/captionsMedia.svelte.js";
+import { CaptionsMedia, decodeSound } from "../captions/captionsMedia.svelte.js";
+import { withBreak } from "../captions/captionsEdit.js";
+import { resampleAudioBuffer } from "../../../lib/convert.js";
 import { KIND_FILE, KIND_TRACK } from "../captions/captionsStore.js";
 import { askCaptionsFor } from "../captions/captionsSongs.js";
 import { lyrics as playerLyrics, LYRIC_FONTS, LYRIC_SIZES } from "../../../lib/lyrics.svelte.js";
-import { splitLongLines } from "../../../lib/lyricsFormat.js";
+import { splitLongLines, LYRICS_VERSION } from "../../../lib/lyricsFormat.js";
 import { milkdropSupported } from "../../../lib/visualizer/MilkdropEngine.js";
 import { presetDeck } from "../../../lib/visualizer/presetDeck.svelte.js";
 import { openDogsPage } from "../../../lib/openDogsPage.js";
 import { LyricVideoStage } from "./lyricVideoStage.js";
 import { VideoRecorder, recordingFormat } from "./videoRecorder.js";
-import { drawLyrics, MODE_WORDS } from "./lyricDraw.js";
+import { VideoRenderer, renderSetup, CAN_RENDER_FAST } from "./videoRenderer.js";
+import { drawLyrics, drawPhoneGuides, lyricBox, MODE_WORDS, ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT } from "./lyricDraw.js";
+import { sectionsOf, clockCuts, cutBetween, sectionAt, cleanCues, knownSettings, BLENDS, PRESETS_SONG, PRESETS_AUTO, PRESETS_ONE } from "./lyricVideoShow.js";
 import { readKept, keep, readSettings, keepSettings, KEEP_MEDIA, KEEP_LYRICS } from "./lyricVideoKeep.js";
-import { newerCaptions, songLyrics, readCaptionFile, seedCaptions, FROM_FILE } from "./lyricVideoLyrics.js";
+import { newerCaptions, songLyrics, readCaptionFile, seedCaptions, FROM_FILE, FROM_HERE } from "./lyricVideoLyrics.js";
 
 /** The video's shapes: vertical for phones and stories, horizontal for screens, square for feeds. */
+export const SHAPE_VERTICAL = "vertical";
 export const SHAPES = [
-  { id: "vertical", name: "Vertical", ratio: "9:16", width: 9, height: 16 },
+  { id: SHAPE_VERTICAL, name: "Vertical", ratio: "9:16", width: 9, height: 16 },
   { id: "horizontal", name: "Horizontal", ratio: "16:9", width: 16, height: 9 },
   { id: "square", name: "Square", ratio: "1:1", width: 1, height: 1 },
 ];
@@ -38,15 +49,23 @@ export const QUALITIES = [
 ];
 /** How long each preset plays before the next, with presets on auto. */
 export const AUTO_SECONDS = [10, 20, 30, 60];
-/** Where the line sits: quick picks for the position slider. */
+/** Where the line sits: quick picks for its height and its side. The ids are the player's own (lib/lyrics.svelte.js LYRIC_PLACES). */
 export const PLACES = [
-  { id: "top", name: "Top", y: 0.14 },
-  { id: "middle", name: "Middle", y: 0.5 },
-  { id: "bottom", name: "Bottom", y: 0.8 },
+  { id: "top", name: "Top", y: 0.14, align: ALIGN_CENTER },
+  { id: "middle", name: "Middle", y: 0.5, align: ALIGN_CENTER },
+  { id: "bottom", name: "Bottom", y: 0.8, align: ALIGN_CENTER },
+  { id: "top-left", name: "Top left", y: 0.14, align: ALIGN_LEFT },
+  { id: "top-right", name: "Top right", y: 0.14, align: ALIGN_RIGHT },
+  { id: "bottom-left", name: "Bottom left", y: 0.8, align: ALIGN_LEFT },
 ];
-export const PRESETS_AUTO = "auto";
-export const PRESETS_ONE = "one";
-const MS_PER_SECOND = 1000;
+/** The song may run on this far between two frames and still count as playing straight through: more is a seek. */
+const MAX_PLAYED_GAP_S = 1.5;
+/** A video waits this long at most for the last preset packs, so a section's own preset is there when its turn comes. */
+const PACKS_TIMEOUT_MS = 8000;
+/** Sound decoded at a higher rate than this is brought down to it: AAC in an .mp4 goes no higher on every player. */
+const MAX_SAMPLE_RATE = 48000;
+const MP4 = "mp4";
+const PLAN_SUFFIX = " (lyric video plan).json";
 const TICK_MS = 200;
 /** Within this of the end counts as the end: a take never waits on the last few samples. */
 const END_SLACK_S = 0.05;
@@ -55,27 +74,45 @@ const UNSAFE_FILENAME_CHARS = /[\\/:*?"<>|]+/g;
 const EXTENSION = /\.[^.]+$/;
 const CAPTIONS_APP = "captions";
 export const APP_ID = "lyricvideo";
-const DEFAULT_LOOK = { y: 0.8, font: LYRIC_FONTS[0].id, scale: 1, color: "#ffffff", mode: MODE_WORDS, caps: false, shadow: true, shown: true };
+const DEFAULT_LOOK = {
+  y: 0.8,
+  align: ALIGN_CENTER,
+  font: LYRIC_FONTS[0].id,
+  scale: 1,
+  color: "#ffffff",
+  mode: MODE_WORDS,
+  caps: false,
+  shadow: true,
+  shown: true,
+  /** On a vertical video: kept clear of what Reels and TikTok lay over a clip. */
+  safe: true,
+};
 const DEFAULT_SETTINGS = {
   shape: SHAPES[0].id,
   quality: QUALITIES[1].id,
-  presets: PRESETS_AUTO,
+  presets: PRESETS_SONG,
   preset: "",
   autoSeconds: 30,
+  blend: BLENDS[1].id,
   hear: true,
+  /** The preview shades the places phone video apps cover. */
+  guides: false,
 };
 const NO_VIDEO_HERE = "This browser can't make videos. Try a recent Chrome, Edge, Firefox or Safari.";
 const NO_MILKDROP = "This browser can't run the visualizer (it needs WebGL 2).";
 const CANNOT_READ_CAPTIONS = "Nothing timed could be read from that file. Captions takes .srt, .vtt, .lrc or Captions' own .json.";
 const NOT_KEPT = "Your browser wouldn't keep this file, so it will be gone after a reload.";
 const EMPTY_TAKE = "That take came out empty. Try once more, with this tab in front while it records.";
+const FAST_FAILED = "This browser's video encoder gave up part way. Press Make the video again: it will record as the song plays instead.";
+const FAST_FAILED_FOR_GOOD = "This browser's video encoder gave up part way, and it has no other way to make a video.";
 const PULLED = "Lyrics updated from Captions.";
 
 /** First visit: the line looks the way the listener set it for the player (Settings, Lyrics). */
 function lookFromPlayer() {
   const place = PLACES.find((entry) => entry.id === playerLyrics.place);
   const size = LYRIC_SIZES.find((entry) => entry.id === playerLyrics.size);
-  return { y: place ? place.y : DEFAULT_LOOK.y, font: playerLyrics.font, scale: size ? size.scale : 1 };
+  const spot = place || PLACES[2];
+  return { y: spot.y, align: spot.align, font: playerLyrics.font, scale: size ? size.scale : 1 };
 }
 
 class LyricVideoSession {
@@ -93,9 +130,24 @@ class LyricVideoSession {
   /** Where the take starts and ends, in seconds; `to` 0 means the end. */
   from = $state(0);
   to = $state(0);
+  /** A video is being made, either way. */
   recording = $state(false);
-  /** 0 to 1: how far through the take. */
+  /** It is being made the fast way: drawn frame by frame, the song not playing. */
+  rendering = $state(false);
+  /** The fast way is there to use. Off where the browser lacks the encoders, and after they failed once. */
+  fast = $state(CAN_RENDER_FAST);
+  /** 0 to 1: how far through the video. */
   progress = $state(0);
+  /** Section key -> the preset that section shows (lyricVideoShow.js). */
+  cues = $state.raw({});
+  /** The song's sections: the opening, then one from each breakpoint. */
+  sections = $derived.by(() => sectionsOf(this.breaks, this.cues, this.media.duration));
+  /** The moments the picture changes, the way the settings say. */
+  cuts = $derived.by(() => {
+    if (this.showMode === PRESETS_SONG) return this.sections.slice(1);
+    if (this.showMode === PRESETS_AUTO) return clockCuts(this.from, this.end, this.settings.autoSeconds);
+    return [];
+  });
   /** @type {{ url: string, name: string, size: number, blob: Blob } | null} the last take */
   result = $state(null);
   note = $state("");
@@ -105,7 +157,7 @@ class LyricVideoSession {
   presetOn = $state("");
   /** The file and lyrics kept from last time are back (or there were none). */
   ready = $state(false);
-  canRecord = recordingFormat() !== null;
+  canRecord = $state(CAN_RENDER_FAST || recordingFormat() !== null);
   canVisualize = milkdropSupported();
 
   lyricsAt = 0;
@@ -113,8 +165,19 @@ class LyricVideoSession {
   stage = null;
   /** @type {VideoRecorder | null} */
   #recorder = null;
+  /** @type {VideoRenderer | null} */
+  #renderer = null;
   #timer = null;
   #restoring = null;
+  /** The app is on screen. */
+  #shown = false;
+  /** The moment being drawn while a video is made the fast way; null when the sound's own clock is the time. */
+  #clock = null;
+  /** Where the song was at the frame before: the picture changes when it plays across a cut. */
+  #followedAt = 0;
+  /** The open file's sound, decoded for the fast way, and the file it was decoded from. */
+  #sound = null;
+  #soundOf = null;
 
   constructor() {
     const kept = readSettings();
@@ -137,6 +200,21 @@ class LyricVideoSession {
     return this.to > this.from ? this.to : this.media.duration;
   }
 
+  /** @returns {number[]} the song's breakpoints: where its sections start */
+  get breaks() {
+    return (this.lyrics && this.lyrics.b) || [];
+  }
+
+  /** @returns {string} what moves the picture on. A song with no sections goes by the clock instead. */
+  get showMode() {
+    return this.settings.presets === PRESETS_SONG && !this.breaks.length ? PRESETS_AUTO : this.settings.presets;
+  }
+
+  /** @returns {boolean} true when the line is being kept clear of what phone video apps cover */
+  get keptSafe() {
+    return this.look.safe && this.settings.shape === SHAPE_VERTICAL;
+  }
+
   /** Brings back last time's file and lyrics, once. */
   restore() {
     if (!this.#restoring) this.#restoring = this.#restore();
@@ -153,7 +231,7 @@ class LyricVideoSession {
         this.to = media.to || 0;
       }
     }
-    if (this.source && kept && kept.lyrics) this.#setLyrics(kept.lyrics, kept.from, kept.at, false);
+    if (this.source && kept && kept.lyrics) this.#setLyrics(kept.lyrics, kept.from, kept.at, { store: false, cues: kept.cues });
     this.ready = true;
     this.pullFromCaptions();
   }
@@ -175,6 +253,7 @@ class LyricVideoSession {
 
   /** The app is on screen with a file open: the visualizer runs. */
   show() {
+    this.#shown = true;
     if (!this.media.el || !this.canVisualize) return;
     const stage = this.#stage();
     const { width, height } = this.size;
@@ -186,17 +265,51 @@ class LyricVideoSession {
 
   /** The app was left: the visualizer stops, unless a take is recording. Playing sound pauses. */
   hide() {
+    this.#shown = false;
     if (this.recording) return;
     this.media.pause();
     if (this.stage) this.stage.stop();
   }
 
   #setUpEngine(engine) {
-    const { presets, preset, autoSeconds } = this.settings;
-    engine.resume = preset || presetDeck.current;
+    engine.resume = this.settings.preset || presetDeck.current;
     this.#applyDeck(engine);
-    engine.autoMs = autoSeconds * MS_PER_SECOND;
-    engine.auto = presets === PRESETS_AUTO;
+    // The picture changes at the song's moments (#follow), never by the engine's own wall clock
+    engine.auto = false;
+  }
+
+  /** @returns {number} where the song is: the frame being drawn while a video is made the fast way, else the sound's own clock */
+  #now() {
+    return this.#clock === null ? this.media.now() : this.#clock;
+  }
+
+  /**
+   * Once a frame: moves the picture on when the song has just played across a cut. A jump
+   * (a seek, a tap on a section) crosses nothing; the section landed in shows its own preset.
+   * @param {number} now - where the song is
+   */
+  #follow(now) {
+    const engine = this.stage && this.stage.engine;
+    const from = this.#followedAt;
+    this.#followedAt = now;
+    if (!engine || now === from) return;
+    if (now < from || now - from > MAX_PLAYED_GAP_S) {
+      this.#showSection(now);
+      return;
+    }
+    const cut = cutBetween(this.cuts, from, now);
+    if (!cut) return;
+    const blend = (BLENDS.find((entry) => entry.id === this.settings.blend) || BLENDS[1]).seconds;
+    if (cut.preset && engine.presets[cut.preset]) engine.loadPreset(cut.preset, blend);
+    else engine.advance(blend);
+  }
+
+  /** Puts on the preset of the section a moment falls in, when it has one of its own. @param {number} seconds */
+  #showSection(seconds) {
+    const engine = this.stage && this.stage.engine;
+    if (!engine || this.showMode !== PRESETS_SONG) return;
+    const preset = sectionAt(this.sections, seconds).preset;
+    if (preset && preset !== engine.current && engine.presets[preset]) engine.loadPreset(preset, 0);
   }
 
   /** The player's preset choices, shared with it both ways: hearts, presets turned down, favourites only, shuffle. */
@@ -230,10 +343,15 @@ class LyricVideoSession {
   }
 
   #drawOverlay(ctx, width, height) {
-    if (!this.look.shown || !this.rows.length) return;
-    const font = LYRIC_FONTS.find((entry) => entry.id === this.look.font) || LYRIC_FONTS[0];
-    const look = { ...this.look, fontStack: font.stack };
-    drawLyrics(ctx, width, height, this.rows, this.media.now(), look, !this.media.playing && !this.recording);
+    const now = this.#now();
+    this.#follow(now);
+    if (this.look.shown && this.rows.length) {
+      const font = LYRIC_FONTS.find((entry) => entry.id === this.look.font) || LYRIC_FONTS[0];
+      const look = { ...this.look, fontStack: font.stack, box: lyricBox(this.keptSafe, this.look.y) };
+      drawLyrics(ctx, width, height, this.rows, now, look, !this.media.playing && !this.recording);
+    }
+    // The guides are for the eye, never for the video
+    if (this.settings.guides && !this.recording && this.settings.shape === SHAPE_VERTICAL) drawPhoneGuides(ctx, width, height);
   }
 
   #saveSettings() {
@@ -256,10 +374,7 @@ class LyricVideoSession {
       this.stage.setSize(width, height);
       this.stage.hear(this.settings.hear || !this.recording);
     }
-    if (!engine) return;
-    engine.autoMs = this.settings.autoSeconds * MS_PER_SECOND;
-    engine.setAuto(this.settings.presets === PRESETS_AUTO);
-    if ("preset" in patch && patch.preset) engine.loadPreset(patch.preset);
+    if (engine && "preset" in patch && patch.preset && patch.preset !== engine.current) engine.loadPreset(patch.preset);
   }
 
   /** The visualizer's next or previous preset, or a random one. @param {"next" | "previous" | "random"} step */
@@ -286,14 +401,54 @@ class LyricVideoSession {
    * @param {import("../../../lib/lyricsFormat.js").Lyrics | null} lyrics
    * @param {string} from
    * @param {number} at - when they last changed
-   * @param {boolean} [store]
+   * @param {{ store?: boolean, cues?: any }} [more] - store: false when they came from the browser's own keep;
+   *   cues: the sections' presets to go with them (the ones there are, by default). Cues for sections the lyrics lack are dropped.
    */
-  #setLyrics(lyrics, from, at, store = true) {
+  #setLyrics(lyrics, from, at, more = {}) {
     this.lyrics = lyrics;
     this.rows = lyrics ? splitLongLines(lyrics).lines : [];
     this.lyricsFrom = lyrics ? from : "";
     this.lyricsAt = at;
-    if (store) keep(KEEP_LYRICS, lyrics ? { lyrics, from, at } : null);
+    this.cues = cleanCues(more.cues || this.cues, this.breaks);
+    if (more.store !== false) this.#keepLyrics();
+  }
+
+  #keepLyrics() {
+    return keep(KEEP_LYRICS, this.lyrics ? { lyrics: this.lyrics, from: this.lyricsFrom, at: this.lyricsAt, cues: this.cues } : null);
+  }
+
+  /** The song's breakpoints become these: the words stay as they are. @param {number[]} breaks */
+  #setBreaks(breaks) {
+    const lines = this.lyrics ? this.lyrics.lines : [];
+    const lyrics = lines.length || breaks.length ? { v: LYRICS_VERSION, lines, b: breaks } : null;
+    this.#setLyrics(lyrics, this.lyricsFrom || FROM_HERE, Date.now());
+  }
+
+  /** A new section starts at a moment of the song: where it is now, unless told. @param {number} [seconds] */
+  addCut(seconds = this.media.now()) {
+    if (this.recording) return;
+    const breaks = withBreak(this.breaks, seconds);
+    if (breaks !== this.breaks) this.#setBreaks(breaks);
+  }
+
+  /** A section joins the one before it. @param {number} at - where the section starts */
+  removeCut(at) {
+    if (this.recording) return;
+    this.#setBreaks(this.breaks.filter((time) => time !== at));
+  }
+
+  /**
+   * Gives a section a preset of its own, or ("") takes it back.
+   * @param {string} key - the section's key
+   * @param {string} preset
+   */
+  setCue(key, preset) {
+    const cues = { ...this.cues, [key]: preset };
+    if (!preset) delete cues[key];
+    this.cues = cleanCues(cues, this.breaks);
+    this.#keepLyrics();
+    // The section the song is in shows its new preset at once
+    if (preset && sectionAt(this.sections, this.#now()).key === key) this.#showSection(this.#now());
   }
 
   /** Lets go of the file, its lyrics and the last take. */
@@ -304,7 +459,9 @@ class LyricVideoSession {
     this.source = null;
     this.from = 0;
     this.to = 0;
-    this.#setLyrics(null, "", 0);
+    this.#sound = null;
+    this.#soundOf = null;
+    this.#setLyrics(null, "", 0, { cues: {} });
     this.#dropResult();
     this.note = "";
     this.error = "";
@@ -355,19 +512,44 @@ class LyricVideoSession {
     if (found && this.source && this.source.trackId === track.id) this.#setLyrics(found.lyrics, found.from, found.at);
   }
 
-  /** A caption file's words become the lyrics. @param {File} file */
+  /**
+   * A caption file's words become the lyrics, and its breakpoints the song's sections (a file
+   * without any leaves the sections there are). A plan saved from here also brings back each
+   * section's preset and how the video was set up.
+   * @param {File} file
+   */
   async importCaptions(file) {
-    const lyrics = await readCaptionFile(file);
-    if (!lyrics) {
+    const found = await readCaptionFile(file);
+    if (!found) {
       this.error = CANNOT_READ_CAPTIONS;
       return;
     }
     this.error = "";
-    this.#setLyrics(lyrics, FROM_FILE, Date.now());
+    const breaks = found.lyrics.b || this.breaks;
+    const lyrics = breaks.length ? { ...found.lyrics, b: breaks } : found.lyrics;
+    const plan = found.video && typeof found.video === "object" ? found.video : null;
+    this.#setLyrics(lyrics, FROM_FILE, Date.now(), { cues: plan ? plan.cues : this.cues });
+    if (!plan) return;
+    this.setLook(knownSettings(DEFAULT_LOOK, plan.look));
+    this.setSettings(knownSettings(DEFAULT_SETTINGS, plan.settings));
   }
 
+  /**
+   * Everything the video is made from but the sound, as one file to keep or hand on: the words and
+   * their times, the sections, each section's preset, the look and the settings. Opened here again
+   * as a caption file, it sets all of it back; Captions and the player read its words and sections.
+   * @returns {{ name: string, text: string }}
+   */
+  planFile() {
+    const lyrics = this.lyrics || { v: LYRICS_VERSION, lines: [] };
+    const plan = { ...lyrics, video: { cues: this.cues, look: this.look, settings: this.settings } };
+    return { name: this.#baseName() + PLAN_SUFFIX, text: JSON.stringify(plan) };
+  }
+
+  /** Takes the words off the video. Its sections stay. */
   removeLyrics() {
-    this.#setLyrics(null, "", Date.now());
+    const breaks = this.breaks;
+    this.#setLyrics(breaks.length ? { v: LYRICS_VERSION, lines: [], b: breaks } : null, this.lyricsFrom, Date.now());
   }
 
   /** @returns {boolean} true when Captions had newer words for this file, now taken */
@@ -390,20 +572,114 @@ class LyricVideoSession {
     openDogsPage({ app: CAPTIONS_APP, force: true });
   }
 
-  /** Starts a take: the sound from `from` to the end (or `to`), recorded with the picture. */
+  /**
+   * Makes the video, from `from` to the end (or `to`): drawn frame by frame where the browser
+   * has the encoders, else recorded while the song plays through once.
+   */
   async startTake() {
     if (this.recording || !this.canRecord || !this.media.el || !this.stage || !this.stage.engine) return;
-    const stage = this.stage;
-    const el = this.media.el;
-    stage.wake();
+    this.stage.wake();
     this.#dropResult();
     this.error = "";
+    this.note = "";
     this.recording = true;
     this.progress = 0;
-    stage.hear(this.settings.hear);
-    if (this.settings.presets === PRESETS_ONE && this.settings.preset) stage.engine.loadPreset(this.settings.preset, 0);
     this.media.pause();
+    const fast = this.fast ? await this.#fastSetup() : null;
+    // Stopped, or the app closed, while the sound was being read
+    if (!this.recording) return;
+    if (fast) await this.#render(fast);
+    else await this.#record();
+  }
+
+  /**
+   * What the fast way needs: the song decoded, and encoder settings this browser takes for this video.
+   * @returns {Promise<{ sound: AudioBuffer, setup: object } | null>} null when it cannot be done here: the video is recorded instead
+   */
+  async #fastSetup() {
+    const blob = this.media.blob;
+    if (this.#soundOf !== blob) {
+      let sound = await decodeSound(blob);
+      if (sound && sound.sampleRate > MAX_SAMPLE_RATE) sound = await resampleAudioBuffer(sound, MAX_SAMPLE_RATE);
+      this.#sound = sound;
+      this.#soundOf = blob;
+    }
+    if (!this.#sound) return null;
+    const { width, height } = this.size;
+    const setup = await renderSetup(width, height, this.#sound.sampleRate);
+    return setup ? { sound: this.#sound, setup } : null;
+  }
+
+  /** The picture the video opens on: the one preset to hold, or the first section's own. */
+  #openShow() {
+    const engine = this.stage.engine;
+    this.#followedAt = this.from;
+    if (this.showMode !== PRESETS_ONE) {
+      this.#showSection(this.from);
+      return;
+    }
+    const preset = this.settings.preset;
+    if (preset && preset !== engine.current && engine.presets[preset]) engine.loadPreset(preset, 0);
+  }
+
+  /**
+   * The fast way: every frame drawn for its own moment and encoded, the song never playing.
+   * @param {{ sound: AudioBuffer, setup: object }} fast
+   */
+  async #render(fast) {
+    const stage = this.stage;
+    const engine = stage.engine;
+    this.rendering = true;
+    // A section's own preset may be in a pack that is still on its way
+    if (engine.allPacks) await Promise.race([engine.allPacks, new Promise((resolve) => setTimeout(resolve, PACKS_TIMEOUT_MS))]);
+    let video = null;
+    if (this.recording && stage.engine === engine) {
+      engine.freeze();
+      this.#clock = this.from;
+      this.#openShow();
+      this.#renderer = new VideoRenderer({
+        canvas: stage.output,
+        sound: fast.sound,
+        from: this.from,
+        to: this.end,
+        setup: fast.setup,
+        draw: (seconds, step, levels) => {
+          this.#clock = seconds;
+          engine.drawFrame({ elapsedTime: step, audioLevels: levels });
+        },
+        onProgress: (share) => (this.progress = share),
+      });
+      video = await this.#renderer.run();
+      engine.thaw();
+    }
+    this.#renderer = null;
+    this.#clock = null;
+    this.rendering = false;
+    this.recording = false;
+    // The app was left while the video was made: the visualizer has no one to draw for
+    if (!this.#shown) stage.stop();
+    if (video) {
+      this.#keepResult(video, MP4);
+      return;
+    }
+    // The encoders failed: the next video is recorded as the song plays, where the browser can
+    this.fast = false;
+    this.canRecord = recordingFormat() !== null;
+    this.error = this.canRecord ? FAST_FAILED : FAST_FAILED_FOR_GOOD;
+  }
+
+  /** The other way: the song plays through once, and the picture and the sound are recorded as they go. */
+  async #record() {
+    const stage = this.stage;
+    const el = this.media.el;
+    if (recordingFormat() === null) {
+      this.recording = false;
+      this.error = NO_VIDEO_HERE;
+      return;
+    }
+    stage.hear(this.settings.hear);
     this.media.seek(this.from);
+    this.#openShow();
     const playing = new Promise((resolve) => {
       el.addEventListener("playing", resolve, { once: true });
       setTimeout(resolve, FIRST_FRAME_TIMEOUT_MS);
@@ -416,7 +692,7 @@ class LyricVideoSession {
     this.#timer = setInterval(() => this.#tick(), TICK_MS);
   }
 
-  /** The take is over at its end, when the sound ends, or when it is paused. */
+  /** A recorded take is over at its end, when the sound ends, or when it is paused. */
   #tick() {
     const end = this.end;
     const now = this.media.now();
@@ -424,22 +700,39 @@ class LyricVideoSession {
     if (now >= end - END_SLACK_S || !this.media.playing) this.stopTake();
   }
 
-  /** Ends the take and keeps the video. Safe to call when no take is running. */
+  /** Ends the video here and keeps what there is of it. Safe to call when none is being made. */
   async stopTake() {
     if (!this.recording) return;
+    // The fast way finishes up by itself once its renderer is told to stop
+    if (this.#renderer) {
+      this.#renderer.stop();
+      return;
+    }
     this.recording = false;
     clearInterval(this.#timer);
     this.media.pause();
     if (this.stage) this.stage.hear(true);
     const recorder = this.#recorder;
     this.#recorder = null;
-    const video = recorder ? await recorder.stop() : null;
+    // Stopped before anything started: nothing to keep, nothing wrong
+    if (!recorder) return;
+    const video = await recorder.stop();
+    if (!this.#shown && this.stage) this.stage.stop();
     if (!video) {
       this.error = EMPTY_TAKE;
       return;
     }
-    const base = (this.source ? this.source.name.replace(EXTENSION, "") : "lyric video").replace(UNSAFE_FILENAME_CHARS, " ").trim();
-    this.result = { url: URL.createObjectURL(video), name: `${base} (lyric video).${recorder.format.extension}`, size: video.size, blob: video };
+    this.#keepResult(video, recorder.format.extension);
+  }
+
+  /** @returns {string} the open file's name without its ending, safe as a file name */
+  #baseName() {
+    return (this.source ? this.source.name.replace(EXTENSION, "") : "lyric video").replace(UNSAFE_FILENAME_CHARS, " ").trim();
+  }
+
+  /** @param {Blob} video @param {string} extension */
+  #keepResult(video, extension) {
+    this.result = { url: URL.createObjectURL(video), name: `${this.#baseName()} (lyric video).${extension}`, size: video.size, blob: video };
   }
 
   #dropResult() {

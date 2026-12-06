@@ -188,6 +188,33 @@ button.lv-choice {
   }
 }
 
+// The song's sections (LyricVideoVisuals): a list that scrolls by itself, one row a section
+.lv-sections {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lv-section {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: $bg-input-dark;
+  color: $ink;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible,
+  &.is-playing {
+    border-color: $color-lyricvideo-line;
+  }
+
+  &.is-on {
+    border-color: $color-lyricvideo;
+    background: $color-lyricvideo-soft;
+  }
+}
+
 .lv-tag {
   border-radius: 999px;
   border: 1px solid $color-lyricvideo-line;

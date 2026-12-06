@@ -7,19 +7,20 @@
  * file by its name, a song by its track id. The video and Captions share that
  * project: "Edit in Captions" seeds it with the video's lyrics (unless
  * Captions has newer work of its own), and the video takes the project's
- * words back whenever Captions saved them after the video's own copy.
+ * words back whenever Captions saved them after the video's own copy. The
+ * song's breakpoints (its sections here) go both ways with the words.
  */
 
 import { loadProject, saveProject, projectKey, KIND_FILE, KIND_TRACK } from "../captions/captionsStore.js";
 import { linesFromStored, linesFromLyrics, linesToStored, toLyrics } from "../captions/captionsEdit.js";
-import { cleanLyrics, parseLyricsFile } from "../../../lib/lyricsFormat.js";
+import { parseLyricsFile } from "../../../lib/lyricsFormat.js";
 import { lyrics as lyricsStore } from "../../../lib/lyrics.svelte.js";
-import { callApi } from "../../../lib/dogsApi.js";
 
 /** What the lyrics on screen came from, for the label under them. */
 export const FROM_FILE = "file";
 export const FROM_CAPTIONS = "captions";
 export const FROM_PUBLISHED = "published";
+export const FROM_HERE = "here";
 const MAX_CAPTION_FILE_BYTES = 2 * 1024 * 1024;
 
 /**
@@ -41,7 +42,7 @@ export function sourceKey(source) {
 export function newerCaptions(source, since) {
   const project = loadProject(sourceKey(source));
   if (!project || !(project.at > since)) return null;
-  const lyrics = toLyrics(linesFromStored(project.lines));
+  const lyrics = toLyrics(linesFromStored(project.lines), project.breaks || []);
   return lyrics ? { lyrics, from: FROM_CAPTIONS, at: project.at } : null;
 }
 
@@ -52,28 +53,34 @@ export function newerCaptions(source, since) {
  * @returns {Promise<FoundLyrics | null>}
  */
 export async function songLyrics(trackId) {
-  const kept = lyricsStore.stored(trackId);
-  if (kept) return { lyrics: kept, from: FROM_PUBLISHED, at: 0 };
   await lyricsStore.refreshList();
-  const updatedAt = lyricsStore.published[trackId];
-  if (!updatedAt) return null;
-  const answer = await callApi("GET", `/lyrics/${encodeURIComponent(trackId)}?v=${updatedAt}`);
-  const lyrics = answer.ok && answer.data ? cleanLyrics(answer.data.lyrics) : null;
+  const lyrics = await lyricsStore.fetchStored(trackId);
   return lyrics ? { lyrics, from: FROM_PUBLISHED, at: 0 } : null;
 }
 
 /**
- * Reads a caption or lyrics file (.srt, .vtt, .lrc, .json).
+ * Reads a caption or lyrics file (.srt, .vtt, .lrc, .json). A .json saved from this app (a plan)
+ * also carries how the video was set up: that comes back unchecked, as `video`.
  * @param {File} file
- * @returns {Promise<import("../../../lib/lyricsFormat.js").Lyrics | null>} null when nothing timed is in it
+ * @returns {Promise<{ lyrics: import("../../../lib/lyricsFormat.js").Lyrics, video: any } | null>} null when nothing timed is in it
  */
 export async function readCaptionFile(file) {
   if (!file || file.size > MAX_CAPTION_FILE_BYTES) return null;
+  let text = "";
   try {
-    return parseLyricsFile(file.name, await file.text());
+    text = await file.text();
   } catch (e) {
     return null;
   }
+  const lyrics = parseLyricsFile(file.name, text);
+  if (!lyrics) return null;
+  let video = null;
+  try {
+    video = JSON.parse(text).video || null;
+  } catch (e) {
+    // Not JSON (.srt, .vtt, .lrc): words and times only
+  }
+  return { lyrics, video };
 }
 
 /**
@@ -88,13 +95,14 @@ export function seedCaptions(source, lyrics, lyricsAt) {
   if (!lyrics) return true;
   const key = sourceKey(source);
   const project = loadProject(key);
-  if (project && project.lines.length && project.at >= lyricsAt) return true;
+  if (project && (project.lines.length || (project.breaks || []).length) && project.at >= lyricsAt) return true;
   return saveProject({
     key,
     name: source.name,
     kind: source.kind === KIND_TRACK ? KIND_TRACK : KIND_FILE,
     trackId: source.trackId || "",
     lines: linesToStored(linesFromLyrics(lyrics)),
+    breaks: lyrics.b || [],
     draft: null,
   });
 }
