@@ -1,8 +1,9 @@
 /**
  * MilkDrop visuals for the music player, through Butterchurn: the open-source
  * WebGL 2 build of Winamp's MilkDrop 2, with the community presets its authors
- * converted (butterchurn-presets, 395 of them across four packs) and our own
- * pack of the most realistic ones they left out (realismPack.js).
+ * converted (butterchurn-presets, 395 of them across four packs), our own
+ * pack of the most realistic ones they left out (realismPack.js), and three
+ * of the site's own, built round the DOGS logo (dogsPack/dogsPack.js).
  *
  * Nothing here is downloaded until MilkDrop is switched on: the engine and
  * each preset pack are separate chunks, fetched on first use. The first pack
@@ -25,10 +26,11 @@ const MAX_HISTORY = 50;
 export const MAX_RECENT = 120;
 const WEBGL2 = "webgl2";
 
-/** The preset packs, smallest wait first, then the realistic ones. Each is its own chunk. */
+/** The preset packs, smallest wait first, then the realistic ones and the site's own. Each is its own chunk. */
 const PACKS = [
   () => import("butterchurn-presets/lib/butterchurnPresets.min.js"),
   () => import("./realismPack.js"),
+  () => import("./dogsPack/dogsPack.js"),
   () => import("butterchurn-presets/lib/butterchurnPresetsExtra.min.js"),
   () => import("butterchurn-presets/lib/butterchurnPresetsExtra2.min.js"),
   () => import("butterchurn-presets/lib/butterchurnPresetsMD1.min.js"),
