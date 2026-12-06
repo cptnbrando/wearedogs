@@ -90,8 +90,9 @@ export class OnlineTranscriber {
    * Transcribes a file. Progress shows in `phase`, `done` and `total`; a failure in `error`.
    * @param {Blob} blob - the audio or video file
    * @param {string} name - its file name
-   * @param {{ lyrics?: string, language?: string, token?: string }} [options] lyrics: known words, for
-   *   the hints; language: a two-letter code, or "" to let the model tell; token: the owner's session
+   * @param {{ lyrics?: string, language?: string, token?: string, music?: boolean }} [options] lyrics: known words, for
+   *   the hints; language: a two-letter code, or "" to let the model tell; token: the owner's session;
+   *   music: it is a song, so the voice filter that would discard singing is left off
    * @returns {Promise<HeardWord[] | null>} every word heard, in order (up to where it was stopped); null when it failed
    */
   async run(blob, name, options = {}) {
@@ -116,6 +117,7 @@ export class OnlineTranscriber {
           seconds: Math.min(MAX_PIECE_SECONDS, Math.max(1, Math.ceil((piece.to - piece.from) / SPEECH_RATE))),
         };
         if (options.language) body.language = options.language;
+        if (options.music) body.music = true;
         const hint = hintFor(options.lyrics, piece.from / samples.length, piece.to / samples.length);
         if (hint) body.hint = hint;
         const data = await this.#send(body, options.token || "");

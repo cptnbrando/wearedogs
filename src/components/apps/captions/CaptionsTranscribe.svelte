@@ -101,7 +101,7 @@
   async function transcribe() {
     note = "";
     const words = isOnline
-      ? await online.run(media.blob, project.name, { lyrics: known, language, token: admin.token })
+      ? await online.run(media.blob, project.name, { lyrics: known, language, token: admin.token, music: !!project.trackId })
       : await local.run(media.blob, project.name);
     if (words) useWords(words);
   }

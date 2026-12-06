@@ -63,7 +63,12 @@ export default {
       const version = url.searchParams.get("v") || "";
       const cacheKey = id ? `${url.origin}/lyrics/one/${id}/${/^\d{1,16}$/.test(version) ? version : "latest"}` : listKey;
       const cached = await caches.default.match(cacheKey);
-      if (cached) return reply(200, await cached.json(), { ...cors, "Cache-Control": cached.headers.get("Cache-Control") });
+      if (cached) {
+        // The lifetime is worked out again here: the edge may hand a kept answer back with the
+        // zone's own, longer browser lifetime on it, and a browser would then sit on an old list
+        const body = await cached.json();
+        return reply(200, body, { ...cors, "Cache-Control": cacheControlFor(id, version, body.updatedAt) });
+      }
       const { success } = await env.READ_LIMITER.limit({ key: ipKey });
       if (!success) return reply(429, { error: "Slow down" }, cors);
       return id ? readOne(env, ctx, cors, id, version, cacheKey) : readList(env, ctx, cors, cacheKey);
@@ -95,10 +100,23 @@ export default {
   },
 };
 
+/**
+ * How long an answer may be kept: the list briefly, one song's lyrics for good when they were
+ * asked for by the version they have, briefly otherwise.
+ * @param {string} id - the track, or "" for the list
+ * @param {string} version - the `v` asked for
+ * @param {number} [updatedAt] - when that song's lyrics were last saved
+ * @returns {string} a Cache-Control value
+ */
+function cacheControlFor(id, version, updatedAt) {
+  if (!id) return `public, max-age=${LIST_CACHE_SECONDS}`;
+  return `public, max-age=${version === String(updatedAt) ? VERSIONED_CACHE_SECONDS : UNVERSIONED_CACHE_SECONDS}`;
+}
+
 /** Which tracks have lyrics, and when each was last saved. */
 async function readList(env, ctx, cors, cacheKey) {
   const { results } = await env.DB.prepare(LIST_SQL).bind(MAX_TRACKS).all();
-  const cacheControl = `public, max-age=${LIST_CACHE_SECONDS}`;
+  const cacheControl = cacheControlFor("", "");
   const body = { lyrics: results };
   ctx.waitUntil(keep(cacheKey, body, cacheControl));
   return reply(200, body, { ...cors, "Cache-Control": cacheControl });
@@ -108,8 +126,7 @@ async function readList(env, ctx, cors, cacheKey) {
 async function readOne(env, ctx, cors, id, version, cacheKey) {
   const row = await env.DB.prepare(READ_SQL).bind(id).first();
   if (!row) return reply(404, { error: "No lyrics for that track" }, cors);
-  const seconds = version === String(row.updatedAt) ? VERSIONED_CACHE_SECONDS : UNVERSIONED_CACHE_SECONDS;
-  const cacheControl = `public, max-age=${seconds}`;
+  const cacheControl = cacheControlFor(id, version, row.updatedAt);
   const body = { id, updatedAt: row.updatedAt, lyrics: JSON.parse(row.body) };
   ctx.waitUntil(keep(cacheKey, body, cacheControl));
   return reply(200, body, { ...cors, "Cache-Control": cacheControl });
