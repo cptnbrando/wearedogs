@@ -149,6 +149,25 @@
   min-width: 0;
 }
 
+/* The notice in a tab that only follows another tab's sound: over the top of the column,
+   out of the flow, so nothing moves when it comes or goes. */
+.other-tab-note {
+  position: absolute;
+  top: 3px;
+  left: var(--lyric-slot-inset, 1rem);
+  right: var(--lyric-slot-inset, 1rem);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  line-height: 1.3;
+  font-weight: 600;
+  color: $mp-other-tab-ink;
+  pointer-events: none;
+}
+
 /* The row kept under the controls for the small lyric line, which lies over it at the
    column's full width (music/LyricLine.svelte .lyric-slot). Always there, so the
    controls never move when a line comes or goes. */

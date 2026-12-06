@@ -15,6 +15,7 @@
     Mic2,
     ExternalLink,
     ArrowLeft,
+    AppWindow,
     Music,
     Guitar,
     Tv,
@@ -54,6 +55,8 @@
   import TipIcon from "./icons/TipIcon.svelte";
   import { TIP_URL, TIP_MUSIC_LABEL } from "../lib/tip.js";
   import StageLyricControls from "./music/StageLyricControls.svelte";
+  import StageTransport from "./music/StageTransport.svelte";
+  import { formatSongTime } from "../lib/songClock.js";
   import { presetDeck } from "../lib/visualizer/presetDeck.svelte.js";
   import { lyrics } from "../lib/lyrics.svelte.js";
   import { screenWake } from "../lib/screenWake.js";
@@ -120,6 +123,7 @@
   const TV_OFF = "off";
   /** Full screen: the controls fade this long after the last touch or move. */
   const STAGE_IDLE_MS = 3200;
+  const OTHER_TAB_NOTE = "Another tab is playing the music";
   const TAB_TRACKS = "tracks";
   const TAB_PRESETS = "presets";
   const VIEW_MUSIC = "music";
@@ -150,6 +154,8 @@
   // The record is the visualizer whenever the TV is on. MilkDrop only needs
   // the player's audio graph to exist; the plain shaders wait for a song.
   // Tethered with the sound on the other device: MilkDrop here hears that device's levels (soundEcho)
+  // A tab that follows another tab plays nothing itself: its buttons steer the tab with the sound
+  let followsOtherTab = $derived(!!audioCore.masterTabId && audioCore.masterTabId !== audioCore.tabId && !audioCore.masterIsRemote);
   let echoWanted = $derived(CAN_VISUALIZE && tvOn && isMilkdrop && tether.linked && audioCore.masterIsRemote);
   let milkdropAnalyser = $derived(echoWanted && soundEcho.analyser ? soundEcho.analyser : audioCore.analyser);
   let showVisualizer = $derived(CAN_VISUALIZE && tvOn && (isMilkdrop ? !!milkdropAnalyser : hasMusicPlayed));
@@ -649,13 +655,6 @@
     }
   }
 
-  function fmtTime(s) {
-    if (!s || isNaN(s)) return "0:00";
-    return `${Math.floor(s / 60)}:${Math.floor(s % 60)
-      .toString()
-      .padStart(2, "0")}`;
-  }
-
   /**
    * Full screen: one step through the presets, MilkDrop's when it is on,
    * else the visualizer list itself.
@@ -1017,6 +1016,13 @@
       >
           <!-- Left side player details -->
           <div class="player-side" class:tracklist-open={showMobileTracklist}>
+            <!-- Another tab of this browser has the sound: this one only shows and steers it -->
+            {#if followsOtherTab}
+              <p class="other-tab-note text-[10px] sm:text-[10px] md:text-[11px] lg:text-[11px] xl:text-xs 2xl:text-sm" role="status">
+                <AppWindow size={12} aria-hidden="true" />
+                <span class="truncate">{OTHER_TAB_NOTE}</span>
+              </p>
+            {/if}
             <!-- Top block (Vinyl & track info) - disappears on mobile tracklist active -->
             <div
               class="player-top-block transition-all duration-300 ease-in-out"
@@ -1382,7 +1388,7 @@
             <div class="player-controls-block">
               <!-- Seek bar -->
               <div class="progress-row">
-                <span class="ptime">{fmtTime(audioCore.currentTime)}</span>
+                <span class="ptime">{formatSongTime(audioCore.currentTime)}</span>
                 <div
                   class="progress-wrap waveform-slider-wrap relative h-9 flex items-end"
                 >
@@ -1422,7 +1428,7 @@
                     aria-label="Seek"
                   />
                 </div>
-                <span class="ptime">{fmtTime(audioCore.duration)}</span>
+                <span class="ptime">{formatSongTime(audioCore.duration)}</span>
               </div>
 
               <!-- Player main buttons -->
@@ -1836,14 +1842,23 @@
         <LyricLine variant="stage" />
       </div>
 
+      <!-- Phones upright: the transport sits between the two rows of controls. Wider screens:
+           those rows share one line, and the transport has its own above it. -->
       <div
-        class="visualizer-overlay flex-col items-center sm:flex-row sm:items-end"
+        class="visualizer-overlay flex-col items-center"
         onclick={(e) => e.stopPropagation()}
       >
+        <div class="hidden w-full justify-center sm:flex md:flex lg:flex xl:flex 2xl:flex">
+          <StageTransport />
+        </div>
+        <div class="flex w-full flex-col items-center justify-center gap-2 sm:flex-row sm:items-end md:gap-2 lg:gap-2 xl:gap-2 2xl:gap-3">
         <StageLyricControls
           hasLyrics={lyrics.has(currentTrack.id)}
           onExit={leaveFullscreen}
         />
+        <div class="flex w-full justify-center sm:hidden md:hidden lg:hidden xl:hidden 2xl:hidden">
+          <StageTransport />
+        </div>
         {#if VISUALIZERS.length > 1}
         <div
           class="flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-lg p-1 border border-white/10"
@@ -1864,6 +1879,7 @@
         {#if isMilkdrop}
           <MilkdropControls />
         {/if}
+        </div>
       </div>
     </div>
   {/if}

@@ -181,8 +181,38 @@
       margin-top: -0.65em;
     }
 
+    // Above the stage's controls (a transport row and a row of buttons), however short the screen
     &.lyric-at-bottom {
       bottom: 16%;
+      bottom: max(16%, 118px);
+    }
+
+    // The corners: a small line tucked right into the corner, read from its own edge
+    &.lyric-at-bottom-left,
+    &.lyric-at-top-right {
+      left: 1.25%;
+      right: 1.25%;
+      font-size: calc(clamp(0.8rem, min(2.2vw, 5vh), 2.6rem) * var(--lyric-scale));
+      font-size: calc(clamp(0.8rem, min(2.2cqw, 5cqh), 2.6rem) * var(--lyric-scale));
+      font-weight: 700;
+    }
+
+    &.lyric-at-bottom-left {
+      bottom: 1.5%;
+      text-align: left;
+
+      .lyric-row {
+        transform-origin: left center;
+      }
+    }
+
+    &.lyric-at-top-right {
+      top: 1.5%;
+      text-align: right;
+
+      .lyric-row {
+        transform-origin: right center;
+      }
     }
   }
 
@@ -225,6 +255,22 @@
   @media (max-height: 500px) {
     .lyric-stage.lyric-at-bottom {
       bottom: 26%;
+      bottom: max(26%, 118px);
+    }
+  }
+
+  // Phones upright: the stage's controls stack in three rows
+  @media (max-width: 639px) {
+    .lyric-stage.lyric-at-bottom {
+      bottom: 22%;
+      bottom: max(22%, 168px);
+    }
+  }
+
+  // TV and ultra-wide: the controls are taller
+  @media (min-width: 1536px) {
+    .lyric-stage.lyric-at-bottom {
+      bottom: max(16%, 150px);
     }
   }
 

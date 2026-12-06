@@ -7,7 +7,7 @@
   import { lyrics, LYRIC_PLACES, LYRIC_FONTS, LYRIC_SIZES } from "../../../lib/lyrics.svelte.js";
 
   const SAMPLE_LINE = "DOGS RUN THE WORLD";
-  const PLACE_NAMES = { top: "Top", middle: "Middle", bottom: "Bottom" };
+  const PLACE_NAMES = { top: "Top", middle: "Middle", bottom: "Bottom", "bottom-left": "Bottom left", "top-right": "Top right" };
   const GROUP_CLASS = "flex flex-wrap gap-2 md:gap-3";
   const ROW_CLASS = "flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4 2xl:gap-6";
   const LABEL_CLASS = "lyrics-label shrink-0 text-xs sm:w-28 md:text-sm 2xl:w-40 2xl:text-base";
