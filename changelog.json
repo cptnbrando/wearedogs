@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796548965,
+    "firstCommitTimestamp": 1796610713,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 279207
+    "averageLinesAltered": 279217
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
-      "date": "2026-12-06",
-      "timestamp": 1796549001,
+      "date": "2026-12-07",
+      "timestamp": 1796610739,
       "commits": [
         {
-          "hash": "04f4e4b",
-          "message": "feat(music): three MilkDrop presets of our own, built round the DOGS logo",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/04f4e4b374356ff95620c505aacc80896d2e477b",
-          "timestamp": 1796548965,
-          "linesChanged": 279207
+          "hash": "b763749",
+          "message": "Merge pull request #116 from cptnbrando/ai-december2026/captions-scrollbars",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/b763749ca8f62079d596b842872bdb9f81638994",
+          "timestamp": 1796610713,
+          "linesChanged": 279217
         }
       ]
     },
