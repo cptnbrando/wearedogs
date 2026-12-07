@@ -5,6 +5,8 @@
 
 // A screen this short is a phone on its side: everything gives up height
 $short-screen: 500px;
+// Tailwind's sm: the start screen's two cards sit side by side from here
+$two-columns: 640px;
 $muted: var(--color-text-muted, rgba(255, 255, 255, 0.55));
 $ink: var(--color-text, #ffffff);
 $radius: 10px;
@@ -173,6 +175,19 @@ button.lv-choice {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+// The start screen's song list (LyricVideoSongs fill): beside the file card, or on a phone on its side,
+// it takes the height left so the screen never scrolls
+@media (min-width: $two-columns), (max-height: $short-screen) {
+  .lv-songs-fill {
+    flex: 1 1 auto;
+  }
+
+  .lv-songs-fill .lv-songs {
+    flex: 1 1 auto;
+    max-height: none;
+  }
 }
 
 .lv-song {

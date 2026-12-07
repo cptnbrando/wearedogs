@@ -488,7 +488,7 @@ class LyricVideoSession {
     this.pullFromCaptions();
   }
 
-  /** A song from the music player (the owner's). @param {{ id: string, title: string, src?: string, instrumental?: string }} track */
+  /** A song from the music player. @param {{ id: string, title: string, src?: string, instrumental?: string }} track */
   async openTrack(track) {
     if (this.recording) return;
     this.clear();

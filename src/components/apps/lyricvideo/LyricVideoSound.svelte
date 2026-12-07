@@ -1,13 +1,12 @@
 <script>
   /**
    * What the video is made from: the open file or song, a way to swap it, and
-   * (for the owner) the player's songs.
+   * the player's songs to pick another from.
    */
   import { FileAudio, FileVideo, Music, X } from "lucide-svelte";
   import { session } from "./lyricVideoSession.svelte.js";
   import LyricVideoSongs from "./LyricVideoSongs.svelte";
   import { KIND_TRACK } from "../captions/captionsStore.js";
-  import { admin } from "../../../lib/admin.svelte.js";
 
   const MEDIA_ACCEPT = "audio/*,video/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.mp4,.mov,.m4v,.webm,.mkv";
   const BUTTON = "lv-btn gap-2 px-3 py-2 text-sm 2xl:px-5 2xl:py-4 2xl:text-xl";
@@ -43,12 +42,10 @@
   </div>
   <input bind:this={fileInput} type="file" accept={MEDIA_ACCEPT} class="hidden" onchange={picked} />
 
-  {#if admin.unlocked}
-    <div class="flex flex-col gap-2 2xl:gap-4">
-      <h3 class="lv-heading text-xs 2xl:text-lg">A song from the player</h3>
-      <LyricVideoSongs />
-    </div>
-  {/if}
+  <div class="flex flex-col gap-2 2xl:gap-4">
+    <h3 class="lv-heading text-xs 2xl:text-lg">A song from the player</h3>
+    <LyricVideoSongs />
+  </div>
 
   {#if session.media.error}
     <p class="lv-error text-sm 2xl:text-xl" role="alert">{session.media.error}</p>

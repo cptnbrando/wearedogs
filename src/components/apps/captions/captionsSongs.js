@@ -18,10 +18,12 @@ let asked = { trackId: "", returnTo: "", file: null };
 
 /**
  * The player's songs with sound to time lyrics to. Reactive when read inside $derived.
+ * @param {boolean} [withLocked] - include the lockup's songs when it is open (Lyric Video leaves them out)
  * @returns {object[]} tracks as the player has them
  */
-export function lyricSongs() {
-  return libraryWithCatalog(playerLibrary(musicLock.unlocked), musicLock.unlocked).filter(
+export function lyricSongs(withLocked = true) {
+  const unlocked = withLocked && musicLock.unlocked;
+  return libraryWithCatalog(playerLibrary(unlocked), unlocked).filter(
     (track) => !track.hidden && (track.src || track.instrumental),
   );
 }

@@ -1,16 +1,21 @@
 <script>
   /**
-   * The music player's songs, searchable, for the owner to make a video of.
+   * The music player's public songs, searchable by title and artist.
    * Picking one fetches its sound, and its lyrics come along (Captions' newer
-   * work for it first, then this device's or the published ones).
+   * work for it first, then this device's or the published ones). With `fill` (the
+   * start screen), the list takes the height left instead of a fixed one.
    */
   import { session } from "./lyricVideoSession.svelte.js";
   import { lyricSongs } from "../captions/captionsSongs.js";
   import { musicCatalog } from "../../../lib/musicCatalog.svelte.js";
   import { lyrics } from "../../../lib/lyrics.svelte.js";
 
+  /** @type {{ fill?: boolean }} */
+  let { fill = false } = $props();
+
   let query = $state("");
-  let songs = $derived(lyricSongs());
+  // Only the public songs: the lockup's are never made into videos
+  let songs = $derived(lyricSongs(false));
   let words = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
   let shown = $derived(
     words.length ? songs.filter((song) => words.every((word) => `${song.title} ${song.artist}`.toLowerCase().includes(word))) : songs,
@@ -21,7 +26,7 @@
   lyrics.refreshList();
 </script>
 
-<div class="flex min-h-0 flex-col gap-2 2xl:gap-4">
+<div class="flex min-h-0 flex-col gap-2 2xl:gap-4" class:lv-songs-fill={fill}>
   <input class="lv-input px-3 py-2 text-sm 2xl:px-5 2xl:py-4 2xl:text-2xl" type="search" placeholder="Search songs" aria-label="Search songs" bind:value={query} />
   <ul class="lv-songs flex max-h-64 min-h-0 flex-col gap-1 overflow-y-auto md:max-h-80 2xl:max-h-[40vh] 2xl:gap-2">
     {#each shown as song (song.id)}
