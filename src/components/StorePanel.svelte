@@ -10,6 +10,7 @@
   import ProductImageSlideshow from "./apps/ProductImageSlideshow.svelte";
   import ThreeDShirtCanvas from "./apps/ThreeDShirtCanvas.svelte";
   import TexasLawmakerMap from "./apps/TexasLawmakerMap.svelte";
+  import ArchiveTape from "./ArchiveTape.svelte";
   import {
     ShoppingCart,
     ArrowLeft,
@@ -2707,6 +2708,50 @@
                   </div>
                 </div>
               {/if}
+
+              <!-- Archived Campaigns Section: closed, taped off, still readable -->
+              {#if campaigns.some((c) => c.status === "archived")}
+                <div>
+                  <h2
+                    class="text-sm 2xl:text-base font-bold text-zinc-500 tracking-widest uppercase mb-4 border-b border-zinc-850 pb-2"
+                  >
+                    ⚠ ARCHIVED CAMPAIGNS
+                  </h2>
+                  <div
+                    class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-3 gap-4 sm:gap-4 md:gap-6 2xl:gap-8 opacity-75 hover:opacity-100 transition-opacity duration-200"
+                  >
+                    {#each campaigns.filter((c) => c.status === "archived") as campaign}
+                      <!-- svelte-ignore a11y_click_events_have_key_events -->
+                      <!-- svelte-ignore a11y_no_static_element_interactions -->
+                      <div
+                        class="bg-zinc-900/20 border border-zinc-900 hover:border-zinc-800 rounded-xl p-4 flex flex-col justify-between cursor-pointer transition-all duration-300 group"
+                        onclick={() => selectCampaign(campaign)}
+                      >
+                        <div>
+                          <div
+                            class="aspect-video w-full rounded-lg overflow-hidden bg-black/45 border border-zinc-900 mb-3 relative"
+                          >
+                            <img
+                              src={campaign.images[0]}
+                              alt={campaign.title}
+                              class="w-full h-full object-cover grayscale"
+                            />
+                            <ArchiveTape label="ARCHIVED" cross />
+                          </div>
+                          <h3
+                            class="font-bold text-sm 2xl:text-base text-zinc-400 group-hover:text-white uppercase transition-colors"
+                          >
+                            {campaign.title}
+                          </h3>
+                          <p class="text-xs 2xl:text-sm text-zinc-650 line-clamp-2 mt-1.5">
+                            {campaign.description}
+                          </p>
+                        </div>
+                      </div>
+                    {/each}
+                  </div>
+                </div>
+              {/if}
             </div>
           {:else}
             {@const raisedNum = parseFloat(
@@ -3016,6 +3061,11 @@
                 class:cop-panel={copMode}
               >
                 <div>
+                  {#if selectedCampaign.status === "archived"}
+                    <div class="mb-3 sm:mb-2 md:mb-3 2xl:mb-4">
+                      <ArchiveTape label="ARCHIVED" />
+                    </div>
+                  {/if}
                   <div
                     class="flex justify-between items-start gap-3 border-b border-zinc-850 pb-4"
                   >
@@ -3025,6 +3075,12 @@
                           class="px-2 py-0.5 bg-yellow-400/15 border border-yellow-400/50 text-yellow-300 font-bold font-mono text-[9px] tracking-widest uppercase rounded"
                         >
                           🔥 SALE ON — ALL GOODS MUST GO
+                        </span>
+                      {:else if selectedCampaign.status === "archived"}
+                        <span
+                          class="px-2 py-0.5 bg-yellow-400/10 border border-yellow-400/40 text-yellow-300 font-bold font-mono text-[9px] tracking-widest uppercase rounded"
+                        >
+                          ARCHIVED — NO LONGER RAISING
                         </span>
                       {:else if selectedCampaign.status === "active"}
                         <span
@@ -3058,7 +3114,7 @@
                     </button>
                   </div>
 
-                  {#if selectedCampaign.endDate && !isMapFullscreen}
+                  {#if selectedCampaign.endDate && !isMapFullscreen && selectedCampaign.status !== "archived"}
                     {@const deadline = getActiveDeadline(selectedCampaign, now)}
                     {@const timer = getCountdown(deadline?.target, now)}
                     {@const saleTimer =

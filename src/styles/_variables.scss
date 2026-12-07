@@ -176,3 +176,10 @@ $color-mail-muted: #525252; // Yearly frequency and privacy disclosure
 $color-mail-line: rgba(0, 0, 0, 0.15); // Input and card borders
 $color-mail-input: #ffffff; // Email input and submit text
 $color-mail-error: #a31621; // Error message on the light card
+
+// ── Store: archived-campaign warning tape (components/ArchiveTape.svelte) ──
+// The caution tape strung across a campaign that has closed.
+$color-tape-yellow: #facc15;                 // The tape itself
+$color-tape-stripe: #0a0a0a;                 // Its black hazard stripes and lettering
+$color-tape-shade: rgba(0, 0, 0, 0.55);      // Dims the card photo behind the tape
+$shadow-tape: 0 4px 14px rgba(0, 0, 0, 0.6);
