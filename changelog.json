@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1796610713,
+    "firstCommitTimestamp": 1796616978,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 279217
+    "averageLinesAltered": 279232
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-07",
-      "timestamp": 1796610739,
+      "timestamp": 1796617016,
       "commits": [
         {
-          "hash": "b763749",
-          "message": "Merge pull request #116 from cptnbrando/ai-december2026/captions-scrollbars",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/b763749ca8f62079d596b842872bdb9f81638994",
-          "timestamp": 1796610713,
-          "linesChanged": 279217
+          "hash": "41cd4a7",
+          "message": "feat(lyricvideo): anyone can pick a song from the player, not just the owner",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/41cd4a7c0bfa775f3971159902bcc2b47fdd0945",
+          "timestamp": 1796616978,
+          "linesChanged": 279232
         }
       ]
     },
