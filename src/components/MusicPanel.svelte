@@ -1291,7 +1291,7 @@
                       <Share2 size={12} />
                     {/if}
                   </button>
-                  {#if currentTrack.instrumental || currentTrack.src}
+                  {#if downloadFor(currentTrack).url}
                     <button
                       class="player-download-btn"
                       class:downloading={downloadingTrackId === currentTrack.id}
@@ -1783,7 +1783,7 @@
                         <Share2 size={12} />
                       {/if}
                     </button>
-                    {#if track.instrumental || track.src}
+                    {#if downloadFor(track).url}
                       <button
                         class="tr-download-btn"
                         class:downloading={downloadingTrackId === track.id}
