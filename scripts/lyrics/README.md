@@ -61,6 +61,9 @@ and word timestamps on.
   "Thank you", "Subtitles by", a line repeated in one pass only.
 - Where the passes disagree and you cannot tell, leave the words out. A missing line is
   better than a wrong one. Write down which stretches those are for the report.
+- Vote each repeat of a chorus on its own. Passes can hear one repeat's first word one way
+  and the next repeat's another way ("keep out", "kick out", "geek out"). Do not copy the
+  winning word onto every repeat; a repeat with no winner loses that word.
 - Mind the neuron budget (10,000 a day on the free plan; the Captions app shares it). A song
   costs a few hundred.
 
@@ -72,8 +75,39 @@ Listening costs about 47 neurons per minute of audio, out of 10,000 a day that t
 app shares: a 40 second window every 18 seconds hears each moment twice, which is enough for
 a first vote, and only the stretches the vote could not settle are heard again.
 
+A voice buried in the band (shoegaze, a wall of guitars) splits the passes on most words.
+Time each line's first word where the voice stem's level jumps out of a gap (steps of 0.2
+s): local Whisper started those lines 0.3 to 1 second late. Published lyrics can pick
+between wordings the passes heard, but where every pass heard another word than the
+published one (all heard "I" for a published "Don't"), leave that word out. Windows shorter
+than about 12 seconds invent as much as they find.
+
 A voice that belongs to a sample (a radio host talking over an intro, the sampled singer
 alone before the verse) is not the song's lyrics: leave those stretches out.
+
+- Whisper leaves out swear words. It hears nothing there, or a short clean word ("my", "big",
+  "kind of"). When published lyrics put a swear word where the hearings left a gap the size
+  of a word, the published word settles that gap. Say in the report which words went in this
+  way.
+- When you compare possible wordings with the letter model (`align.mjs`), its block score
+  favours fewer letters. Compare only wordings of about the same length.
+
+When the song's instrumental is on hand and sample-aligned with the mix, the mix minus the
+instrumental is a voice stem (ffmpeg `amerge` and `pan`, both resampled to one rate first).
+Fit the gain first: the mix is usually mastered louder (1.4 times for one song), and a plain
+subtraction leaves most of the band in. Even with music left in it, Whisper heard words in
+that stem more cleanly than in a separated one; hear both and vote.
+
+Known words help where Whisper hears nothing (a chorus under heavy effects):
+
+- If another repeat of that chorus was heard, its phrase starts set against each other (one
+  song's: 0, 2.75, 8.25, 13.5 s into the round) can be matched to the voice's onsets in the
+  stem. Where they match, move the heard repeat's times onto them, phrase by phrase.
+- To ask whether the words are sung there at all, align them, then align the same letters
+  scrambled within each word, in the same window. Where the words are sung, the real text
+  scores clearly better (0.06 to 0.1 a frame); where they are not, both score about the same.
+- Whisper's starts in long held lines (an outro of slow repeats) can be 0.2 to 0.6 s late.
+  The voice stem's level in 0.1 s steps dips between syllables; time those words on the dips.
 
 ## 3. Hear the shape
 
