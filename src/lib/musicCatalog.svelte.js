@@ -189,14 +189,16 @@ class MusicCatalog {
 export const musicCatalog = new MusicCatalog();
 
 /**
- * The library the player runs on: the built-in tracks plus the catalog's.
- * A catalog track that is not public stays out until the lockup is open,
- * like the built-in ones.
+ * The library the player runs on: the built-in tracks plus the catalog's,
+ * newest first (both lists are kept oldest first, so the whole is turned
+ * round). A catalog track that is not public stays out until the lockup is
+ * open, like the built-in ones.
  * @param {object[]} builtIn - playerLibrary(unlocked) from src/data/music/tracks.js
  * @param {boolean} unlocked - musicLock.unlocked
  * @returns {object[]}
  */
 export function libraryWithCatalog(builtIn, unlocked) {
   const extra = unlocked ? musicCatalog.tracks : musicCatalog.tracks.filter((t) => t.public !== false);
-  return mergeLibrary(builtIn, extra);
+  // A copy: mergeLibrary can hand back the built-in list itself
+  return mergeLibrary(builtIn, extra).slice().reverse();
 }

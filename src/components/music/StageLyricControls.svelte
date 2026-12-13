@@ -1,19 +1,22 @@
 <script>
   /**
-   * StageLyricControls: the full-screen visualizer's top row. Leave full
-   * screen, lyrics on or off, where the line sits (top, middle, bottom, or
-   * small in the bottom left or top right corner), its font and its size. The choices are kept by lib/lyrics.svelte.js, and
-   * Settings has the same ones (apps/settings/LyricsCard).
+   * StageLyricControls: the full-screen visualizer's top row. Whole lyric
+   * lines or one word at a time, lyrics on or off, where the line sits (top,
+   * middle, bottom, or small in the bottom left or top right corner), its font
+   * and its size, then the MilkDrop timer (StageTimerButton). The lyric choices
+   * are kept by lib/lyrics.svelte.js, and Settings has the same ones
+   * (apps/settings/LyricsCard). Leaving full screen is on the bottom row.
    */
-  import { Speech, Minimize, ArrowUpToLine, ArrowDownToLine, FoldVertical, CornerDownLeft, CornerUpLeft, CornerUpRight } from "lucide-svelte";
+  import { Speech, ListMusic, ArrowUpToLine, ArrowDownToLine, FoldVertical, CornerDownLeft, CornerUpLeft, CornerUpRight } from "lucide-svelte";
   import { lyrics, LYRIC_PLACES, LYRIC_FONTS, LYRIC_SIZES } from "../../lib/lyrics.svelte.js";
   import StrikeToggle from "./StrikeToggle.svelte";
+  import StageTimerButton from "./StageTimerButton.svelte";
 
   const PLACE_ICONS = { top: ArrowUpToLine, middle: FoldVertical, bottom: ArrowDownToLine, "bottom-left": CornerDownLeft, "top-left": CornerUpLeft, "top-right": CornerUpRight };
   const PLACE_NAMES = { top: "at the top", middle: "in the middle", bottom: "at the bottom", "bottom-left": "in the bottom left corner", "top-left": "in the top left corner", "top-right": "in the top right corner" };
 
-  /** @type {{ hasLyrics: boolean, onExit: () => void }} hasLyrics: the song playing has lyrics */
-  let { hasLyrics, onExit } = $props();
+  /** @type {{ hasLyrics: boolean, showTimer: boolean }} hasLyrics: the song playing has lyrics; showTimer: MilkDrop is on, so its timer has a show to move on */
+  let { hasLyrics, showTimer } = $props();
 
   let font = $derived(LYRIC_FONTS.find((entry) => entry.id === lyrics.font));
   let size = $derived(LYRIC_SIZES.find((entry) => entry.id === lyrics.size));
@@ -26,8 +29,16 @@
 </script>
 
 <div class="flex items-center gap-1 rounded-lg border border-white/10 bg-black/60 p-1 backdrop-blur-md">
-  <button type="button" class="stage-btn" onclick={onExit} aria-label="Leave full screen" title="Leave full screen">
-    <Minimize size={15} />
+  <button
+    type="button"
+    class="stage-btn"
+    class:stage-btn-on={lyrics.whole}
+    aria-pressed={lyrics.whole}
+    aria-label="Show each lyric line whole"
+    title={lyrics.whole ? "Lyrics: whole lines. Tap for one word at a time." : "Lyrics: one word at a time. Tap for whole lines."}
+    onclick={() => lyrics.setPrefs({ whole: !lyrics.whole })}
+  >
+    <ListMusic size={15} />
   </button>
   <StrikeToggle
     class="stage-btn"
@@ -68,6 +79,9 @@
       {size.id.toUpperCase()}
     </button>
   {/if}
+  {#if showTimer}
+    <StageTimerButton />
+  {/if}
 </div>
 
 <style lang="scss">
@@ -91,6 +105,10 @@
   div :global(.stage-btn:focus-visible) {
     background: $bg-blog-hover;
     color: $color-blog-ink-strong;
+  }
+
+  .stage-btn-on {
+    color: $color-neon-green;
   }
 
   .stage-btn-wide {

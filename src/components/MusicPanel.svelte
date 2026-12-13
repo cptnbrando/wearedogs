@@ -20,6 +20,7 @@
     Guitar,
     Tv,
     Maximize,
+    Minimize,
     Speech,
     Share2,
     Download,
@@ -1859,7 +1860,7 @@
         <div class="flex w-full flex-col items-center justify-center gap-2 sm:flex-row sm:items-end md:gap-2 lg:gap-2 xl:gap-2 2xl:gap-3">
         <StageLyricControls
           hasLyrics={lyrics.has(currentTrack.id)}
-          onExit={leaveFullscreen}
+          showTimer={isMilkdrop}
         />
         <div class="flex w-full justify-center sm:hidden md:hidden lg:hidden xl:hidden 2xl:hidden">
           <StageTransport />
@@ -1879,10 +1880,20 @@
               {preset.name}
             </button>
           {/each}
+          <!-- Without MilkDrop there is no deck, so leaving full screen ends this row -->
+          <button
+            type="button"
+            class="flex h-[30px] w-[30px] items-center justify-center rounded text-white/70 hover:text-white 2xl:h-11 2xl:w-11"
+            onclick={leaveFullscreen}
+            aria-label="Leave full screen"
+            title="Leave full screen"
+          >
+            <Minimize size={14} />
+          </button>
         </div>
         {/if}
         {#if isMilkdrop}
-          <MilkdropControls />
+          <MilkdropControls onExit={leaveFullscreen} />
         {/if}
         </div>
       </div>
