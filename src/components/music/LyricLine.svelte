@@ -8,7 +8,11 @@
    * that line in a pane's bottom bar, from its bottom left corner, on screens
    * wide and tall enough to be a desktop's (BAR_QUERY): every pane of the site
    * has one (the music player, BasePanel, StatsPanel, ToolboxPanel), so there
-   * the words follow the listener round the site while a song plays. A bar in
+   * the words follow the listener round the site while a song plays. A bar
+   * marked `phone` (every pane but the player, which has its slot) is in use on
+   * smaller screens too: there it shows only while a song with words plays,
+   * and says so through `singing`, so the pane can hand it its bottom left
+   * corner and take the corner back when the music stops. A bar in
    * use keeps the lyrics store on the song that is on, since outside the
    * player nothing else does. `slot` is the row under the player's controls,
    * at the player column's left edge and its whole width (.lyric-slot-place in
@@ -33,10 +37,16 @@
   /** Where a pane's bottom bar holds the small line: desktop widths, and tall enough that the bar is there. */
   const BAR_QUERY = "(min-width: 1024px) and (min-height: 561px)";
 
-  /** @type {{ variant?: "slot" | "bar" | "stage" }} */
-  let { variant = "slot" } = $props();
+  /**
+   * @type {{ variant?: "slot" | "bar" | "stage", phone?: boolean, singing?: boolean }}
+   * phone: a bar that is also used on screens smaller than a desktop's;
+   * singing (bindable, out only): a phone-sized bar has the corner, a song with words playing
+   */
+  let { variant = "slot", phone = false, singing = $bindable(false) } = $props();
 
   let barFits = $state(false);
+  // A bar on a screen smaller than a desktop's: there only while the music plays
+  let phoneBar = $derived(variant === VARIANT_BAR && phone && !barFits);
 
   let lineIndex = $state(-1);
   let boxEl = $state(null);
@@ -44,9 +54,11 @@
   let fit = $state(1);
 
   // Of the small line's two places, the one this screen uses
-  let inUse = $derived(variant === VARIANT_STAGE || (variant === VARIANT_BAR) === barFits);
+  let inUse = $derived(variant === VARIANT_STAGE || phoneBar || (variant === VARIANT_BAR) === barFits);
   let whole = $derived(variant !== VARIANT_STAGE || lyrics.whole);
-  let lines = $derived(inUse && lyrics.shown && lyrics.current ? lyrics.current.lines : null);
+  let lines = $derived(
+    inUse && lyrics.shown && lyrics.current && (!phoneBar || audioCore.isPlaying) ? lyrics.current.lines : null,
+  );
   let line = $derived(lines && lineIndex >= 0 ? lines[lineIndex] : null);
   let fontStack = $derived(LYRIC_FONTS.find((font) => font.id === lyrics.font).stack);
   let sizeScale = $derived(variant === VARIANT_STAGE ? LYRIC_SIZES.find((size) => size.id === lyrics.size).scale : 1);
@@ -69,9 +81,14 @@
 
   // Outside the player nothing else tells the store which song is on: a bar in use does
   $effect(() => {
-    if (variant !== VARIANT_BAR || !barFits) return;
+    if (variant !== VARIANT_BAR || !inUse) return;
     const track = audioCore.library[audioCore.currentTrackIndex];
     if (track && track.id !== lyrics.trackId) lyrics.load(track.id);
+  });
+
+  // The pane gives a phone-sized bar its corner only while it has words to show
+  $effect(() => {
+    singing = phoneBar && !!lines;
   });
 
   $effect(() => {
@@ -122,6 +139,7 @@
 <div
   class="lyric-line lyric-{variant} lyric-at-{lyrics.place}"
   class:lyric-whole={whole}
+  class:lyric-phone={phoneBar}
   bind:this={boxEl}
   style="--lyric-font: {fontStack}; --lyric-scale: {sizeScale}; --lyric-fit: {fit};"
   aria-hidden="true"
@@ -226,6 +244,12 @@
     flex: 1 1 0;
     min-width: 0;
     margin: 0 0.875rem;
+  }
+
+  // Smaller screens: the pane hides its own corner label while the line is on, so the
+  // line starts in the corner itself
+  .lyric-bar.lyric-phone {
+    margin-left: 0;
   }
 
   // The big line over the full-screen visualizer, sized and placed by the
@@ -359,7 +383,14 @@
   }
 
   // Phones on their side: the controls take more of the height, so the bottom line sits higher.
+  // A pane's bar is as thin as the bar around it there.
   @media (max-height: 500px) {
+    .lyric-bar.lyric-phone {
+      height: 0.875rem;
+      line-height: 0.875rem;
+      font-size: 0.625rem;
+    }
+
     .lyric-stage.lyric-at-bottom {
       bottom: 26%;
       bottom: max(26%, 118px);

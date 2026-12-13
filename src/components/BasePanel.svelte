@@ -13,6 +13,9 @@
     children,
   } = $props();
 
+  /** A phone-sized lyric line has the footer's bottom left corner while a song with words plays */
+  let singing = $state(false);
+
   // Tapping outside the panel only closes it on a double tap
   const handleBackdropTap = onDoubleTap(() => onClose());
 </script>
@@ -69,12 +72,12 @@
 
     <!-- Footer / Status Bar -->
     <footer class="panel-footer">
-      <div class="sys-status">
+      <div class="sys-status" class:sys-status-yield={singing}>
         <!-- <span class="status-indicator-green"></span> -->
         <!-- <span>🐕</span> -->
       </div>
-      <!-- The song's words while one plays, on a desktop -->
-      <LyricLine variant="bar" />
+      <!-- The song's words while one plays: beside the corner on a desktop, in it on smaller screens -->
+      <LyricLine variant="bar" phone bind:singing />
       <div class="stats-counter">
         <span>DOGS DOGS DOGS</span>
       </div>
@@ -313,6 +316,13 @@
     align-items: center;
     gap: 8px;
     font-family: monospace;
+  }
+
+  /* Smaller screens (below LyricLine's BAR_QUERY): the song's words take this corner while they play */
+  @media (max-width: 1023px), (max-height: 560px) {
+    .sys-status-yield {
+      display: none;
+    }
   }
 
   /* .status-indicator-green {
