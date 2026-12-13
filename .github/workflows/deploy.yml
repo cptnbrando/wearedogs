@@ -21,8 +21,16 @@ jobs:
           node-version: 26
           cache: npm
 
+      # A download inside npm ci (onnxruntime-node fetches its binary) sometimes times out on the runner,
+      # so the install gets three tries, 20 s apart, before the deploy gives up.
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: |
+          for try in 1 2 3; do
+            npm ci --legacy-peer-deps && exit 0
+            echo "npm ci failed (try $try of 3)"
+            [ "$try" -lt 3 ] && sleep 20
+          done
+          exit 1
 
       - name: Build
         run: npm run build
