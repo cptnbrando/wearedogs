@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1797152281,
+    "firstCommitTimestamp": 1797157687,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 279354
+    "averageLinesAltered": 279362
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-13",
-      "timestamp": 1797157288,
+      "timestamp": 1797157724,
       "commits": [
         {
-          "hash": "aa45608",
-          "message": "feat(lyrics): the song's words take a pane's bottom left corner on phones",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/aa45608ec568f1ee5f6e60104c9ac218b3391344",
-          "timestamp": 1797152281,
-          "linesChanged": 279354
+          "hash": "2b70bcf",
+          "message": "ci(deploy): the install gets three tries before the deploy gives up",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/2b70bcff4aea1b7f3c2fbb70cf63a547edbe2e34",
+          "timestamp": 1797157687,
+          "linesChanged": 279362
         }
       ]
     },
