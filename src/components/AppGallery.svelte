@@ -264,11 +264,11 @@
     .stack > * { grid-area: 1 / 1; min-width: 0; }
     .spare { position: static; }
   }
-  .app-head { display: flex; align-items: baseline; gap: 8px; }
-  // The platform badges close the title line on the right
+  .app-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  // The platform badges close the title line on the right; the tagline takes the line under it
   .platforms { flex: 0 0 auto; margin-left: auto; font-size: 13px; }
   .app-title { flex: 0 0 auto; margin: 0; font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -0.03em; }
-  .tagline { min-width: 0; margin: 0; font-size: 11.5px; color: g.$muted; }
+  .tagline { order: 1; flex: 1 0 100%; min-width: 0; margin: 0; font-size: 13px; color: g.$muted; }
   .stack-summary { display: none; }
   .summary { margin: 0; font-size: 13px; line-height: 1.5; color: g.$ink; max-width: 60ch; }
 
@@ -300,19 +300,6 @@
   @keyframes develop {
     from { opacity: 0; -webkit-filter: grayscale(1) blur(4px); filter: grayscale(1) blur(4px); transform: scale(1.02); }
     to { opacity: 1; -webkit-filter: none; filter: none; transform: none; }
-  }
-
-  // Narrow phones: a slightly smaller title line, so the name, the tagline and the badges still share it
-  @media (orientation: portrait) and (max-width: 400px) {
-    .app-title { font-size: 24px; }
-    .tagline { font-size: 11px; }
-    .platforms { font-size: 12px; }
-  }
-  @media (orientation: portrait) and (max-width: 385px) {
-    .app-head { gap: 6px; }
-    .app-title { font-size: 21px; }
-    .tagline { font-size: 10px; }
-    .platforms { font-size: 11px; }
   }
 
   // ---- Short phones in portrait: the picture gives up height first ------------------------------------
@@ -363,10 +350,10 @@
     .exhibit { flex-direction: row; gap: 12px; }
     .stage { flex: 1.25 1 0; min-height: 0; }
     .details { flex: 1 1 0; gap: 4px; min-height: 0; overflow: hidden; }
-    .app-head { flex-wrap: wrap; gap: 2px 6px; }
+    .app-head { gap: 2px 6px; }
     .app-title { font-size: 20px; }
     .platforms { font-size: 11px; }
-    .tagline { order: 1; flex: 1 0 100%; font-size: 11px; }
+    .tagline { font-size: 11px; }
     .feature { min-height: 26px; }
     .feature-title { font-size: 11px; }
     .current-text { font-size: 11px; }
@@ -400,7 +387,7 @@
     .stage { min-height: 180px; }
     .details { gap: 10px; }
     .app-title { font-size: 40px; }
-    .tagline { font-size: 16px; }
+    .tagline { order: 0; flex: 0 1 auto; font-size: 16px; }
     .platforms { font-size: 18px; }
     .stack-summary { display: grid; }
     .summary { font-size: 15px; }
@@ -432,7 +419,8 @@
     .stack-head { position: static; grid-area: head; }
     .platforms { position: absolute; top: 8px; right: 0; font-size: 15px; }
     .stack-features { padding-right: 125px; }
-    .app-head { flex-direction: column; gap: 4px; }
+    .app-head { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+    .tagline { flex: 0 0 auto; }
     .stack-summary { grid-area: summary; display: grid; }
     .summary { font-size: 13px; }
     .stack-links { grid-area: links; align-self: end; }
