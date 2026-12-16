@@ -361,6 +361,7 @@
     .app-title { font-size: 20px; }
     .platforms { font-size: 11px; }
     .tagline { font-size: 11px; }
+    .features { gap: 4px 8px; }
     .feature { min-height: 26px; }
     .feature-title { font-size: 11px; }
     .current-text { font-size: 11px; }
@@ -452,17 +453,23 @@
     .feature-text { display: none; }
     .stack-text { grid-area: text; display: grid; }
     .current-text { font-size: 14px; line-height: 1.5; max-width: 70ch; }
-    .features { display: flex; gap: 6px 24px; }
-    .feature { width: auto; }
+    .features { display: flex; gap: 6px 8px; }
+    .feature { width: auto; padding-left: 9px; }
   }
   // Tablets on their side: smaller badges leave the feature names the room they had
   @media (min-width: 1024px) and (max-width: 1279px) and (orientation: landscape) and (min-height: 600px) {
     .tagline { font-size: 13px; }
     .platforms { font-size: 13px; }
     .stack-features { padding-right: 100px; }
-    .features { gap: 4px 12px; }
-    .feature { min-height: 26px; padding-left: 8px; }
+    .features { gap: 4px 8px; }
+    .feature { min-height: 26px; padding-left: 6px; }
     .feature-title { font-size: 13px; }
+  }
+  // The narrowest of them: smaller names, so four still share one line
+  @media (min-width: 1024px) and (max-width: 1100px) and (orientation: landscape) and (min-height: 600px) {
+    .features { gap: 4px 5px; }
+    .feature { padding-left: 4px; }
+    .feature-title { font-size: 11.5px; }
   }
   // Short desktop windows: the summary goes too
   @media (min-width: 1024px) and (orientation: landscape) and (min-height: 600px) and (max-height: 760px) {
@@ -508,6 +515,11 @@
     .arrows { right: 14px; bottom: 14px; gap: 6px; }
     .arrows button { width: 52px; height: 48px; }
     .corner { width: 30px; height: 30px; }
+  }
+  // A 1080p screen shows the names alone, in one line
+  @media (min-width: 1920px) and (min-height: 1000px) and (max-height: 1199px) {
+    .features { gap: 10px; }
+    .feature { padding-left: 16px; }
   }
 
   @media (prefers-reduced-motion: reduce) {

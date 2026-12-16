@@ -70,8 +70,9 @@ export const APP_GALLERY = [
     poster: `${MEDIA_BASE}wordsmith.webp`,
     slides: [
       { title: "Capture", text: "Type a note or say it out loud. Labels and projects keep it findable.", image: `${MEDIA_BASE}wordsmith.webp` },
-      { title: "Plan", text: "Feature requests line up on a board: requested, in progress, complete.", image: `${MEDIA_BASE}wordsmith-board.webp` },
-      { title: "Ship", text: "Agents claim a ticket, report status, and link the pull request. Every step lands on its timeline.", image: `${MEDIA_BASE}wordsmith-ticket.webp` },
+      { title: "Plan", text: "A scrum board for your user stories and tickets. Think Jira, Azure DevOps, or Notion, without the bloat.", image: `${MEDIA_BASE}wordsmith-board.webp` },
+      { title: "Design", text: "Draw how the system fits together: clients, services, databases, and the clouds they run in. Or have an agent draw it.", image: `${MEDIA_BASE}wordsmith-design.webp` },
+      { title: "AI", text: "Connect your AIs via MCP. Now Claude has a scrum board, and you can update it together.", image: `${MEDIA_BASE}wordsmith-ai.webp` },
     ],
   },
   {
@@ -133,10 +134,9 @@ export const APP_GALLERY = [
         title: "Rings", text: "A ring designer made for Rings by Blake: pick the metal, inlay, size, and engraving, spin it in 3D, or try it on with your camera.", image: `${MEDIA_BASE}etc-rings.webp`,
         url: "https://rings-demo.dogs.red/", demo: "https://rings-demo.dogs.red/", demoLabel: "Open the demo", status: "Interactive demo · client project", captureLabel: "demo capture · client project",
       },
-      { title: "Catalytic Converter", text: "Turn images, audio, video, documents and data files into the format you need. In browser local conversions, so nothing leaves your device.", image: `${MEDIA_BASE}home-converter.webp`, open: { app: "converter" } },
-      { title: "Maps", text: "Where to go, and where not to go: the spots the DOGS love and hate from around the world.", image: `${MEDIA_BASE}home-map.webp`, open: { panel: "map" } },
+      { title: "Converter", text: "Turn images, audio, video, documents and data files into the format you need. In browser local conversions, so nothing leaves your device.", image: `${MEDIA_BASE}home-converter.webp`, open: { app: "converter" } },
       { title: "Data Train", text: "Send files and text between your devices: pair with a QR code, or use AirDrop and Quick Share.", image: `${MEDIA_BASE}home-datatrain.webp`, open: { app: "dataflash" } },
-      { title: "QR Generator", text: "Resizable QR codes with an optional logo in the middle, ready to copy or download. Direct links embedded, forever. Never get blindsided by a paid QR middleware website again. Use this instead.", image: `${MEDIA_BASE}home-qr.webp`, open: { app: "qrgenerator" } },
+      { title: "QR Codes", text: "Resizable QR codes with an optional logo in the middle, ready to copy or download. Direct links embedded, forever. Never get blindsided by a paid QR middleware website again. Use this instead.", image: `${MEDIA_BASE}home-qr.webp`, open: { app: "qrgenerator" } },
     ],
   },
 ];
