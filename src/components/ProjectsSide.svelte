@@ -133,12 +133,16 @@
   .colored .title { color: g.$accent; }
   // The narrowest phones: the byline goes so the flip button stays on the heading row
   @media (orientation: portrait) and (max-width: 374px) { .byline { display: none; } }
-  @media (orientation: portrait) and (max-height: 600px) { .side .shell { row-gap: 10px; } }
 
   // Short phones: the heading stays one tight block so the gallery keeps the height
-  @media (orientation: portrait) and (max-height: 700px) {
+  @media (orientation: portrait) and (max-height: 780px) {
     .side .shell { padding-top: 40px; padding-bottom: 20px; row-gap: 12px; }
     .lede { display: none; }
+  }
+  // The smallest phones: tighter edges, so the longest feature note and the button under it both fit
+  @media (orientation: portrait) and (max-height: 600px) {
+    .side .shell { padding-top: 16px; padding-bottom: 12px; row-gap: 10px; }
+    .side .join { min-height: 32px; }
   }
   @media (orientation: landscape) and (max-height: 420px) { .lede { display: none; } }
 

@@ -8,22 +8,27 @@
  * Each app's slides are its features: the slide picker doubles as the feature list, so a phone shows one
  * feature at a time and a desktop shows them all beside the picture.
  *
- * DOGS HOME is this website. Its slides are tools built into it, so they open in place over the page
- * (lib/openDogsPage.js) instead of in a new tab; each slide says which panel or toolbox app it opens.
+ * "etc." is the mixed one: client projects first, then tools built into this website. A slide can carry its
+ * own address, button and labels (a client project does), and where it doesn't the app's are used. A slide with
+ * `open` is a tool: it opens in place over the page (lib/openDogsPage.js) instead of in a new tab.
+ * To add a client project, add a slide beside Rings with its url, demo, demoLabel, status and captureLabel.
  */
 
 const MEDIA_BASE = "/media/apps/";
 
 /**
  * @typedef {{ panel?: string, app?: string }} GalleryTarget A panel ("map", "toolbox") or a toolbox app id
- * @typedef {{ title: string, text: string, image: string, open?: GalleryTarget }} GallerySlide
+ * @typedef {{
+ *   title: string, text: string, image: string, open?: GalleryTarget,
+ *   url?: string, demo?: string, demoLabel?: string, status?: string, captureLabel?: string
+ * }} GallerySlide
  * @typedef {{
  *   id: string, name: string, tagline: string, summary: string, status: string,
  *   url: string, demo: string, demoLabel: string, video: string, poster: string,
  *   slides: GallerySlide[],
- *   inPlace?: boolean, urlLabel?: string, captureLabel?: string
+ *   logo?: string, urlLabel?: string, captureLabel?: string
  * }} GalleryApp
- *   inPlace: part of this site; its links open in place, and the main button opens the slide on show.
+ *   logo: a square tile for the app's tab; without one the tab reads its name.
  *   urlLabel: what the address link reads when it isn't the url itself. captureLabel: replaces "sample data".
  */
 
@@ -32,6 +37,7 @@ export const APP_GALLERY = [
   {
     id: "castle",
     name: "Castle",
+    logo: `${MEDIA_BASE}castle-logo.svg`,
     tagline: "Your cloud, in your house.",
     summary: "One expandable, modular box for the whole family's files. Your network, your rules.",
     status: "Interactive demo · in development",
@@ -50,6 +56,7 @@ export const APP_GALLERY = [
   {
     id: "wordsmith",
     name: "Wordsmith",
+    logo: `${MEDIA_BASE}wordsmith-logo.svg`,
     tagline: "Make it happen.",
     summary: "Project management for the agentic AI world. SCRUM with an MCP server.",
     status: "Available today",
@@ -67,6 +74,7 @@ export const APP_GALLERY = [
   {
     id: "money24",
     name: "Money 24",
+    logo: `${MEDIA_BASE}money24-logo.webp`,
     tagline: "Make your money make money.",
     summary: "Hands off algorithmic quant trading across 6 markets, driven by AI.",
     status: "Interactive demo · in development",
@@ -83,23 +91,45 @@ export const APP_GALLERY = [
     ],
   },
   {
-    id: "home",
-    name: "DOGS HOME",
-    tagline: "This website.",
-    summary: "/util: everyday tools for creation, free and one tap away.",
+    id: "midnight",
+    name: "Midnight",
+    logo: `${MEDIA_BASE}midnight-logo.svg`,
+    tagline: "The dating app for tonight.",
+    summary: "Local-first dating and spontaneous anonymous chat for consenting adults.",
+    status: "Interactive demo",
+    url: "https://midnight.dogs.red/",
+    demo: "https://midnight.dogs.red/",
+    demoLabel: "Launch the demo",
+    video: "",
+    poster: `${MEDIA_BASE}midnight-dating.webp`,
+    slides: [
+      { title: "Dating", text: "See who's awake tonight, and the songs and habits you share. Pass, like, or send a Spark.", image: `${MEDIA_BASE}midnight-dating.webp` },
+      { title: "Chat Roulette", text: "Random chats by text, voice, or video. Anonymous until you both choose to reveal.", image: `${MEDIA_BASE}midnight-roulette.webp` },
+      { title: "Messages", text: "Matches and kept chats in one place, with voice notes, calls, and a locked album.", image: `${MEDIA_BASE}midnight-messages.webp` },
+    ],
+  },
+  {
+    id: "etc",
+    name: "etc.",
+    tagline: "Client projects and free tools.",
+    summary: "",
     status: "Free · built into this site",
     url: "/apps",
     urlLabel: "/util",
     demo: "/apps",
     demoLabel: "Open the toolbox",
     video: "",
-    poster: `${MEDIA_BASE}home-datatrain.webp`,
-    inPlace: true,
+    poster: `${MEDIA_BASE}etc-rings.webp`,
     captureLabel: "live capture · this site",
     slides: [
-      { title: "Data Train", text: "Send files and text between your devices: pair with a QR code, or use AirDrop and Quick Share.", image: `${MEDIA_BASE}home-datatrain.webp`, open: { app: "dataflash" } },
+      // Client projects first: each one is a slide with its own address
+      {
+        title: "Rings", text: "A ring designer made for Rings by Blake: pick the metal, inlay, size, and engraving, spin it in 3D, or try it on with your camera.", image: `${MEDIA_BASE}etc-rings.webp`,
+        url: "https://rings-demo.dogs.red/", demo: "https://rings-demo.dogs.red/", demoLabel: "Open the demo", status: "Interactive demo · client project", captureLabel: "demo capture · client project",
+      },
       { title: "Catalytic Converter", text: "Turn images, audio, video, documents and data files into the format you need. In browser local conversions, so nothing leaves your device.", image: `${MEDIA_BASE}home-converter.webp`, open: { app: "converter" } },
       { title: "Maps", text: "Where to go, and where not to go: the spots the DOGS love and hate from around the world.", image: `${MEDIA_BASE}home-map.webp`, open: { panel: "map" } },
+      { title: "Data Train", text: "Send files and text between your devices: pair with a QR code, or use AirDrop and Quick Share.", image: `${MEDIA_BASE}home-datatrain.webp`, open: { app: "dataflash" } },
       { title: "QR Generator", text: "Resizable QR codes with an optional logo in the middle, ready to copy or download. Direct links embedded, forever. Never get blindsided by a paid QR middleware website again. Use this instead.", image: `${MEDIA_BASE}home-qr.webp`, open: { app: "qrgenerator" } },
     ],
   },

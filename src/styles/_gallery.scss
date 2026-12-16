@@ -17,6 +17,7 @@ $ease: cubic-bezier(0.16, 1, 0.3, 1);         // Every entrance and slide change
 // ---- Gallery (AppGallery.svelte) ----------------------------------------------------------------------
 $stage-bg: #0d0f12;                           // Behind each capture while it loads
 $stage-line: var(--page-stage-line, rgba(244, 243, 238, 0.22)); // The sketched corner marks around the stage
+$logo-idle: 0.5;                              // Opacity of an app's logo in the tabs until it is picked
 $chip-bg: rgba(8, 9, 11, 0.78);               // "sample data" label and the play button over a capture
 $link-ink: var(--page-solid, #08090b);        // Text on the solid "try the demo" button
 $link-bg: var(--page-ink, #f4f3ee);           // The solid "try the demo" button

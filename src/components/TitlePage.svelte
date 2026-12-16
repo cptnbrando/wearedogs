@@ -193,7 +193,7 @@
       showInfo = false;
       if (activePage) closePage();
     };
-    // The app gallery (DOGS HOME) opens a panel or a toolbox app in place, without leaving the page
+    // The app gallery ("etc.") opens a panel or a toolbox app in place, without leaving the page
     const handleOpenDogsPage = (e) => {
       const { panel = null, app = null, force = false } = e.detail || {};
       if (activePage !== null) {

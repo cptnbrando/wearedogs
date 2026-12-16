@@ -1,6 +1,6 @@
 /**
- * Opens a panel or a toolbox app in place, from anywhere on the landing (the app gallery's DOGS HOME
- * entry uses it). TitlePage owns the history stack, so it listens for this event and does the opening.
+ * Opens a panel or a toolbox app in place, from anywhere on the landing (the tools in the app
+ * gallery's "etc." tab use it). TitlePage owns the history stack, so it listens for this event and does the opening.
  */
 export const OPEN_DOGS_PAGE_EVENT = 'open-dogs-page';
 

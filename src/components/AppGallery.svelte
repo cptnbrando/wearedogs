@@ -3,15 +3,19 @@
   // slides of real demo captures, a recorded walk-through where there is one, and links out to the app.
   // Swipe the picture sideways (or use the arrows) for the next feature; the last feature hands over to the
   // next app. Data and media paths live in src/data/appGallery.js.
+  // The picture never changes size: every block of words under it is a stack holding each app's and each
+  // feature's version at once, all but the one on show invisible, so the longest always sets the room.
+  import { tick } from "svelte";
   import { ArrowUpRight, ChevronLeft, ChevronRight, Play, X } from "lucide-svelte";
   import { APP_GALLERY } from "../data/appGallery.js";
+  import { linkRows, slideLinks } from "./galleryLinks.js";
   import { openDogsPage } from "../lib/openDogsPage.js";
 
   const SWIPE_PX = 40;
   const ICON_STROKE = 2;
-  const SAMPLE_LABEL = "demo capture · sample data";
-  const TOOLBOX = { panel: "toolbox" };
-  const OPEN_PREFIX = "Open ";
+  const LOGO_PX = 64;
+  const ALL_SLIDES = APP_GALLERY.reduce((slides, item) => slides.concat(item.slides), []);
+  const ALL_LINK_ROWS = APP_GALLERY.reduce((rows, item) => rows.concat(linkRows(item)), []);
 
   /** True while the second page is on screen with no panel over it. */
   export let active = false;
@@ -22,17 +26,17 @@
   let failed = false;
   let touchX = null;
   let touchY = null;
+  /** @type {HTMLOListElement} */
+  let listEl;
 
   $: app = APP_GALLERY[appIndex];
   $: slide = app.slides[slideIndex];
   $: if (!active) playing = false;
-  // DOGS HOME lives on this site: its main button opens the tool on show, in place
-  $: target = app.inPlace ? slide.open || TOOLBOX : null;
-  $: tryHref = !target ? app.demo : target.app ? `/apps/${target.app}` : target.panel === TOOLBOX.panel ? app.demo : `/${target.panel}`;
-  $: tryLabel = target && slide.open ? OPEN_PREFIX + slide.title : app.demoLabel;
+  $: centrePicked(listEl, app, slideIndex);
+  $: links = slideLinks(app, slide);
 
   /**
-   * Opens a DOGS HOME link over the page instead of following it; other apps' links leave as usual,
+   * Opens a link to one of this site's tools over the page instead of following it; other links leave as usual,
    * and a modified click (new tab) is left to the browser.
    * @param {MouseEvent} event
    * @param {{ panel?: string, app?: string } | null} where
@@ -41,6 +45,19 @@
     if (!where || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     openDogsPage(where);
+  }
+
+  /**
+   * On phones the features are one scrolling row: brings the picked one to its middle once it is drawn.
+   * Works on the list it is handed: writing through listEl itself would set the reactive line off again, forever.
+   * @param {HTMLOListElement | undefined} list
+   * @param {{ slides: object[] }} shownApp
+   * @param {number} index
+   */
+  async function centrePicked(list, shownApp, index) {
+    await tick();
+    const item = list && shownApp.slides[index] && list.children[index];
+    if (item) list.scrollLeft = item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
   }
 
   /** Opens an app at its first feature. */
@@ -82,8 +99,12 @@
 <section class="gallery flex flex-col sm:flex-col md:flex-col lg:flex-col xl:flex-col 2xl:flex-col" aria-label="Apps made by DOGS">
   <div class="apps flex flex-row sm:flex-row md:flex-row lg:flex-row xl:flex-row 2xl:flex-row" role="group" aria-label="Choose an app" style={`--app-count: ${APP_GALLERY.length}`}>
     {#each APP_GALLERY as item, index}
-      <button type="button" class="app-pick" class:chosen={appIndex === index} aria-pressed={appIndex === index} tabindex={active ? 0 : -1} on:click={() => pickApp(index)}>
-        <span class="app-number" aria-hidden="true">0{index + 1}</span><span class="app-name">{item.name}</span>
+      <button type="button" class="app-pick" class:chosen={appIndex === index} aria-pressed={appIndex === index} title={item.logo ? item.name : null} tabindex={active ? 0 : -1} on:click={() => pickApp(index)}>
+        {#if item.logo}
+          <img class="app-logo" src={item.logo} alt={item.name} width={LOGO_PX} height={LOGO_PX} decoding="async" draggable="false" />
+        {:else}
+          <span class="app-name">{item.name}</span>
+        {/if}
       </button>
     {/each}
   </div>
@@ -101,7 +122,7 @@
         {/if}
       {/key}
       <span class="corner corner-tl" aria-hidden="true"></span><span class="corner corner-br" aria-hidden="true"></span>
-      <span class="sample">{app.captureLabel || SAMPLE_LABEL}</span>
+      <span class="sample">{links.captureLabel}</span>
       {#if app.video && !playing}
         <button type="button" class="play" tabindex={active ? 0 : -1} on:click={() => { failed = false; playing = true; }}>
           <Play size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />watch the demo
@@ -118,26 +139,53 @@
     </div>
 
     <div class="details">
-      <header class="app-head" aria-live="polite" aria-atomic="true">
-        <h3>{app.name}</h3>
-        <p class="tagline">{app.tagline}</p>
-      </header>
-      <p class="summary">{app.summary}</p>
-      <ol class="features" aria-label={`${app.name} features`}>
-        {#each app.slides as feature, index}
-          <li>
-            <button type="button" class="feature" class:current={slideIndex === index} aria-current={slideIndex === index} tabindex={active ? 0 : -1} on:click={() => { slideIndex = index; playing = false; failed = false; }}>
-              <span class="feature-title">{feature.title}</span>
-              <span class="feature-text">{feature.text}</span>
-            </button>
-          </li>
+      <div class="stack stack-head">
+        {#each APP_GALLERY as item}
+          <div class="app-head spare" aria-hidden="true"><p class="app-title">{item.name}</p><p class="tagline">{item.tagline}</p></div>
         {/each}
-      </ol>
-      <p class="current-text" aria-hidden="true">{slide.text}</p>
-      <div class="links">
-        <a class="try" href={tryHref} target={app.inPlace ? null : "_blank"} rel="noopener" tabindex={active ? 0 : -1} on:click={(event) => openInPlace(event, target)}>{tryLabel}<ArrowUpRight size={15} strokeWidth={ICON_STROKE} aria-hidden="true" /></a>
-        <a class="visit" href={app.url} target={app.inPlace ? null : "_blank"} rel="noopener" tabindex={active ? 0 : -1} on:click={(event) => openInPlace(event, app.inPlace ? TOOLBOX : null)}>{app.urlLabel || app.url.replace("https://", "").replace(/\/$/, "")}</a>
-        <span class="status">{app.status}</span>
+        <header class="app-head" aria-live="polite" aria-atomic="true">
+          <h3 class="app-title">{app.name}</h3>
+          <p class="tagline">{app.tagline}</p>
+        </header>
+      </div>
+      <div class="stack stack-summary">
+        {#each APP_GALLERY as item}<p class="summary spare" aria-hidden="true">{item.summary}</p>{/each}
+        <p class="summary">{app.summary}</p>
+      </div>
+      <div class="stack stack-features">
+        {#each APP_GALLERY as item}
+          <div class="features spare" aria-hidden="true">
+            {#each item.slides as feature}
+              <div class="feature-item"><span class="feature"><span class="feature-title">{feature.title}</span><span class="feature-text">{feature.text}</span></span></div>
+            {/each}
+          </div>
+        {/each}
+        <ol bind:this={listEl} class="features" aria-label={`${app.name} features`}>
+          {#each app.slides as feature, index}
+            <li class="feature-item">
+              <button type="button" class="feature" class:current={slideIndex === index} aria-current={slideIndex === index} tabindex={active ? 0 : -1} on:click={() => { slideIndex = index; playing = false; failed = false; }}>
+                <span class="feature-title">{feature.title}</span>
+                <span class="feature-text">{feature.text}</span>
+              </button>
+            </li>
+          {/each}
+        </ol>
+      </div>
+      <div class="stack stack-text" aria-hidden="true">
+        {#each ALL_SLIDES as feature}<p class="current-text spare">{feature.text}</p>{/each}
+        <p class="current-text">{slide.text}</p>
+      </div>
+      <div class="stack stack-links">
+        {#each ALL_LINK_ROWS as row}
+          <div class="links spare" aria-hidden="true">
+            <span class="try">{row.tryLabel}<ArrowUpRight size={15} strokeWidth={ICON_STROKE} /></span><span class="visit">{row.visitLabel}</span><span class="status">{row.status}</span>
+          </div>
+        {/each}
+        <div class="links">
+          <a class="try" href={links.tryHref} target={links.tryTarget ? null : "_blank"} rel="noopener" tabindex={active ? 0 : -1} on:click={(event) => openInPlace(event, links.tryTarget)}>{links.tryLabel}<ArrowUpRight size={15} strokeWidth={ICON_STROKE} aria-hidden="true" /></a>
+          <a class="visit" href={links.visitHref} target={links.visitTarget ? null : "_blank"} rel="noopener" tabindex={active ? 0 : -1} on:click={(event) => openInPlace(event, links.visitTarget)}>{links.visitLabel}</a>
+          <span class="status">{links.status}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -166,7 +214,13 @@
     &.chosen { color: g.$ink; }
     &.chosen::after { transform: scaleX(1); }
   }
-  .app-number { display: none; margin-right: 8px; font-family: g.$mono; font-size: 0.7em; font-weight: 400; color: g.$faint; }
+  // Each app's own icon, dimmed until it is picked; the tile is dark in every theme, so a light page keeps it legible
+  .app-logo {
+    display: block; width: 30px; height: 30px; margin: 0 auto; border-radius: 22%;
+    opacity: g.$logo-idle; transition: opacity 0.3s g.$ease;
+  }
+  .chosen .app-logo { opacity: 1; }
+  @media (hover: hover) { .app-pick:hover .app-logo { opacity: 1; } }
 
   .exhibit { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 10px; }
 
@@ -199,10 +253,20 @@
   @media (hover: hover) { .arrows button:hover { background: g.$link-bg; color: g.$link-ink; } }
 
   .details { display: flex; flex-direction: column; flex: 0 0 auto; min-width: 0; gap: 6px; }
+  // Every version of a block of words in the same cell, the spares invisible: the longest sets the height, so
+  // changing the feature or the app never moves the picture. Browsers without grid only show the live one.
+  .stack { position: relative; min-width: 0; }
+  .spare { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+  @supports (display: grid) {
+    .stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .stack > * { grid-area: 1 / 1; min-width: 0; }
+    .spare { position: static; }
+  }
   .app-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  h3 { margin: 0; font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -0.03em; }
+  .app-title { margin: 0; font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -0.03em; }
   .tagline { margin: 0; font-size: 13px; color: g.$muted; }
-  .summary { display: none; margin: 0; font-size: 13px; line-height: 1.5; color: g.$ink; max-width: 60ch; }
+  .stack-summary { display: none; }
+  .summary { margin: 0; font-size: 13px; line-height: 1.5; color: g.$ink; max-width: 60ch; }
 
   .features { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
   .feature { display: block; text-align: left; min-height: 32px; }
@@ -217,7 +281,7 @@
   .feature.current .feature-title { color: g.$ink; }
   .feature.current .feature-title::after { transform: scaleX(1); }
   .feature-text { display: none; }
-  .current-text { margin: 0; font-size: 12px; line-height: 1.45; color: g.$muted; min-height: 2.9em; }
+  .current-text { margin: 0; font-size: 12px; line-height: 1.45; color: g.$muted; }
 
   .links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
   .try {
@@ -235,60 +299,58 @@
   }
 
   // ---- Short phones in portrait: the picture gives up height first ------------------------------------
-  @media (orientation: portrait) and (max-height: 700px) {
-    h3 { font-size: 22px; }
+  @media (orientation: portrait) and (max-height: 780px) {
+    .app-title { font-size: 22px; }
     .tagline { display: none; }
     .try { min-height: 36px; }
   }
 
-  // ---- Phones: the apps as equal segments, each name centred under its number, a hairline between ------
-  // A long name (DOGS HOME) breaks onto a second line inside its own segment instead of crowding the next one.
+  // ---- Phones: the apps as equal segments, each logo centred in its own, a hairline between ------------
   @media (orientation: portrait) and (max-width: 767px), (orientation: landscape) and (max-height: 599px) {
     .apps { display: grid; grid-template-columns: repeat(var(--app-count), minmax(0, 1fr)); }
     .app-pick {
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
-      min-height: 46px; padding: 2px 3px 9px; font-size: 11px; line-height: 1.15; text-align: center; white-space: normal;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 46px; padding: 2px 3px 9px; line-height: 1.15;
     }
     .app-pick + .app-pick { box-shadow: inset 1px 0 0 g.$line; }
-    .app-number { display: block; margin: 0; font-size: 9px; letter-spacing: 0.06em; }
-    .app-name { text-wrap: balance; }
   }
-  @media (orientation: portrait) and (max-width: 374px) { .app-pick { font-size: 10px; } }
 
-  // Short phones in portrait: one-line tabs, the features in one swipeable row (the arrows on the picture
-  // page through them too) and a shorter picture, so the gallery never runs into the like below it
-  @media (orientation: portrait) and (max-height: 700px) {
-    .app-number { display: none; }
-    .app-pick { min-height: 36px; padding-top: 6px; }
-    .stage { min-height: 96px; }
+  // Phones in portrait: the features in one swipeable row, the picked one always scrolled into view
+  @media (orientation: portrait) and (max-width: 767px), (orientation: landscape) and (max-height: 340px) {
     .features { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; }
     .features::-webkit-scrollbar { display: none; }
-    .features li { flex: 0 0 auto; }
+    .feature-item { flex: 0 0 auto; }
     .feature-title { white-space: nowrap; }
   }
-  // The smallest phones (iPhone SE 1st gen): a shorter picture still, and the note held to three lines
+
+  // Short phones in portrait: lower tabs and a shorter picture, so the gallery never runs into the like below it
+  @media (orientation: portrait) and (max-height: 780px) {
+    .app-pick { min-height: 36px; padding-bottom: 6px; }
+    .app-logo { width: 26px; height: 26px; }
+    .stage { min-height: 88px; }
+  }
+  // The smallest phones (iPhone SE 1st gen): a shorter picture still
   @media (orientation: portrait) and (max-height: 600px) {
     .gallery, .exhibit { gap: 6px; }
     .stage { min-height: 72px; }
     .app-pick { min-height: 32px; padding-bottom: 6px; }
     .try { min-height: 32px; }
     .feature { min-height: 28px; }
-    .current-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   }
 
   // ---- Mobile landscape: picture left, words right ----------------------------------------------------
   @media (orientation: landscape) and (max-height: 599px) {
     .gallery { gap: 6px; }
-    .app-pick { min-height: 30px; padding-top: 4px; padding-bottom: 6px; font-size: 12px; }
-    .app-number { display: none; }
+    .app-pick { min-height: 32px; padding-bottom: 5px; font-size: 12px; }
+    .app-logo { width: 24px; height: 24px; }
     .exhibit { flex-direction: row; gap: 12px; }
     .stage { flex: 1.25 1 0; min-height: 0; }
     .details { flex: 1 1 0; gap: 4px; min-height: 0; overflow: hidden; }
-    h3 { font-size: 20px; }
+    .app-title { font-size: 20px; }
     .tagline { font-size: 11px; }
     .feature { min-height: 26px; }
     .feature-title { font-size: 11px; }
-    .current-text { font-size: 11px; min-height: 0; }
+    .current-text { font-size: 11px; }
     .try { min-height: 32px; font-size: 12px; padding: 0 10px; }
     .visit { display: none; }
     .sample { display: none; }
@@ -297,17 +359,21 @@
     .arrows button { width: 32px; height: 28px; }
   }
 
+  // The shortest phones on their side: the tagline goes so the note fits
+  @media (orientation: landscape) and (max-height: 340px) { .tagline { display: none; } }
+
   // ---- Tablet portrait: tall picture, the features as tabs with the picked one's note under them --------
   @media (min-width: 768px) and (orientation: portrait) {
     .gallery { gap: 16px; }
-    .app-pick { min-height: 48px; font-size: 16px; }
-    .app-number { display: inline; }
+    .app-pick { min-height: 52px; padding-bottom: 8px; font-size: 18px; }
+    .app-logo { width: 38px; height: 38px; }
     .exhibit { gap: 18px; }
-    .stage { min-height: 200px; }
+    .stage { min-height: 180px; }
     .details { gap: 10px; }
-    h3 { font-size: 40px; }
+    .app-title { font-size: 40px; }
     .tagline { font-size: 16px; }
-    .summary { display: block; font-size: 15px; }
+    .stack-summary { display: grid; }
+    .summary { font-size: 15px; }
     .features { gap: 6px 26px; }
     .feature-title { font-size: 15px; }
     .current-text { font-size: 15px; line-height: 1.5; max-width: 60ch; }
@@ -319,8 +385,8 @@
   // ---- Tablet landscape and desktop: the picture full width, the notes in a row beneath --------------
   @media (min-width: 1024px) and (orientation: landscape) and (min-height: 600px) {
     .gallery { gap: 16px; }
-    .app-pick { flex: 0 0 auto; min-height: 44px; margin-right: 28px; font-size: 15px; }
-    .app-number { display: inline; }
+    .app-pick { flex: 0 0 auto; min-height: 46px; padding: 0 4px 8px; margin-right: 28px; font-size: 17px; }
+    .app-logo { width: 36px; height: 36px; }
     .apps { justify-content: flex-start; }
     .exhibit { gap: 18px; }
     .stage { min-height: 0; }
@@ -331,27 +397,39 @@
       grid-template-rows: auto auto 1fr;
       gap: 6px 36px;
     }
-    .app-head { grid-area: head; flex-direction: column; gap: 4px; }
-    .summary { grid-area: summary; display: block; font-size: 13px; }
-    .links { grid-area: links; align-self: end; }
-    .features { grid-area: features; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; align-content: start; }
+    .stack-head { grid-area: head; }
+    .app-head { flex-direction: column; gap: 4px; }
+    .stack-summary { grid-area: summary; display: grid; }
+    .summary { font-size: 13px; }
+    .stack-links { grid-area: links; align-self: end; }
+    .stack-features { grid-area: features; }
+    .stack-text { display: none; }
+    .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; align-content: start; }
     .feature { width: 100%; padding-left: 12px; border-left: 1.5px solid g.$line; transition: border-color 0.3s; }
     .feature.current { border-left-color: g.$ink; }
     .feature-title::after { display: none; }
     .feature-title { font-size: 14px; }
     .feature-text { display: block; margin-top: 3px; font-size: 12px; line-height: 1.4; color: g.$muted; }
-    .current-text { display: none; }
-    h3 { font-size: 36px; }
+    .app-title { font-size: 36px; }
     .tagline { font-size: 14px; }
     .try { min-height: 40px; font-size: 14px; }
     .status { display: block; width: 100%; }
   }
 
-  // Short desktop windows: the summary goes and only the picked feature keeps its note
-  @media (min-width: 1024px) and (orientation: landscape) and (min-height: 600px) and (max-height: 760px) {
-    .summary { display: none; }
+  // Laptops and shorter windows: every note at once would leave the picture a strip, so the titles share a row or
+  // two and only the picked feature's note shows under them
+  @media (min-width: 1024px) and (orientation: landscape) and (min-height: 600px) and (max-height: 1199px) {
+    .details { grid-template-areas: "head features" "summary text" "links text"; }
     .feature-text { display: none; }
-    .feature.current .feature-text { display: block; }
+    .stack-text { grid-area: text; display: grid; }
+    .current-text { font-size: 14px; line-height: 1.5; max-width: 70ch; }
+    .features { display: flex; gap: 6px 24px; }
+    .feature { width: auto; }
+  }
+  // Short desktop windows: the summary goes too
+  @media (min-width: 1024px) and (orientation: landscape) and (min-height: 600px) and (max-height: 760px) {
+    .details { grid-template-areas: "head features" "links text"; grid-template-rows: auto auto; }
+    .stack-summary { display: none; }
   }
 
   // Ultra-wide: show the whole capture rather than cropping its bottom away
@@ -359,7 +437,7 @@
 
   // ---- Wide desktop -----------------------------------------------------------------------------------
   @media (min-width: 1280px) and (min-height: 760px) {
-    h3 { font-size: 52px; }
+    .app-title { font-size: 52px; }
     .tagline { font-size: 17px; }
     .summary { font-size: 15px; }
     .feature-title { font-size: 15px; }
@@ -369,9 +447,10 @@
   // ---- TV and ultra-wide ------------------------------------------------------------------------------
   @media (min-width: 1920px) and (min-height: 1000px) {
     .gallery { gap: 28px; }
-    .app-pick { min-height: 64px; font-size: 22px; margin-right: 44px; }
+    .app-pick { min-height: 76px; padding-bottom: 12px; font-size: 28px; margin-right: 44px; }
+    .app-logo { width: 60px; height: 60px; }
     .exhibit { gap: 44px; }
-    h3 { font-size: 80px; }
+    .app-title { font-size: 80px; }
     .tagline { font-size: 24px; }
     .summary { font-size: 21px; }
     .details { gap: 18px; }
@@ -379,6 +458,7 @@
     .feature { padding-left: 20px; border-left-width: 2px; }
     .feature-title { font-size: 21px; }
     .feature-text { font-size: 17px; }
+    .current-text { font-size: 20px; }
     .try { min-height: 64px; padding: 0 28px; font-size: 20px; }
     .visit { font-size: 17px; }
     .status { font-size: 15px; }
@@ -392,6 +472,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .capture { animation: none; }
-    .app-pick::after, .feature-title::after, .try { transition: none; }
+    .app-pick::after, .app-logo, .feature-title::after, .try { transition: none; }
   }
 </style>

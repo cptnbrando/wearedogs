@@ -146,7 +146,7 @@
   .sticker { display: block; max-width: 100%; transform: rotate(-2deg); box-shadow: 0 6px 18px g.$chip-bg; }
 
   // Short phones: tighter padding so the dogs keep the height
-  @media (orientation: portrait) and (max-height: 700px) {
+  @media (orientation: portrait) and (max-height: 780px) {
     .side .shell { padding-top: 40px; padding-bottom: 20px; }
   }
 
