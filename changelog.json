@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1797440186,
+    "firstCommitTimestamp": 1797440587,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 279690
+    "averageLinesAltered": 279682
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-16",
-      "timestamp": 1797440230,
+      "timestamp": 1797440628,
       "commits": [
         {
-          "hash": "46b074f",
-          "message": "feat(gallery): tiny platform badges at the end of each app's title line",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/46b074f132a8c61dbb99f78ea1e26075f3d7bd3d",
-          "timestamp": 1797440186,
-          "linesChanged": 279690
+          "hash": "62b77e6",
+          "message": "feat(gallery): one Apple badge, a Linux badge, and the slogan on its own line on phones",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/62b77e60e44339964dc4ab54f6cfc9765d98ff05",
+          "timestamp": 1797440587,
+          "linesChanged": 279682
         }
       ]
     },
