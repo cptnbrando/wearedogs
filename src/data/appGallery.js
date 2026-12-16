@@ -82,12 +82,12 @@ export const APP_GALLERY = [
     demo: "https://money24.dogs.red/",
     demoLabel: "Open the demo",
     video: "",
-    poster: `${MEDIA_BASE}money24.webp`,
+    poster: `${MEDIA_BASE}money24-markets.webp`,
     slides: [
-      { title: "Markets", text: "Trade Stocks, Options, Crypto, FOREX, Futures, and Prediction Markets in one place, with AI.", image: `${MEDIA_BASE}money24.webp` },
-      { title: "Customize", text: "Customize trading rules (stop losses, exit ladders, MA or volume requirements, etc.) and integrate with all your AI subscriptions", image: `${MEDIA_BASE}money24.webp` },
-      { title: "News", text: "Stories gathered from many outlets, tagged by topic and mood, and matched to the tickers they move.", image: `${MEDIA_BASE}money24-news.webp` },
-      { title: "Plays", text: "Organize trades as Plays, and monitor progress as your AI determines the best contracts, positions, constraints, and makes the trades for you automatically, tuned to strategies that work.", image: `${MEDIA_BASE}money24-news.webp` },
+      { title: "Markets", text: "Trade Stocks, Options, Crypto, FOREX, Futures, and Prediction Markets in one place, with AI.", image: `${MEDIA_BASE}money24-markets.webp` },
+      { title: "Customize", text: "Customize trading rules (stop losses, exit ladders, MA or volume requirements, etc.) and integrate with all your AI subscriptions", image: `${MEDIA_BASE}money24-strats.webp` },
+      { title: "News", text: "Stories gathered from many outlets, tagged by topic and mood, and matched to the tickers they move.", image: `${MEDIA_BASE}money24-stories.webp` },
+      { title: "Plays", text: "Organize trades as Plays, and monitor progress as your AI determines the best contracts, positions, constraints, and makes the trades for you automatically, tuned to strategies that work.", image: `${MEDIA_BASE}money24-plays.webp` },
     ],
   },
   {
