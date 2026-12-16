@@ -1,8 +1,8 @@
 <script>
   // The app gallery on the landing's second page (DogsMain.svelte): one DOGS app at a time, its features as
   // slides of real demo captures, a recorded walk-through where there is one, and links out to the app.
-  // Swipe the picture sideways (or use the arrows) for the next feature; the last feature hands over to the
-  // next app. Data and media paths live in src/data/appGallery.js.
+  // Swipe the page sideways (ProjectsSide.svelte) or use the arrows for the next feature; the last feature hands
+  // over to the next app. Data and media paths live in src/data/appGallery.js.
   // The picture never changes size: every block of words under it is a stack holding each app's and each
   // feature's version at once, all but the one on show invisible, so the longest always sets the room.
   import { tick } from "svelte";
@@ -12,7 +12,6 @@
   import PlatformBadges from "./PlatformBadges.svelte";
   import { openDogsPage } from "../lib/openDogsPage.js";
 
-  const SWIPE_PX = 40;
   const ICON_STROKE = 2;
   const LOGO_PX = 64;
   const ALL_SLIDES = APP_GALLERY.reduce((slides, item) => slides.concat(item.slides), []);
@@ -25,8 +24,6 @@
   let slideIndex = 0;
   let playing = false;
   let failed = false;
-  let touchX = null;
-  let touchY = null;
   /** @type {HTMLOListElement} */
   let listEl;
 
@@ -73,7 +70,7 @@
    * Steps one feature, rolling over into the neighbouring app at either end.
    * @param {number} step 1 or -1
    */
-  function stepSlide(step) {
+  export function stepSlide(step) {
     playing = false;
     failed = false;
     const next = slideIndex + step;
@@ -83,17 +80,6 @@
     }
     appIndex = (appIndex + step + APP_GALLERY.length) % APP_GALLERY.length;
     slideIndex = step > 0 ? 0 : APP_GALLERY[appIndex].slides.length - 1;
-  }
-
-  /** Sideways swipes change the feature; vertical ones are left to the landing's page scroll. */
-  function swipeEnd(event) {
-    if (touchX === null) return;
-    const touch = event.changedTouches[0];
-    const dx = touch.clientX - touchX;
-    const dy = touch.clientY - touchY;
-    touchX = null;
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return;
-    stepSlide(dx < 0 ? 1 : -1);
   }
 </script>
 
@@ -111,7 +97,7 @@
   </div>
 
   <div class="exhibit">
-    <div class="stage" role="group" aria-label={`${app.name} demo pictures. Swipe sideways for the next feature.`} on:touchstart|passive={(event) => { touchX = event.touches[0].clientX; touchY = event.touches[0].clientY; }} on:touchend|passive={swipeEnd}>
+    <div class="stage" role="group" aria-label={`${app.name} demo pictures. Swipe sideways for the next feature.`}>
       {#key `${app.id}-${slideIndex}-${playing}`}
         {#if playing && !failed}
           <!-- svelte-ignore a11y_media_has_caption -->

@@ -21,6 +21,7 @@
   const FLIP_LABEL = "BARKBARKBARK";
   const JOIN_LABEL = "join the yearly email";
   const CLOSE_LABEL = "close";
+  const SWIPE_PX = 40;
 
   /** Flag-colors mode from the first page. */
   export let isFlagColors = false;
@@ -32,6 +33,10 @@
   export let onflip = () => {};
 
   let joining = false;
+  /** @type {AppGallery} */
+  let gallery;
+  /** Where the finger went down, or null when there is no swipe to follow. @type {{ x: number, y: number } | null} */
+  let swipeFrom = null;
   /** @type {HTMLDivElement} */
   let slotEl;
   $: if (!active) joining = false;
@@ -43,9 +48,25 @@
     await tick();
     slotEl?.querySelector("input")?.focus();
   }
+
+  /** Follows one finger; a second one is a pinch, and a drag in the email field moves its cursor. */
+  function swipeStart(event) {
+    const { clientX, clientY } = event.touches[0];
+    swipeFrom = event.touches.length > 1 || event.target.tagName === "INPUT" ? null : { x: clientX, y: clientY };
+  }
+
+  /** A sideways swipe anywhere on this side steps the gallery; vertical ones stay the landing's page scroll. */
+  function swipeEnd(event) {
+    if (!swipeFrom) return;
+    const dx = event.changedTouches[0].clientX - swipeFrom.x;
+    const dy = event.changedTouches[0].clientY - swipeFrom.y;
+    swipeFrom = null;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return;
+    gallery.stepSlide(dx < 0 ? 1 : -1);
+  }
 </script>
 
-<div class="side w-full h-full" class:shown class:colored={isFlagColors}>
+<div class="side w-full h-full" class:shown class:colored={isFlagColors} on:touchstart|passive={swipeStart} on:touchend|passive={swipeEnd} on:touchcancel|passive={() => { swipeFrom = null; }}>
   <div class="shell relative h-full grid px-5 pt-12 pb-20 sm:px-5 sm:pt-12 sm:pb-20 md:px-12 md:pt-16 md:pb-24 lg:px-14 lg:pt-14 lg:pb-12 xl:px-20 xl:pt-16 xl:pb-14 2xl:px-28 2xl:pt-24 2xl:pb-20 max-lg:landscape:px-6 max-lg:landscape:pt-4 max-lg:landscape:pb-4">
     <header class="entry flex flex-col sm:flex-col md:flex-col lg:flex-col xl:flex-col 2xl:flex-col items-start gap-2 md:gap-3 2xl:gap-6 max-lg:landscape:gap-1.5">
       <div class="flex items-center gap-2.5 md:gap-3.5 2xl:gap-6">
@@ -66,7 +87,7 @@
     </header>
 
     <div class="showcase min-h-0 min-w-0">
-      <AppGallery {active} />
+      <AppGallery bind:this={gallery} {active} />
     </div>
 
     <footer class="community flex flex-col sm:flex-col md:flex-row lg:flex-col xl:flex-col 2xl:flex-col max-lg:landscape:flex-col items-start gap-3 md:gap-6 lg:gap-4 xl:gap-5 2xl:gap-8 max-lg:landscape:gap-2">
@@ -86,6 +107,9 @@
 
 <style lang="scss">
   @use "../styles/gallery" as g;
+
+  // Sideways drags belong to the gallery's swipe, not to the browser's back gesture; scrolling and pinching stay
+  .side { touch-action: pan-y; touch-action: pan-y pinch-zoom; }
 
   // ---- Grid: phones and tablets in portrait stack heading / gallery / community -----------------------
   .shell {
