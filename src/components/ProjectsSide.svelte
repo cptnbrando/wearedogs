@@ -134,6 +134,12 @@
   // The narrowest phones: the byline goes so the flip button stays on the heading row
   @media (orientation: portrait) and (max-width: 374px) { .byline { display: none; } }
 
+  // Mid-height phones: the line under the heading makes way for the gallery
+  @media (orientation: portrait) and (max-width: 767px) and (max-height: 860px) {
+    .side .shell { row-gap: 12px; }
+    .lede { display: none; }
+  }
+
   // Short phones: the heading stays one tight block so the gallery keeps the height
   @media (orientation: portrait) and (max-height: 780px) {
     .side .shell { padding-top: 40px; padding-bottom: 20px; row-gap: 12px; }
@@ -144,6 +150,7 @@
     .side .shell { padding-top: 16px; padding-bottom: 12px; row-gap: 10px; }
     .side .join { min-height: 32px; }
   }
+  @media (orientation: portrait) and (max-height: 520px) { .side .join { display: none; } }
   @media (orientation: landscape) and (max-height: 420px) { .lede { display: none; } }
 
   .join {

@@ -303,9 +303,10 @@
   }
 
   // ---- Short phones in portrait: the picture gives up height first ------------------------------------
-  @media (orientation: portrait) and (max-height: 780px) {
+  @media (orientation: portrait) and (max-height: 860px) {
+    .app-head { row-gap: 1px; }
     .app-title { font-size: 22px; }
-    .tagline { display: none; }
+    .tagline { font-size: 12px; }
     .try { min-height: 36px; }
   }
 
@@ -328,19 +329,25 @@
   }
 
   // Short phones in portrait: lower tabs and a shorter picture, so the gallery never runs into the like below it
-  @media (orientation: portrait) and (max-height: 780px) {
+  @media (orientation: portrait) and (max-height: 860px) {
     .app-pick { min-height: 36px; padding-bottom: 6px; }
     .app-logo { width: 26px; height: 26px; }
-    .stage { min-height: 88px; }
+    // Low on purpose: the picture gives way before the button under it is ever cut off
+    .stage { min-height: 60px; }
   }
+  // Under this the slogan goes, so the picture keeps a useful height
+  @media (orientation: portrait) and (max-height: 639px) { .tagline { display: none; } }
   // The smallest phones (iPhone SE 1st gen): a shorter picture still
   @media (orientation: portrait) and (max-height: 600px) {
     .gallery, .exhibit { gap: 6px; }
-    .stage { min-height: 72px; }
+    .stage { min-height: 48px; }
     .app-pick { min-height: 32px; padding-bottom: 6px; }
     .try { min-height: 32px; }
     .feature { min-height: 28px; }
   }
+
+  // ...and with its browser bars showing: the feature names stay, their notes go
+  @media (orientation: portrait) and (max-height: 520px) { .stack-text { display: none; } }
 
   // ---- Mobile landscape: picture left, words right ----------------------------------------------------
   @media (orientation: landscape) and (max-height: 599px) {
