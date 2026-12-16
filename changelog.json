@@ -1,7 +1,7 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1797440853,
+    "firstCommitTimestamp": 1797441209,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
     "averageLinesAltered": 279696
@@ -11,13 +11,13 @@
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-16",
-      "timestamp": 1797440904,
+      "timestamp": 1797441243,
       "commits": [
         {
-          "hash": "4ac945a",
-          "message": "fix(gallery): the demo button is never cut off on phones, and the slogan shows on most of them",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/4ac945a8f32f190796301a8d74c0aa1ae0a06405",
-          "timestamp": 1797440853,
+          "hash": "f70dba5",
+          "message": "feat(gallery): new Money 24 slogan",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/f70dba5379f08a0ec7496400df1e3b87a05c7005",
+          "timestamp": 1797441209,
           "linesChanged": 279696
         }
       ]
