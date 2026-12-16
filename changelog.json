@@ -1,7 +1,7 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1797437162,
+    "firstCommitTimestamp": 1797438846,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
     "averageLinesAltered": 279584
@@ -11,13 +11,13 @@
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-16",
-      "timestamp": 1797437483,
+      "timestamp": 1797438881,
       "commits": [
         {
-          "hash": "a205902",
-          "message": "feat(gallery): Midnight and etc. tabs, app logos, and a picture that never resizes",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/a2059021c20b5b1603277045e475829aec8384d9",
-          "timestamp": 1797437162,
+          "hash": "b0c5519",
+          "message": "feat(gallery): new Money 24 captures, one per feature, with real photos in the news",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/b0c551990225e8244937f2e4b3372398c6ff308a",
+          "timestamp": 1797438846,
           "linesChanged": 279584
         }
       ]
