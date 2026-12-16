@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1797440587,
+    "firstCommitTimestamp": 1797440853,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 279682
+    "averageLinesAltered": 279696
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-16",
-      "timestamp": 1797440628,
+      "timestamp": 1797440904,
       "commits": [
         {
-          "hash": "62b77e6",
-          "message": "feat(gallery): one Apple badge, a Linux badge, and the slogan on its own line on phones",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/62b77e60e44339964dc4ab54f6cfc9765d98ff05",
-          "timestamp": 1797440587,
-          "linesChanged": 279682
+          "hash": "4ac945a",
+          "message": "fix(gallery): the demo button is never cut off on phones, and the slogan shows on most of them",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/4ac945a8f32f190796301a8d74c0aa1ae0a06405",
+          "timestamp": 1797440853,
+          "linesChanged": 279696
         }
       ]
     },
