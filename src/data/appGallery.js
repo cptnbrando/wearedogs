@@ -78,7 +78,7 @@ export const APP_GALLERY = [
     id: "money24",
     name: "Money 24",
     logo: `${MEDIA_BASE}money24-logo.webp`,
-    tagline: "Make your money make money.",
+    tagline: "Make your AI make your money make money.",
     summary: "Hands off algorithmic quant trading across 6 markets, driven by AI.",
     status: "Interactive demo · in development",
     platforms: ["web", "apple", "android"],
