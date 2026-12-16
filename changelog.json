@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1797441814,
+    "firstCommitTimestamp": 1797442643,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 279708
+    "averageLinesAltered": 279718
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-16",
-      "timestamp": 1797441877,
+      "timestamp": 1797442681,
       "commits": [
         {
-          "hash": "97eacc3",
-          "message": "feat(gallery): Wordsmith shows Design and AI, and the etc. names fit on one line",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/97eacc32d556cac6a2d7bec7d8a57c6e1ab4057d",
-          "timestamp": 1797441814,
-          "linesChanged": 279708
+          "hash": "91cc3f9",
+          "message": "feat(gallery): swipe left or right anywhere on the apps page",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/91cc3f9ff17116f423b98fedeb819900bf7a3a30",
+          "timestamp": 1797442643,
+          "linesChanged": 279718
         }
       ]
     },
