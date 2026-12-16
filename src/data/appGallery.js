@@ -26,8 +26,9 @@ const MEDIA_BASE = "/media/apps/";
  *   id: string, name: string, tagline: string, summary: string, status: string,
  *   url: string, demo: string, demoLabel: string, video: string, poster: string,
  *   slides: GallerySlide[],
- *   logo?: string, urlLabel?: string, captureLabel?: string
+ *   platforms: import("./platforms.js").PlatformId[], logo?: string, urlLabel?: string, captureLabel?: string
  * }} GalleryApp
+ *   platforms: what it is built for, shown as badges at the end of its title line.
  *   logo: a square tile for the app's tab; without one the tab reads its name.
  *   urlLabel: what the address link reads when it isn't the url itself. captureLabel: replaces "sample data".
  */
@@ -41,6 +42,7 @@ export const APP_GALLERY = [
     tagline: "Your cloud, in your house.",
     summary: "One expandable, modular box for the whole family's files. Your network, your rules.",
     status: "Interactive demo · in development",
+    platforms: ["web", "windows", "mac", "android", "iphone"],
     url: "https://castle.dogs.red/",
     demo: "https://castle.dogs.red/",
     demoLabel: "Try the demo",
@@ -60,6 +62,7 @@ export const APP_GALLERY = [
     tagline: "Make it happen.",
     summary: "Project management for the agentic AI world. SCRUM with an MCP server.",
     status: "Available today",
+    platforms: ["web", "windows", "mac", "android", "iphone"],
     url: "https://wordsmith.dogs.red/",
     demo: "https://wordsmith.dogs.red/",
     demoLabel: "Free to start",
@@ -78,6 +81,7 @@ export const APP_GALLERY = [
     tagline: "Make your money make money.",
     summary: "Hands off algorithmic quant trading across 6 markets, driven by AI.",
     status: "Interactive demo · in development",
+    platforms: ["web", "android", "iphone"],
     url: "https://money24.dogs.red/",
     demo: "https://money24.dogs.red/",
     demoLabel: "Open the demo",
@@ -97,6 +101,7 @@ export const APP_GALLERY = [
     tagline: "The dating app for tonight.",
     summary: "Local-first dating and spontaneous anonymous chat for consenting adults.",
     status: "Interactive demo",
+    platforms: ["web", "android", "iphone"],
     url: "https://midnight.dogs.red/",
     demo: "https://midnight.dogs.red/",
     demoLabel: "Launch the demo",
@@ -114,6 +119,7 @@ export const APP_GALLERY = [
     tagline: "Client projects and free tools.",
     summary: "",
     status: "Free · built into this site",
+    platforms: ["web"],
     url: "/apps",
     urlLabel: "/util",
     demo: "/apps",
