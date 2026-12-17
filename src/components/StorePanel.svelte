@@ -701,8 +701,15 @@
   }
 
   /** The bio, one HTML string per paragraph, for the campaign detail view. */
+  /** A completed campaign is a record: no countdown, nothing left to send. */
+  let isCampaignActive = $derived(selectedCampaign?.status === "active");
+
+  /** The paragraph pointing at the email button, dropped once the button is gone. */
+  const BIO_ACTION_MARKER = "HOW YOU CAN HELP IMMEDIATELY";
   let bioParas = $derived(
-    formatBioText(campaignBioText || selectedCampaign?.description || ""),
+    formatBioText(campaignBioText || selectedCampaign?.description || "").filter(
+      (p) => isCampaignActive || !p.includes(BIO_ACTION_MARKER),
+    ),
   );
 
   /** Index of the "BUT BE WARNED" banner; -1 outside sale mode. */
@@ -2692,16 +2699,19 @@
                           </p>
                         </div>
 
-                        <div class="mt-4 pt-3 border-t border-zinc-900">
-                          <div
-                            class="flex justify-between items-center text-[10px] font-mono text-zinc-500"
-                          >
-                            <span>Funded: 100%+</span>
-                            <span class="text-emerald-500 font-bold"
-                              >{campaign.raised} raised</span
+                        <!-- Awareness campaigns raised nothing: no funding line -->
+                        {#if parseFloat(campaign.raised.replace(/[^0-9.]/g, "")) > 0}
+                          <div class="mt-4 pt-3 border-t border-zinc-900">
+                            <div
+                              class="flex justify-between items-center text-[10px] font-mono text-zinc-500"
                             >
+                              <span>Funded: 100%+</span>
+                              <span class="text-emerald-500 font-bold"
+                                >{campaign.raised} raised</span
+                              >
+                            </div>
                           </div>
-                        </div>
+                        {/if}
                       </div>
                     {/each}
                   </div>
@@ -3058,7 +3068,7 @@
                     </button>
                   </div>
 
-                  {#if selectedCampaign.endDate && !isMapFullscreen}
+                  {#if isCampaignActive && selectedCampaign.endDate && !isMapFullscreen}
                     {@const deadline = getActiveDeadline(selectedCampaign, now)}
                     {@const timer = getCountdown(deadline?.target, now)}
                     {@const saleTimer =
@@ -3325,7 +3335,7 @@
                     </div>
                   {/if}
 
-                  {#if selectedCampaign.updateNote && !isMapFullscreen}
+                  {#if isCampaignActive && selectedCampaign.updateNote && !isMapFullscreen}
                     <!-- Dated notice pinned under the letters: when the
                          deadline itself moves, the page says so out loud. -->
                     <div class="update-note">
@@ -3559,7 +3569,7 @@
                       {/if}
 
                       <!-- Representative Contact Tool (if available) -->
-                      {#if selectedCampaign.contactReps}
+                      {#if isCampaignActive && selectedCampaign.contactReps}
                         <div
                           bind:this={emailActionEl}
                           class="mb-4 flex flex-col gap-2.5 rounded-xl transition-all duration-500"
@@ -3989,7 +3999,7 @@
                       <!-- REPRESENTATION NOTICE — you are about to email offices
                            that almost certainly don't cover your address. Say so
                            plainly, and say why it doesn't much matter. -->
-                      {#if isCriticalCampaign}
+                      {#if isCampaignActive && isCriticalCampaign}
                         <div
                           class="mb-4 p-3.5 bg-amber-950/30 border border-amber-500/40 rounded-xl text-amber-300 font-mono text-xs flex flex-col gap-2.5 shadow-lg"
                         >
