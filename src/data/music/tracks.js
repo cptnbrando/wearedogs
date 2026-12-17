@@ -146,21 +146,6 @@ export const fullLibrary = [
     public: false
   },
   {
-    id: "slow",
-    title: "SLOW FT. DOGS",
-    artist: "Sweet Boy Sonnet",
-    album: "Where do I put my love?",
-    cover: "https://data.wearedogs.net/img/covers/2026/slow.webp",
-    altCover: "https://data.wearedogs.net/img/covers/2026/slow.png",
-    src: "https://data.wearedogs.net/music/2026/SLOW-FT-DOGS.mp3",
-    instrumental: "",
-    dateAdded: "2026-07-20T02:49:34-05:00",
-    year: 2026,
-    genre: "Electronic",
-    attrib: "https://sweetboysonnet.com/",
-    public: true
-  },
-  {
     id: "arigato",
     title: "ARIGATO",
     artist: "Nxnja",
@@ -202,6 +187,21 @@ export const fullLibrary = [
     dateAdded: "2026-08-31T18:30:43-05:00",
     year: 2026,
     genre: "Hip-Hop",
+    public: true
+  },
+  {
+    id: "slow",
+    title: "SLOW FT. DOGS",
+    artist: "Sweet Boy Sonnet",
+    album: "Where do I put my love?",
+    cover: "https://data.wearedogs.net/img/covers/2026/slow.webp",
+    altCover: "https://data.wearedogs.net/img/covers/2026/slow.png",
+    src: "https://data.wearedogs.net/music/2026/SLOW-FT-DOGS.mp3",
+    instrumental: "",
+    dateAdded: "2026-07-20T02:49:34-05:00",
+    year: 2026,
+    genre: "Electronic",
+    attrib: "https://sweetboysonnet.com/",
     public: true
   },
   {
