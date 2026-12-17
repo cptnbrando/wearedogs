@@ -10,7 +10,8 @@
  *   [{ id, words: [{ t: seconds | null, x: "word" }], e: seconds | null, gap: boolean }]
  * A line's other readings (lyricsFormat.js `o`) are not edited here, only kept:
  * `others` holds them timed from the line's start, so they move with the line.
- * Cutting a line in two or joining it to the next drops them.
+ * Cutting a line in two or joining it to the next drops them; lines written
+ * over (Write) keep them through keepReadings().
  * toLyrics() turns it back into the shape everything else reads and writes.
  *
  * A song's breakpoints (the moments the visualizer moves on to its next
@@ -165,6 +166,26 @@ function lastWordTime(line) {
   let last = null;
   for (const word of line.words) if (word.t !== null && (last === null || word.t > last)) last = word.t;
   return last;
+}
+
+/**
+ * Hands the other readings of the old lines to the lines written in their
+ * place: the one that starts and ends on the same words' times.
+ * @param {Line[]} before
+ * @param {Line[]} after - changed in place
+ * @returns {number} how many lines' readings found no place
+ */
+export function keepReadings(before, after) {
+  let lost = 0;
+  for (const old of before) {
+    if (!old.others) continue;
+    const start = lineStart(old);
+    const last = lastWordTime(old);
+    const heir = after.find((line) => !line.others && lineStart(line) === start && lastWordTime(line) === last);
+    if (heir) heir.others = old.others;
+    else lost++;
+  }
+  return lost;
 }
 
 /**
@@ -389,8 +410,15 @@ export function addWordAfter(lines, spot) {
 export function deleteWord(lines, spot) {
   const line = lines[spot.li];
   if (!line) return;
+  const before = lineStart(line);
   line.words.splice(spot.wi, 1);
-  if (!line.words.length) lines.splice(spot.li, 1);
+  if (!line.words.length) {
+    lines.splice(spot.li, 1);
+    return;
+  }
+  // The other readings are timed from the line's start: when that moves, they stay where they were
+  const moved = before === null ? 0 : before - (lineStart(line) ?? before);
+  if (line.others && moved) line.others = line.others.map((reading) => reading.map((word) => [roundTime(word[0] + moved), word[1]]));
 }
 
 /**

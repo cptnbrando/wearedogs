@@ -39,7 +39,7 @@
   }
 
   function putIn() {
-    const { kept, total, timed } = project.rewrite(project.draft);
+    const { kept, total, timed, lost } = project.rewrite(project.draft);
     const placed = total - kept;
     report = !total
       ? "No words."
@@ -48,6 +48,7 @@
         : placed
         ? `${kept} of ${total} words kept their times; ${placed} new ${placed === 1 ? "word was" : "words were"} placed between. Undo brings it back.`
         : `All ${total} words kept their times.`;
+    if (lost) report += lost === 1 ? " One line lost its other reading: Undo brings it back." : ` ${lost} lines lost their other readings: Undo brings them back.`;
     project.setDraft("", "");
   }
 

@@ -27,7 +27,7 @@ const LIST_FRESH_MS = 10 * 60 * 1000;
 /** How many published songs' lyrics this browser keeps; the oldest goes first. */
 const MAX_CACHED = 40;
 /** The song's clock falling back to within this of the start is the song starting again. */
-const RESTART_WINDOW_S = 1;
+const RESTART_WINDOW_S = 2;
 const SOURCE_LOCAL = "local";
 const SOURCE_PUBLISHED = "published";
 
@@ -194,8 +194,9 @@ class LyricsStore {
   }
 
   /**
-   * Told where the song is, every frame the line is drawn. When the song has
-   * started again, a line with more than one reading is tossed for again.
+   * Told where the song is at each tick of the player's clock (those come in a
+   * hidden tab too, where no frame is drawn). When the song has started again,
+   * a line with more than one reading is tossed for again.
    * @param {number} seconds
    */
   follow(seconds) {

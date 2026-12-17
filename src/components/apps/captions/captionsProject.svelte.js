@@ -287,8 +287,9 @@ export class CaptionsProject {
    * one's, and a new word sits evenly between its neighbours. Undo brings
    * back what was there.
    * @param {string} text
-   * @returns {{ kept: number, total: number, timed: boolean }} how many words kept a time, of all of them;
-   *   timed: there were times to move (with none, the words go in waiting for Tap along or Transcribe)
+   * @returns {{ kept: number, total: number, timed: boolean, lost: number }} how many words kept a time, of all of them;
+   *   timed: there were times to move (with none, the words go in waiting for Tap along or Transcribe);
+   *   lost: how many lines' other readings had no line left to go with
    */
   rewrite(text) {
     const rows = edit.rowsFromText(text);
@@ -297,8 +298,9 @@ export class CaptionsProject {
     const timed = heard.length ? timeWrittenWords(rows.map((row) => row.words), heard) : null;
     const lines = timed ? timed.lines : rows.map((row) => edit.makeLine(row.words.map((x) => ({ t: null, x }))));
     lines.forEach((line, li) => (line.gap = rows[li].gap));
+    const lost = edit.keepReadings(this.lines, lines);
     this.replaceLines(lines);
-    return { kept: timed ? timed.matched : 0, total: timed ? timed.total : edit.countWords(lines).words, timed: !!timed };
+    return { kept: timed ? timed.matched : 0, total: timed ? timed.total : edit.countWords(lines).words, timed: !!timed, lost };
   }
 
   /** @param {string} text - the selected word's new text */
