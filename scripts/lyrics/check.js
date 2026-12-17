@@ -36,6 +36,16 @@ if (droppedWords) problems.push(`${droppedWords} words were dropped as not [seco
 const breaks = clean.b || [];
 if (draft.b.length !== breaks.length) problems.push(`${draft.b.length - breaks.length} breakpoints were dropped (not a time, or twice)`);
 
+const readingsOf = (lines) => lines.reduce((count, line) => count + (line.o ? line.o.length : 0), 0);
+const droppedReadings = readingsOf(draft.lines) - readingsOf(clean.lines);
+if (droppedReadings) problems.push(`${droppedReadings} other readings were dropped (no timed word, or too many for one line)`);
+clean.lines.forEach((line, i) => {
+  if (!line.o) return;
+  for (const w of [line.w, ...line.o]) {
+    if (lineText({ w }).length > MAX_LINE_CHARS) problems.push(`line ${i + 1}: has other readings, so each has to fit one row (${MAX_LINE_CHARS} characters): "${lineText({ w })}"`);
+  }
+});
+
 const split = splitLongLines(clean);
 const tooLong = split.lines.filter((line) => lineText(line).length > MAX_LINE_CHARS);
 tooLong.forEach((line) => problems.push(`still over ${MAX_LINE_CHARS} characters: "${lineText(line)}"`));

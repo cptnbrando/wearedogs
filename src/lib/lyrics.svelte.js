@@ -16,7 +16,7 @@
  */
 
 import { callApi } from "./dogsApi.js";
-import { cleanLyrics, splitLongLines } from "./lyricsFormat.js";
+import { cleanLyrics, pickReadings, splitLongLines } from "./lyricsFormat.js";
 
 const LIST_KEY = "lyrics_list_v1";
 const LOCAL_PREFIX = "lyrics_local_v1:";
@@ -26,6 +26,8 @@ const PREFS_KEY = "lyrics_prefs_v1";
 const LIST_FRESH_MS = 10 * 60 * 1000;
 /** How many published songs' lyrics this browser keeps; the oldest goes first. */
 const MAX_CACHED = 40;
+/** The song's clock falling back to within this of the start is the song starting again. */
+const RESTART_WINDOW_S = 2;
 const SOURCE_LOCAL = "local";
 const SOURCE_PUBLISHED = "published";
 
@@ -94,6 +96,12 @@ class LyricsStore {
   published = $state.raw({});
   /** Track ids with lyrics kept on this device. */
   localIds = $state.raw([]);
+
+  /** The song's lyrics as they were saved, when some line has other readings to choose from. */
+  #readings = null;
+  /** This play's luck: which reading of such a line shows (lyricsFormat.js pickReadings). */
+  #toss = Math.random();
+  #clock = 0;
 
   #listAt = 0;
   #listRequest = null;
@@ -179,9 +187,24 @@ class LyricsStore {
   #show(trackId, lyrics, source) {
     if (this.trackId !== trackId) return;
     // A song with no voice has breakpoints and no lines: nothing to show, a show to run
-    this.current = lyrics && lyrics.lines.length ? splitLongLines(lyrics) : null;
+    this.#readings = lyrics && lyrics.lines.some((line) => line.o) ? lyrics : null;
+    this.current = lyrics && lyrics.lines.length ? splitLongLines(pickReadings(lyrics, this.#toss)) : null;
     this.breaks = (lyrics && lyrics.b) || [];
     this.source = lyrics ? source : "";
+  }
+
+  /**
+   * Told where the song is at each tick of the player's clock (those come in a
+   * hidden tab too, where no frame is drawn). When the song has started again,
+   * a line with more than one reading is tossed for again.
+   * @param {number} seconds
+   */
+  follow(seconds) {
+    const restarted = seconds < this.#clock && seconds <= RESTART_WINDOW_S;
+    this.#clock = seconds;
+    if (!restarted || !this.#readings) return;
+    this.#toss = Math.random();
+    this.current = splitLongLines(pickReadings(this.#readings, this.#toss));
   }
 
   /**
@@ -189,6 +212,7 @@ class LyricsStore {
    * @param {string | null} trackId
    */
   async load(trackId) {
+    if (trackId !== this.trackId) this.#toss = Math.random();
     this.trackId = trackId;
     // A page left open for hours still hears of lyrics published since: asked at most once in a while
     this.refreshList();

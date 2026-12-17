@@ -8,6 +8,10 @@
  * along), each line has an id so the list can be keyed, and a line may start
  * a new verse (a blank row before it, when the lines are written as text).
  *   [{ id, words: [{ t: seconds | null, x: "word" }], e: seconds | null, gap: boolean }]
+ * A line's other readings (lyricsFormat.js `o`) are not edited here, only kept:
+ * `others` holds them timed from the line's start, so they move with the line.
+ * Cutting a line in two or joining it to the next drops them; lines written
+ * over (Write) keep them through keepReadings().
  * toLyrics() turns it back into the shape everything else reads and writes.
  *
  * A song's breakpoints (the moments the visualizer moves on to its next
@@ -27,7 +31,7 @@ const VERSE_PAUSE_S = 2.5;
 const BREAK_MIN_GAP_S = 0.1;
 
 /** @typedef {{ t: number | null, x: string }} Word */
-/** @typedef {{ id: number, words: Word[], e: number | null, gap: boolean }} Line - gap: a new verse starts here */
+/** @typedef {{ id: number, words: Word[], e: number | null, gap: boolean, others?: [number, string][][] }} Line - gap: a new verse starts here */
 /** @typedef {{ li: number, wi: number }} Spot - a word's place: line index, word index */
 
 let nextLineId = 1;
@@ -96,7 +100,11 @@ export function rowsFromText(text) {
 /** @param {import("../../../lib/lyricsFormat.js").Lyrics | null} lyrics @returns {Line[]} */
 export function linesFromLyrics(lyrics) {
   if (!lyrics) return [];
-  return lyrics.lines.map((line) => makeLine(line.w.map((word) => ({ t: word[0], x: word[1] })), line.e));
+  return lyrics.lines.map((line) => {
+    const made = makeLine(line.w.map((word) => ({ t: word[0], x: word[1] })), line.e);
+    if (line.o) made.others = line.o.map((reading) => reading.map((word) => [roundTime(word[0] - line.w[0][0]), word[1]]));
+    return made;
+  });
 }
 
 /**
@@ -115,12 +123,14 @@ export function linesFromText(text) {
 /**
  * The working copy as it is stored on the device: times may still be null.
  * @param {Line[]} lines
- * @returns {{ w: [number | null, string][], e: number | null, g?: 1 }[]} g: a new verse starts here
+ * @returns {{ w: [number | null, string][], e: number | null, g?: 1, o?: [number, string][][] }[]}
+ *   g: a new verse starts here; o: the line's other readings, timed from its start
  */
 export function linesToStored(lines) {
   return lines.map((line) => {
     const stored = { w: line.words.map((word) => [word.t, word.x]), e: line.e };
     if (line.gap) stored.g = 1;
+    if (line.others) stored.o = line.others;
     return stored;
   });
 }
@@ -131,13 +141,17 @@ export function linesFromStored(stored) {
   const isTime = (value) => typeof value === "number" && isFinite(value) && value >= 0;
   return stored
     .filter((line) => line && Array.isArray(line.w))
-    .map((line) => makeLine(
-      line.w
-        .filter((word) => Array.isArray(word) && typeof word[1] === "string" && word[1])
-        .map((word) => ({ t: isTime(word[0]) ? word[0] : null, x: word[1] })),
-      isTime(line.e) ? line.e : null,
-      line.g === 1,
-    ))
+    .map((line) => {
+      const made = makeLine(
+        line.w
+          .filter((word) => Array.isArray(word) && typeof word[1] === "string" && word[1])
+          .map((word) => ({ t: isTime(word[0]) ? word[0] : null, x: word[1] })),
+        isTime(line.e) ? line.e : null,
+        line.g === 1,
+      );
+      if (Array.isArray(line.o) && line.o.every((reading) => Array.isArray(reading) && reading.every(Array.isArray))) made.others = line.o;
+      return made;
+    })
     .filter((line) => line.words.length);
 }
 
@@ -152,6 +166,26 @@ function lastWordTime(line) {
   let last = null;
   for (const word of line.words) if (word.t !== null && (last === null || word.t > last)) last = word.t;
   return last;
+}
+
+/**
+ * Hands the other readings of the old lines to the lines written in their
+ * place: the one that starts and ends on the same words' times.
+ * @param {Line[]} before
+ * @param {Line[]} after - changed in place
+ * @returns {number} how many lines' readings found no place
+ */
+export function keepReadings(before, after) {
+  let lost = 0;
+  for (const old of before) {
+    if (!old.others) continue;
+    const start = lineStart(old);
+    const last = lastWordTime(old);
+    const heir = after.find((line) => !line.others && lineStart(line) === start && lastWordTime(line) === last);
+    if (heir) heir.others = old.others;
+    else lost++;
+  }
+  return lost;
 }
 
 /**
@@ -183,15 +217,19 @@ export function lineEnd(lines, li) {
 export function toLyrics(lines, breaks = []) {
   const out = [];
   lines.forEach((line, li) => {
-    let last = lineStart(line);
-    if (last === null) return;
+    const start = lineStart(line);
+    if (start === null) return;
+    let last = start;
     const words = [];
     for (const word of line.words) {
       const text = word.x.trim();
       if (word.t !== null) last = word.t;
       if (text) words.push([last, text]);
     }
-    if (words.length) out.push({ w: words, e: lineEnd(lines, li) });
+    if (!words.length) return;
+    const timed = { w: words, e: lineEnd(lines, li) };
+    if (line.others) timed.o = line.others.map((reading) => reading.map((word) => [Math.max(0, start + word[0]), word[1]]));
+    out.push(timed);
   });
   return cleanLyrics({ v: LYRICS_VERSION, lines: out, b: breaks });
 }
@@ -330,6 +368,7 @@ export function splitLine(lines, spot) {
   const tail = makeLine(line.words.slice(spot.wi), line.e);
   line.words = line.words.slice(0, spot.wi);
   line.e = null;
+  delete line.others;
   lines.splice(spot.li + 1, 0, tail);
   return true;
 }
@@ -345,6 +384,7 @@ export function joinLines(lines, li) {
   const next = lines[li + 1];
   lines[li].words = lines[li].words.concat(next.words);
   lines[li].e = next.e;
+  delete lines[li].others;
   lines.splice(li + 1, 1);
   return true;
 }
@@ -370,8 +410,15 @@ export function addWordAfter(lines, spot) {
 export function deleteWord(lines, spot) {
   const line = lines[spot.li];
   if (!line) return;
+  const before = lineStart(line);
   line.words.splice(spot.wi, 1);
-  if (!line.words.length) lines.splice(spot.li, 1);
+  if (!line.words.length) {
+    lines.splice(spot.li, 1);
+    return;
+  }
+  // The other readings are timed from the line's start: when that moves, they stay where they were
+  const moved = before === null ? 0 : before - (lineStart(line) ?? before);
+  if (line.others && moved) line.others = line.others.map((reading) => reading.map((word) => [roundTime(word[0] + moved), word[1]]));
 }
 
 /**

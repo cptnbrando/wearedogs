@@ -86,6 +86,11 @@
     if (track && track.id !== lyrics.trackId) lyrics.load(track.id);
   });
 
+  // A song started again tosses again for its lines with more than one reading
+  $effect(() => {
+    lyrics.follow(audioCore.currentTime);
+  });
+
   // The pane gives a phone-sized bar its corner only while it has words to show
   $effect(() => {
     singing = phoneBar && !!lines;

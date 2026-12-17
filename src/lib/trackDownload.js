@@ -10,8 +10,8 @@
 
 /** The artist whose vocal mixes can be downloaded. */
 const VOCAL_DOWNLOAD_ARTIST = "DOGS";
-/** Songs whose download is always the vocal mix, whatever the switch says (Polyphia's G.O.A.T., SLOW ft. DOGS). */
-const VOCALS_ONLY_TRACK_IDS = ["goat", "slow"];
+/** Songs whose download is always the vocal mix, whatever the switch says (Viper, whose instrumental is Polyphia's G.O.A.T., and SLOW ft. DOGS). */
+const VOCALS_ONLY_TRACK_IDS = ["viper", "slow"];
 const LABEL_INSTRUMENTAL = "Download instrumental";
 const LABEL_VOCALS = "Download vocal mix";
 const LABEL_TRACK = "Download track";

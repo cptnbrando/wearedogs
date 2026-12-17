@@ -219,18 +219,19 @@ export const fullLibrary = [
     attrib:"https://dominicfike.com/",
     public: false
   },
+  // Over Polyphia's G.O.A.T.: `attrib` credits the band behind the music
   {
-    id: "goat",
-    title: "G.O.A.T.",
-    artist: "Polyphia",
-    album: "New Levels New Devils",
-    cover: "https://data.wearedogs.net/img/covers/2026/goat.webp",
-    altCover: "https://data.wearedogs.net/img/covers/2026/goat.png",
-    src: "https://data.wearedogs.net/music/2026/goat.mp3",
-    instrumental: "https://data.wearedogs.net/music/2026/goat-ins.mp3",
+    id: "viper",
+    title: "Viper",
+    artist: "DOGS",
+    album: "DOGS RUN THE WORLD",
+    cover: "https://data.wearedogs.net/img/covers/2026/viper.webp",
+    altCover: "https://data.wearedogs.net/img/covers/2026/viper.jpg",
+    src: "https://data.wearedogs.net/music/2026/viper.mp3",
+    instrumental: "https://data.wearedogs.net/music/2026/viper-ins.mp3",
     dateAdded: "2026-09-15T01:26:33-05:00",
-    year: 2018,
-    genre: "Rock",
+    year: 2026,
+    genre: "Hip-Hop",
     attrib: "https://polyphia.com/",
     public: true
   },
@@ -260,6 +261,7 @@ export const fullLibrary = [
     dateAdded: "2026-11-25T04:30:00-06:00",
     year: 2026,
     genre: "Hip-Hop",
+    attrib: "https://www.maryjblige.com/",
     public: true
   },
   // Also in the catalog on the data host, which is where it is kept up to date:
@@ -278,6 +280,7 @@ export const fullLibrary = [
     dateAdded: "2026-11-25T06:03:09-06:00",
     year: 2026,
     genre: "Hip-Hop",
+    attrib: "https://glassbeams.bandcamp.com/",
     public: true
   },
   {
@@ -299,7 +302,7 @@ export const fullLibrary = [
 ];
 
 /** Ids that tracks used to have. A /music/<old id> link still opens the song. */
-export const RENAMED_TRACK_IDS = { "gta6-freestyle": "gta6" };
+export const RENAMED_TRACK_IDS = { "gta6-freestyle": "gta6", goat: "viper" };
 
 /**
  * @param {string | null} id - a track id from a link
