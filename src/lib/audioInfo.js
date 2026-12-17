@@ -11,6 +11,7 @@
  */
 import { fileSource, isMp4Family, probeMp4Audio } from "./mp4Audio.js";
 import { parseFrame, samplesPerFrame } from "./mp3Frames.js";
+import { amrInfo } from "./amr/amrCodec.js";
 
 const ascii = (u8, o, n) => String.fromCharCode(...u8.subarray(o, o + n));
 const u16le = (u8, o) => u8[o] | (u8[o + 1] << 8);
@@ -172,6 +173,8 @@ export async function probeAudioInfo(file) {
     if (magic === "RIFF" && ascii(head, 8, 4) === "AVI ") return probeAvi(await read(file, 0, 262144));
     if (magic === "fLaC") return probeFlac(head, file.size);
     if (magic === "OggS") return probeOgg(head);
+    const amr = amrInfo(head);
+    if (amr) return info(amr.codec, amr.sampleRate, amr.channels, amr.kbps);
     if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) {
       return probeMatroska(await read(file, 0, 1048576));
     }

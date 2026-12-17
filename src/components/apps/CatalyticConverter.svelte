@@ -59,6 +59,7 @@
   } from "../../lib/mp4Audio.js";
   import { probeAudioInfo } from "../../lib/audioInfo.js";
   import { nearestMp3Rate } from "../../lib/mp3Pool.js";
+  import { AMR_MIME, isAmrFile, decodeAmrFile } from "../../lib/amr/amr.js";
   import { findLivePhotoVideo } from "../../lib/livePhoto.js";
   import {
     convertImage,
@@ -205,11 +206,27 @@
 
   // Which outputs each control actually affects. Only MP3 is re-encoded at a
   // chosen bitrate (AAC is a straight stream copy; M4A / WEBM keep the source
-  // bytes), and only MP3 and WAV are rendered at a chosen sample rate.
-  const AUDIO_OUTPUTS = ["mp3", "wav", "m4a", "aac", "webm"];
+  // bytes; AMR has one setting), and only MP3 and WAV are rendered at a chosen
+  // sample rate.
+  const AUDIO_OUTPUTS = ["mp3", "wav", "m4a", "aac", "webm", "amr"];
+  const VIDEO_OUTPUTS = ["mp4", "mov", "mkv", "avi"];
+  // File extensions that open as audio. AMR (.amr, and wideband .awb) is the
+  // one the browser can't read by itself: src/lib/amr decodes it.
+  const AUDIO_EXTENSIONS = ["mp3", "wav", "m4a", "ogg", "aac", "webm", "amr", "awb"];
+  const AMR_INPUTS = ["amr", "awb"];
+  // What an AMR file can become: the outputs written from its decoded sound.
+  // M4A, AAC and WEBM hand over the source's own bytes, which here are AMR.
+  const AMR_AUDIO_OUTPUTS = ["mp3", "wav"];
+  const AMR_FILE_OUTPUTS = [...AMR_AUDIO_OUTPUTS, ...VIDEO_OUTPUTS];
+  const AMR_OUTPUT_HINT = "AMR is phone-call audio: 8 kHz mono at 12.2 kbps. Made for speech, rough on music.";
   const BITRATE_OUTPUTS = ["mp3"];
   const SAMPLE_RATE_OUTPUTS = ["mp3", "wav"];
   const MP3_BITRATES = [320, 256, 224, 192, 160, 128, 112, 96, 64];
+  // The encoder's ceilings at low sample rates (an AMR file is 8 kHz)
+  const MP3_BITRATE_CAPS = [
+    { upTo: 12000, kbps: 64 },
+    { upTo: 24000, kbps: 160 },
+  ];
   const SAMPLE_RATES = [48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000];
   const kHz = (rate) => `${+(rate / 1000).toFixed(3)} kHz`;
 
@@ -259,15 +276,16 @@
     return options;
   });
 
-  // MP3 only exists at certain rates, and its low-rate flavour tops out at 160 kbps
+  // What the chosen outputs will do to the sound: AMR is a phone line, and MP3
+  // only exists at certain rates, with a lower bitrate ceiling at the low ones
   let audioHint = $derived.by(() => {
-    if (!bitrateTargets.includes("mp3")) return "";
+    const notes = audioTargets.includes("amr") ? [AMR_OUTPUT_HINT] : [];
     const rate = audioSampleRate === "keep" ? (isBulkMode ? 0 : inputAudio?.sampleRate || 0) : +audioSampleRate;
-    if (!rate) return "";
+    if (!bitrateTargets.includes("mp3") || !rate) return notes.join(" ");
     const mp3Rate = nearestMp3Rate(rate);
-    const notes = [];
     if (mp3Rate !== rate) notes.push(`MP3 can't be ${kHz(rate)} — the MP3 will be ${kHz(mp3Rate)}.`);
-    if (mp3Rate <= 24000 && +audioBitrate > 160) notes.push(`At ${kHz(mp3Rate)} an MP3 tops out at 160 kbps.`);
+    const cap = MP3_BITRATE_CAPS.find((c) => mp3Rate <= c.upTo);
+    if (cap && +audioBitrate > cap.kbps) notes.push(`At ${kHz(mp3Rate)} an MP3 tops out at ${cap.kbps} kbps.`);
     return notes.join(" ");
   });
 
@@ -281,8 +299,8 @@
   // Available output formats based on detected type
   const formatMap = {
     image: ["png", "jpg", "webp", "avif", "svg", "ico"],
-    audio: ["mp3", "wav", "m4a", "aac", "webm", "mp4", "mov", "mkv", "avi"],
-    video: ["mp4", "mov", "mkv", "avi", "mp3", "wav", "m4a", "aac", "webm"],
+    audio: [...AUDIO_OUTPUTS, ...VIDEO_OUTPUTS],
+    video: [...VIDEO_OUTPUTS, ...AUDIO_OUTPUTS],
     data: ["dog", "json", "js", "yml", "ts", "md"],
     rom: N64_FORMATS,
     document: DOCUMENT_OUTPUTS,
@@ -315,12 +333,17 @@
       ? [...formatMap.image, ...LIVE_FORMATS]
       : formatMap[type];
 
+  // The audio formats on offer for an audio file: AMR has a shorter list
+  let audioChoices = $derived(AMR_INPUTS.includes(inputFormat) ? AMR_AUDIO_OUTPUTS : AUDIO_OUTPUTS);
+
   let availableFormats = $derived(
     fileType === "image"
       ? [...(stillDecodable ? formatMap.image : []), ...(liveVideo ? LIVE_FORMATS : [])]
-      : fileType
-        ? formatMap[fileType] || []
-        : [],
+      : fileType === "audio"
+        ? [...audioChoices, ...VIDEO_OUTPUTS]
+        : fileType
+          ? formatMap[fileType] || []
+          : [],
   );
 
   let formatGroups = $derived(
@@ -342,12 +365,12 @@
             {
               name: "Audio Formats",
               color: "#00ffff",
-              formats: ["mp3", "wav", "m4a", "aac", "webm"],
+              formats: audioChoices,
             },
             {
               name: "Video Formats",
               color: "#a855f7",
-              formats: ["mp4", "mov", "mkv", "avi"],
+              formats: VIDEO_OUTPUTS,
             },
           ]
         : fileType === "video"
@@ -355,12 +378,12 @@
               {
                 name: "Video Formats",
                 color: "#a855f7",
-                formats: ["mp4", "mov", "mkv", "avi"],
+                formats: VIDEO_OUTPUTS,
               },
               {
                 name: "Audio Formats",
                 color: "#00ffff",
-                formats: ["mp3", "wav", "m4a", "aac", "webm"],
+                formats: AUDIO_OUTPUTS,
               },
             ]
           : fileType === "data"
@@ -542,11 +565,11 @@
     if (conversionStatus !== "idle" || !file) return;
     if (editingInput || ["TEXTAREA", "INPUT"].includes(document.activeElement?.tagName)) return;
 
-    // Numbers 1-9 to select formats
-    const num = parseInt(e.key);
-    if (!isNaN(num) && num >= 1 && num <= 9 && availableFormats[num - 1]) {
-      selectedFormats = [availableFormats[num - 1]];
-      selectionAnchor = availableFormats[num - 1];
+    // Numbers select formats: 1-9, then 0 for the tenth
+    const slot = /^[0-9]$/.test(e.key) ? (Number(e.key) + 9) % 10 : -1;
+    if (availableFormats[slot]) {
+      selectedFormats = [availableFormats[slot]];
+      selectionAnchor = availableFormats[slot];
     } else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       const active = document.activeElement;
       if (active && active.classList.contains("format-opt-btn")) {
@@ -828,6 +851,8 @@
 
   // Thrown when a conversion needs decoded audio and there is none.
   function missingAudioError(decodeErr, f, type) {
+    // the AMR codec's own errors already say what went wrong
+    if (decodeErr?.name?.startsWith("Amr")) return decodeErr;
     const tooBig = decodeErr && isReadFailure(decodeErr);
     const err = new Error(
       tooBig
@@ -850,9 +875,11 @@
    * context it runs on, so an ordinary AudioContext turns every file into the
    * sound card's rate — a 44.1 kHz song came back as 48 kHz, and "keep the
    * original rate" didn't. An offline context AT the file's rate leaves the
-   * audio as it is.
+   * audio as it is. AMR never reaches the browser's decoder, which can't read
+   * it: src/lib/amr does.
    */
   async function decodeWholeFile(f, info) {
+    if (await isAmrFile(f)) return decodeAmrFile(f);
     const bytes = await f.arrayBuffer();
     const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     let ctx = null;
@@ -1069,7 +1096,7 @@
       }
     } else if (
       file.type.startsWith("audio/") ||
-      ["mp3", "wav", "m4a", "ogg", "aac", "webm"].includes(ext)
+      AUDIO_EXTENSIONS.includes(ext)
     ) {
       fileType = "audio";
       inputFormat = ext;
@@ -1083,6 +1110,8 @@
       const probed = await probeAudioInfo(mine);
       if (file !== mine) return; // another file was dropped meanwhile
       inputAudio = probed;
+      // AMR under some other name still gets AMR's list of outputs
+      if (probed?.codec.startsWith("AMR") && !AMR_INPUTS.includes(ext)) inputFormat = AMR_INPUTS[0];
 
       // Load audio data in background for actual WAV encoding if needed
       // (big files skip this and are decoded at conversion time instead)
@@ -1372,9 +1401,7 @@
           );
           resultFileName = `${originalBase}.${currentFormat}`;
         } else if (fileType === "audio") {
-          const isTargetVideo = ["mp4", "mov", "mkv", "avi"].includes(
-            currentFormat,
-          );
+          const isTargetVideo = VIDEO_OUTPUTS.includes(currentFormat);
           // Large-file path first (big .m4a): reads the audio straight off disk
           if (!isTargetVideo) {
             resultBlob = await tryStreamAudio(file, currentFormat, audioBuffer, audioSettings, onPct);
@@ -1403,6 +1430,11 @@
               },
             );
           } else {
+            // AMR in or out is always written from decoded sound: without it
+            // there is nothing to hand over
+            if (!audioBuffer && (currentFormat === "amr" || AMR_INPUTS.includes(inputFormat))) {
+              throw missingAudioError(audioDecodeError, file, fileType);
+            }
             resultBlob = await convertAudio(
               file,
               audioBuffer,
@@ -1440,9 +1472,7 @@
           );
           resultFileName = `${originalBase}.${currentFormat}`;
         } else if (fileType === "video") {
-          const isTargetAudio = ["mp3", "wav", "m4a", "aac", "webm"].includes(
-            currentFormat,
-          );
+          const isTargetAudio = AUDIO_OUTPUTS.includes(currentFormat);
           if (isTargetAudio) {
             // Large-file path first: reads only the audio samples off disk
             resultBlob = await tryStreamAudio(file, currentFormat, audioBuffer, audioSettings, onPct);
@@ -1498,6 +1528,8 @@
         } else if (t.startsWith("video/")) {
           item.kind = "video";
           item.url = URL.createObjectURL(item.blob);
+        } else if (t === AMR_MIME && !document.createElement("audio").canPlayType(t)) {
+          item.kind = "unplayable"; // AMR plays in Safari and nowhere else
         } else if (t.startsWith("audio/")) {
           item.kind = "audio";
           item.url = URL.createObjectURL(item.blob);
@@ -1707,9 +1739,7 @@
               ["png", "jpg", "jpeg", "webp", "gif", "avif", "svg"].includes(ext)
             ) {
               mime = `image/${ext === "jpg" || ext === "jpeg" ? "jpeg" : ext}`;
-            } else if (
-              ["mp3", "wav", "m4a", "aac", "webm", "ogg"].includes(ext)
-            ) {
+            } else if (AUDIO_EXTENSIONS.includes(ext)) {
               mime = `audio/${ext}`;
             } else if (["mp4", "mov", "mkv", "avi"].includes(ext)) {
               mime = `video/${ext}`;
@@ -1758,7 +1788,7 @@
       let type = "unsupported";
       if (["png", "jpg", "jpeg", "webp", "gif", "avif", "svg", "ico", "heic", "heif"].includes(ext)) {
         type = "image";
-      } else if (["mp3", "wav", "m4a", "ogg", "aac", "webm"].includes(ext)) {
+      } else if (AUDIO_EXTENSIONS.includes(ext)) {
         type = "audio";
       } else if (["mp4", "mov", "mkv", "avi"].includes(ext)) {
         type = "video";
@@ -1786,6 +1816,7 @@
         file: f,
         fileType: type,
         inputFormat: inputFmt,
+        amr: type === "audio" && AMR_INPUTS.includes(ext),
         outputFormats: outputFmts,
         status: "idle",
         errorMsg: "",
@@ -1932,10 +1963,13 @@
               URL.revokeObjectURL(tempUrl);
             }
           } else if (item.fileType === "audio" || item.fileType === "video") {
-            const isTargetVideo = ["mp4", "mov", "mkv", "avi"].includes(fmt);
-            const isTargetAudio = ["mp3", "wav", "m4a", "aac", "webm"].includes(
-              fmt,
-            );
+            const isTargetVideo = VIDEO_OUTPUTS.includes(fmt);
+            const isTargetAudio = AUDIO_OUTPUTS.includes(fmt);
+            if (item.amr && !AMR_FILE_OUTPUTS.includes(fmt)) {
+              const err = new Error(`An AMR file converts to ${upperList(AMR_FILE_OUTPUTS)}, not ${fmt.toUpperCase()}.`);
+              err.name = "AmrOutputNotOffered";
+              throw err;
+            }
 
             if (item.fileType === "audio" && isTargetVideo) {
               await ensureBulkBuffer();
@@ -1973,6 +2007,10 @@
               resultBlob = await bulkStream(fmt, fi);
               if (!resultBlob) {
                 await ensureBulkBuffer();
+                // AMR in or out is always written from decoded sound
+                if (!bulkAudioBuffer && (fmt === "amr" || item.amr)) {
+                  throw missingAudioError(bulkDecodeError, item.file, item.fileType);
+                }
                 resultBlob = await convertAudio(
                   item.file,
                   bulkAudioBuffer,
@@ -2096,7 +2134,9 @@
     const fmts = batchFormatsFor(type).filter(Boolean);
     for (const bf of bulkFiles) {
       if (bf.fileType === type && bf.status !== "done") {
-        bf.outputFormats = [...fmts];
+        // An AMR file keeps what it had when none of the batch's choices suit it
+        const suited = bf.amr ? fmts.filter((f) => AMR_FILE_OUTPUTS.includes(f)) : fmts;
+        if (!bf.amr || suited.length) bf.outputFormats = [...suited];
       }
     }
   }
@@ -2202,7 +2242,7 @@
     type="file"
     id="file-input"
     class="hidden"
-    accept={`image/*,audio/*,video/*,.zip,.dog,.json,.yml,.yaml,.ts,.js,.z64,.v64,.n64,${DOCUMENT_ACCEPT}`}
+    accept={`image/*,audio/*,video/*,.amr,.awb,.zip,.dog,.json,.yml,.yaml,.ts,.js,.z64,.v64,.n64,${DOCUMENT_ACCEPT}`}
     multiple
     onchange={handleFileSelect}
   />
@@ -2481,7 +2521,7 @@ dog 2 flow=line fs=2space kv=space block=track case=any punct=none bools=10</pre
                     class="format-selector"
                     disabled={isConvertingBulk || item.status === "done"}
                   >
-                    {#each formatMap[item.fileType] || [] as fmt}
+                    {#each item.amr ? AMR_FILE_OUTPUTS : formatMap[item.fileType] || [] as fmt}
                       <option value={fmt}>{fmt.toUpperCase()}</option>
                     {/each}
                   </select>
@@ -2659,9 +2699,9 @@ dog 2 flow=line fs=2space kv=space block=track case=any punct=none bools=10</pre
         </div>
         <h3>Drop file or click to select</h3>
         <p class="upload-sub">
-          Supports JPG, PNG, WEBP, AVIF, SVG, ICO, MP3, WAV, M4A, AAC, WEBM, MP4,
-          MOV, MKV, AVI, DOCX, PDF, ODT, RTF, HTML, TXT, DOC, DOG, JSON, YML,
-          TS, JS, MD, Z64, V64, N64
+          Supports JPG, PNG, WEBP, AVIF, SVG, ICO, MP3, WAV, M4A, AAC, WEBM, AMR,
+          MP4, MOV, MKV, AVI, DOCX, PDF, ODT, RTF, HTML, TXT, DOC, DOG, JSON,
+          YML, TS, JS, MD, Z64, V64, N64
         </p>
       </div>
 
@@ -2737,6 +2777,11 @@ dog 2 flow=line fs=2space kv=space block=track case=any punct=none bools=10</pre
               <span
                 class="px-1.5 py-0.5 rounded bg-white/5 font-mono text-[10px]"
                 >WEBM</span
+              >
+              <span class="text-white/30 font-mono">➔</span>
+              <span
+                class="px-1.5 py-0.5 rounded bg-white/5 font-mono text-[10px]"
+                >AMR</span
               >
             </div>
           </div>
@@ -2961,6 +3006,16 @@ dog 2 flow=line fs=2space kv=space block=track case=any punct=none bools=10</pre
                 />
               {:else if item.kind === "audio" && item.url}
                 <audio controls src={item.url} class="w-full h-8"></audio>
+              {:else if item.kind === "unplayable"}
+                <div
+                  class="w-full flex items-center gap-2 text-[10px] 2xl:text-xs font-mono text-[#00ffff]/80 bg-black/30 rounded p-2"
+                >
+                  <FileAudio size={14} class="shrink-0" />
+                  <span
+                    >{item.name.split(".").pop().toUpperCase()} audio · this browser
+                    can't play it back, the file is fine</span
+                  >
+                </div>
               {:else if item.kind === "video" && item.url}
                 <!-- svelte-ignore a11y_media_has_caption -->
                 <video
@@ -3711,7 +3766,7 @@ dog 2 flow=line fs=2space kv=space block=track case=any punct=none bools=10</pre
                           onpointerleave={(e) =>
                             handleFormatPointerUp(format, e)}
                         >
-                          <span class="format-num">{index + 1}</span>
+                          <span class="format-num">{(index + 1) % 10}</span>
                           <span class="format-label"
                             >{format.toUpperCase()}</span
                           >
@@ -3727,7 +3782,7 @@ dog 2 flow=line fs=2space kv=space block=track case=any punct=none bools=10</pre
               >
                 <div class="flex items-center gap-1.5 text-white/55">
                   <Keyboard size={12} />
-                  <span>Press [1-9] or Arrow keys + Enter to select.</span>
+                  <span>Press a number or Arrow keys + Enter to select.</span>
                 </div>
                 <div
                   class="flex flex-col gap-0.5 mt-1 text-[9px] text-white/30"

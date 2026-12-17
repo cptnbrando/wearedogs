@@ -4,6 +4,7 @@
  */
 import { encodeMp3, nearestMp3Rate } from "./mp3Pool.js";
 import { cropRect, NO_CROP } from "./imageCrop.js";
+import { AMR_RATE, encodeAmrBlob } from "./amr/amr.js";
 
 // ICO: one PNG image behind a 22-byte header (6-byte ICONDIR + 16-byte entry).
 // Read by every browser and Windows Vista+. An entry is 256 px at most
@@ -15,12 +16,13 @@ const ICO_BITS_PER_PIXEL = 32;
  * Resamples an AudioBuffer to a target sample rate.
  * @param {AudioBuffer} buffer
  * @param {number} targetSampleRate
+ * @param {number} [channels] - fewer than the buffer has folds them down (1 = mono)
  * @returns {Promise<AudioBuffer>}
  */
-export async function resampleAudioBuffer(buffer, targetSampleRate) {
-  if (buffer.sampleRate === targetSampleRate) return buffer;
+export async function resampleAudioBuffer(buffer, targetSampleRate, channels = buffer.numberOfChannels) {
+  if (buffer.sampleRate === targetSampleRate && buffer.numberOfChannels === channels) return buffer;
   const offlineCtx = new OfflineAudioContext(
-    buffer.numberOfChannels,
+    channels,
     Math.max(1, Math.ceil(buffer.duration * targetSampleRate)),
     targetSampleRate
   );
@@ -121,6 +123,17 @@ export async function bufferToMp3(buffer, kbps, onProgress) {
   const planes = [];
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) planes.push(buffer.getChannelData(ch));
   return encodeMp3(downmixToStereo(planes), buffer.sampleRate, kbps, onProgress);
+}
+
+/**
+ * Encodes an AudioBuffer to AMR: phone-call audio, always 8 kHz mono.
+ * @param {AudioBuffer} buffer
+ * @param {(fraction:number)=>void} [onProgress]
+ * @returns {Promise<Blob>}
+ */
+export async function bufferToAmr(buffer, onProgress) {
+  const mono = await resampleAudioBuffer(buffer, AMR_RATE, 1);
+  return encodeAmrBlob(mono.getChannelData(0), onProgress);
 }
 
 /**
@@ -226,7 +239,7 @@ function pngToIco(png, width, height) {
  * Converts audio buffer or wraps original file to targeted format/sample rate.
  * @param {File} file 
  * @param {AudioBuffer} audioBuffer 
- * @param {string} outputFormat - 'mp3' | 'wav' | 'm4a'
+ * @param {string} outputFormat - 'mp3' | 'wav' | 'amr' | 'm4a' | 'aac' | 'webm'
  * @param {string|number} audioSampleRate - 'keep' | sample rate number
  * @param {number} kbps - MP3 bitrate (only MP3 has one to choose)
  * @param {(fraction:number)=>void} [onProgress] - real encode progress, 0..1
@@ -247,6 +260,10 @@ export async function convertAudio(file, audioBuffer, outputFormat, audioSampleR
 
   if (outputFormat === "mp3" && bufferToEncode) {
     return await bufferToMp3(bufferToEncode, Number(kbps) || 320, onProgress);
+  }
+
+  if (outputFormat === "amr" && audioBuffer) {
+    return await bufferToAmr(audioBuffer, onProgress);
   }
 
   let mimeType = "audio/mpeg";
