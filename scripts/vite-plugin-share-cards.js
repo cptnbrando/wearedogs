@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { CAMPAIGN_ALIASES } from "../src/lib/campaignAliases.js";
 import { APP_SHORT_URLS } from "../src/lib/appShortUrls.js";
 import { fullLibrary, RENAMED_TRACK_IDS } from "../src/data/music/tracks.js";
 
@@ -411,22 +410,10 @@ export default function shareCards(options = {}) {
         fs.writeFileSync(path.join(base, entity.id, "index.html"), html, "utf8");
         fs.writeFileSync(path.join(base, `${entity.id}.html`), html, "utf8");
         written.push(routePath);
-
-        // Campaign short urls (/thc, /doja, …) get the same card at the top
-        // level. The canonical/og:url baked in above still points at the
-        // /store/campaign/<id> page, so crawlers consolidate the aliases onto
-        // one URL instead of seeing ten duplicates.
-        for (const [alias, campaignId] of Object.entries(CAMPAIGN_ALIASES)) {
-          if (campaignId !== entity.id) continue;
-          fs.mkdirSync(path.join(outDir, alias), { recursive: true });
-          fs.writeFileSync(path.join(outDir, alias, "index.html"), html, "utf8");
-          fs.writeFileSync(path.join(outDir, `${alias}.html`), html, "utf8");
-          written.push(alias);
-        }
       }
 
       // Toolbox apps: /apps/<slug> plus its short urls, all canonical to the
-      // /apps/<slug> page for the same reason the campaign aliases are.
+      // /apps/<slug> page, so crawlers consolidate the aliases onto one URL.
       for (const [app, card] of Object.entries(APP_CARDS)) {
         const html = renderCard(baseHtml, {
           title: `${card.title} — DOGS`,

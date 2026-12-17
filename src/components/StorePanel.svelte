@@ -27,7 +27,6 @@
     onClose,
     initialCampaignId = $bindable(null),
     initialProductId = $bindable(null),
-    initialStatsTab = $bindable(null),
     depth = $bindable(0),
   } = $props();
 
@@ -1956,21 +1955,6 @@
 
   let mapSlideIdx = $derived(campaignMedia.findIndex((m) => m.type === "map"));
 
-  /**
-   * A /stats/<tab> deep link has to land on the map slide before the map can
-   * open its sheet — the carousel only mounts the active slide. Runs once the
-   * campaign's media is actually assembled.
-   */
-  $effect(() => {
-    if (!initialStatsTab || mapSlideIdx < 0) return;
-    untrack(() => {
-      if (activeImageIdx !== mapSlideIdx) {
-        scrollDirection = activeImageIdx > mapSlideIdx ? -1 : 1;
-        activeImageIdx = mapSlideIdx;
-      }
-    });
-  });
-
   /** Bring the lawmaker map into view in the carousel. */
   function jumpToMap() {
     if (mapSlideIdx < 0) return;
@@ -2772,8 +2756,6 @@
                             title={`${lawmakers.length} 🐘🫏`}
                             saleMode={saleActive}
                             {copMode}
-                            bind:initialStatsTab
-                            campaignId={selectedCampaign?.id}
                             letters={campaignLetters}
                             onOpenLetter={showLetter}
                             isFullscreen={isMapFullscreen}

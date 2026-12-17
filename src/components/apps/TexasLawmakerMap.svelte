@@ -63,10 +63,6 @@
     // map trades its palette for police red & blue. Applied on top of
     // saleMode — the tx-cop overrides win while both classes are present.
     copMode = false,
-    // A /stats/<tab> deep link. Consumed once on arrival, then cleared so
-    // closing the sheet doesn't immediately re-open it.
-    initialStatsTab = $bindable(null),
-    campaignId = null,
     // The campaign's correspondence (resolved letter objects). Offices that
     // wrote back get a ✉️ on their roster row; onOpenLetter shows the reply.
     letters = [],
@@ -196,70 +192,6 @@
 
   /** Which page of the stats sheet is open. */
   let statsTab = $state("money");
-
-  /* ------------------------------------------------------------------ */
-  /* /stats/<tab> deep links                                             */
-  /* ------------------------------------------------------------------ */
-
-  /** Tab id → the URL slug it is shareable at. */
-  const STATS_TAB_SLUGS = {
-    money: "money",
-    reps: "representation",
-    health: "health",
-    why: "why",
-  };
-
-  // Open on arrival, then clear the request so the sheet can be closed.
-  $effect(() => {
-    const want = initialStatsTab;
-    if (!want || !STATS_TAB_SLUGS[want]) return;
-    statsTab = want;
-    showStats = true;
-    initialStatsTab = null;
-  });
-
-  /**
-   * Keep the address bar on the open tab so any view is shareable, without
-   * touching the campaign's own history entry — replaceState only, so Back
-   * still leaves the store rather than walking the tab strip.
-   */
-  function syncStatsUrl() {
-    if (typeof window === "undefined" || !campaignId) return;
-    const path = showStats
-      ? `/stats/${STATS_TAB_SLUGS[statsTab] ?? "money"}`
-      : `/store/campaign/${campaignId}`;
-    if (window.location.pathname === path) return;
-    history.replaceState(history.state, "", path);
-  }
-
-  $effect(() => {
-    // Read both so the effect re-runs on either.
-    const _t = statsTab;
-    const _open = showStats;
-    syncStatsUrl();
-    // Capture the id now: this teardown also runs on unmount, where the
-    // campaignId prop can be a getter over state the parent has already
-    // nulled (deselecting the campaign unmounts the map in the same flush).
-    // Re-reading the prop there throws mid-teardown and wedges the whole
-    // reactive flush — after which Back stops rendering anything at all.
-    const campaignIdAtRun = campaignId;
-    // Swiping off the map slide unmounts this component outright; without
-    // this the address bar would stay parked on /stats/… for a slide that
-    // isn't showing.
-    return () => {
-      if (
-        typeof window !== "undefined" &&
-        campaignIdAtRun &&
-        window.location.pathname.startsWith("/stats/")
-      ) {
-        history.replaceState(
-          history.state,
-          "",
-          `/store/campaign/${campaignIdAtRun}`,
-        );
-      }
-    };
-  });
 
   /**
    * ALL / SENATE / HOUSE / STORES pin filter. "Senate" is shorthand for

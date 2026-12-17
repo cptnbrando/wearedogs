@@ -1,8 +1,5 @@
 import { langs } from './langUtils.js';
-import { CAMPAIGN_ALIASES } from './campaignAliases.js';
 import { APP_SHORT_URLS } from './appShortUrls.js';
-
-export { CAMPAIGN_ALIASES };
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -32,26 +29,6 @@ export const SHOW_SLUGS = {
   'walking-dead': "The Walking Dead",
   'the-walking-dead': "The Walking Dead"
 };
-
-/**
- * Deep links straight into the Texas campaign map's stats sheet:
- * /stats/health, /stats/representation, /stats/money, /stats/why.
- *
- * Note `/stats` on its own is still the world-stats panel — only these four
- * slugs are claimed, so nothing that worked before changes.
- */
-export const CAMPAIGN_STATS_TABS = {
-  money: 'money',
-  economy: 'money',
-  representation: 'reps',
-  reps: 'reps',
-  health: 'health',
-  why: 'why',
-  timeline: 'why',
-};
-
-/** The campaign whose map those stats belong to. */
-export const CAMPAIGN_STATS_ID = 'save-texas-hemp';
 
 export const ARCADE_SLUGS = {
   'mario': 'mario64',
@@ -87,12 +64,6 @@ export function parsePath(path) {
   if (parts.length === 0) return { type: 'home' };
 
   const [s0, s1, s2, s3] = parts;
-
-  // /thc  /doja  /grass  … (campaign short urls). Checked before the lang
-  // rule: 'za' is also Zhuang's ISO 639-1 code, and the campaign alias wins.
-  if (parts.length === 1 && CAMPAIGN_ALIASES[s0]) {
-    return { type: 'store-campaign', campaignId: CAMPAIGN_ALIASES[s0] };
-  }
 
   // /en  /es  /fr  … (BCP 47 codes from worldwidedogs.json)
   if (parts.length === 1 && langs.includes(s0)) {
@@ -132,12 +103,6 @@ export function parsePath(path) {
   // /store/product/1
   if (s0 === 'store' && s1 === 'product' && parts.length === 3) {
     return { type: 'store-product', productId: s2 };
-  }
-
-  // /stats/health  /stats/representation  … (campaign map stats sheet).
-  // Checked before the bare-panel rule below, which only matches length 1.
-  if (s0 === 'stats' && parts.length === 2 && CAMPAIGN_STATS_TABS[s1]) {
-    return { type: 'campaign-stats', tab: CAMPAIGN_STATS_TABS[s1] };
   }
 
   // /stats  /map  /store
