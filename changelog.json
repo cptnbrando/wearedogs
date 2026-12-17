@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1797544588,
+    "firstCommitTimestamp": 1797547312,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 280765
+    "averageLinesAltered": 280590
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-17",
-      "timestamp": 1797544625,
+      "timestamp": 1797547356,
       "commits": [
         {
-          "hash": "b03ad18",
-          "message": "feat(store): the Texas marijuana campaign is completed and sits at the end of the list",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/b03ad185dbde5201a7d3dc610435f2dd27e1dcd0",
-          "timestamp": 1797544588,
-          "linesChanged": 280765
+          "hash": "00b7f29",
+          "message": "feat(store): drop the Texas campaign's short links",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/00b7f2931766d3b0606d786ed0fc4ea69964db68",
+          "timestamp": 1797547312,
+          "linesChanged": 280590
         }
       ]
     },
