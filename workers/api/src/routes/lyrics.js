@@ -10,7 +10,8 @@
  * Lyrics are { v: 1, lines: [{ w: [[seconds, "word"], ...], e: seconds }], b: [seconds, ...] }:
  * each line's words with the moment each one is sung, and the moment the line ends. `b`, when
  * given, is the song's choreography: the moments the visualizer moves on to its next preset.
- * A song with no voice has `b` and no lines.
+ * A song with no voice has `b` and no lines. A line may carry `o`, its other readings, each a list
+ * of words like `w`: the page shows one of them per play.
  *
  * Reads are kept off D1: the list is cached at the edge for LIST_CACHE_SECONDS, and one song's
  * lyrics, asked for with the `v` the list gave, never change, so browsers and the edge keep them.
@@ -27,6 +28,8 @@ const MAX_TRACKS = 600;
 const MAX_LINES = 1500;
 const MAX_WORDS_PER_LINE = 80;
 const MAX_WORD_LENGTH = 80;
+/** The most other readings one line carries. */
+const MAX_READINGS = 4;
 const MAX_SECONDS = 6 * 60 * 60;
 const MAX_BREAKS = 400;
 /** Times are kept to the hundredth of a second, as the page keeps them (src/lib/lyricsFormat.js). */
@@ -140,10 +143,28 @@ function keep(cacheKey, body, cacheControl) {
   }));
 }
 
+const isTime = (value) => typeof value === "number" && value >= 0 && value <= MAX_SECONDS;
+
+/**
+ * A line's words, rebuilt.
+ * @param {any} given
+ * @returns {[number, string][] | null} null when any of it is not a timed word
+ */
+function readWords(given) {
+  if (!Array.isArray(given) || !given.length || given.length > MAX_WORDS_PER_LINE) return null;
+  const words = [];
+  for (const word of given) {
+    if (!Array.isArray(word) || !isTime(word[0]) || typeof word[1] !== "string") return null;
+    if (!word[1] || word[1].length > MAX_WORD_LENGTH) return null;
+    words.push([word[0], word[1]]);
+  }
+  return words;
+}
+
 /**
  * The lyrics in a PUT body, rebuilt from only the parts the player uses.
  * @param {Request} request
- * @returns {Promise<{ v: number, lines: { w: [number, string][], e: number }[], b?: number[] } | null>} null when they are not lyrics
+ * @returns {Promise<{ v: number, lines: { w: [number, string][], e: number, o?: [number, string][][] }[], b?: number[] } | null>} null when they are not lyrics
  */
 async function readLyrics(request) {
   if (!(request.headers.get("Content-Type") || "").startsWith(JSON_TYPE)) return null;
@@ -158,17 +179,18 @@ async function readLyrics(request) {
   const given = data && data.lyrics;
   if (!given || given.v !== FORMAT_VERSION || !Array.isArray(given.lines)) return null;
   if (given.lines.length > MAX_LINES) return null;
-  const isTime = (value) => typeof value === "number" && value >= 0 && value <= MAX_SECONDS;
   const lines = [];
   for (const line of given.lines) {
-    if (!line || !Array.isArray(line.w) || !line.w.length || line.w.length > MAX_WORDS_PER_LINE || !isTime(line.e)) return null;
-    const words = [];
-    for (const word of line.w) {
-      if (!Array.isArray(word) || !isTime(word[0]) || typeof word[1] !== "string") return null;
-      if (!word[1] || word[1].length > MAX_WORD_LENGTH) return null;
-      words.push([word[0], word[1]]);
+    const words = readWords(line && line.w);
+    if (!words || !isTime(line.e)) return null;
+    const kept = { w: words, e: line.e };
+    if (line.o !== undefined) {
+      if (!Array.isArray(line.o) || line.o.length > MAX_READINGS) return null;
+      const readings = line.o.map(readWords);
+      if (readings.indexOf(null) !== -1) return null;
+      if (readings.length) kept.o = readings;
     }
-    lines.push({ w: words, e: line.e });
+    lines.push(kept);
   }
   if (given.b === undefined) return lines.length ? { v: FORMAT_VERSION, lines } : null;
   if (!Array.isArray(given.b) || given.b.length > MAX_BREAKS || !given.b.every(isTime)) return null;

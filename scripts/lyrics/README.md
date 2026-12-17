@@ -16,6 +16,11 @@ What comes out is one JSON document per song, kept in the `lyrics` table of the 
 is the choreography: at each of those seconds the visualizer moves to its next preset
 (`src/lib/lyricsFormat.js` is the format's one definition).
 
+A line sung to be heard two ways can carry its other reading as `o`, a list of word lists timed
+like `w`: `{ "w": [...], "e": 45.26, "o": [[[43.98, "I'm"], ...]] }`. The player tosses for one
+each time the song starts (`viper`, "find a thing" / "a finer thing"). Keep every reading under
+30 characters so it stays on one row.
+
 You need Node, ffmpeg, and access to the Cloudflare account (the Cloudflare connector, or an
 API token): Workers AI for the listening, R2 for the file, D1 for the result. No Python.
 

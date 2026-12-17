@@ -12,6 +12,11 @@
  * (lib/visualizer/presetDeck.svelte.js). It is left out when there are none.
  * A song with no voice keeps its choreography alone: `lines` is empty and
  * `b` is not.
+ *
+ * A line sung to be heard more than one way can carry its other readings:
+ *   { w, e, o: [[[seconds, "word"], ...], ...] }
+ * Each play of the song shows one of them, `w` or one from `o`, by chance
+ * (pickReadings). Everything that shows no play (the exports) uses `w`.
  */
 
 export const LYRICS_VERSION = 1;
@@ -22,6 +27,8 @@ export const MAX_LINE_CHARS = 30;
 const MAX_LINES = 1500;
 const MAX_WORDS_PER_LINE = 80;
 const MAX_WORD_LENGTH = 80;
+/** The most other readings one line carries. */
+const MAX_READINGS = 4;
 const MAX_SECONDS = 6 * 60 * 60;
 /** A silence this long between two words starts a new line. */
 const LINE_GAP_S = 0.7;
@@ -40,7 +47,7 @@ const TAGS = /<[^>]*>/g;
 /** A finished line stays on screen this long, unless the next one starts first. */
 const LINE_LINGER_S = 0.9;
 
-/** @typedef {{ w: [number, string][], e: number }} LyricLine */
+/** @typedef {{ w: [number, string][], e: number, o?: [number, string][][] }} LyricLine */
 /** @typedef {{ v: number, lines: LyricLine[], b?: number[] }} Lyrics */
 
 const round = (seconds) => Math.round(seconds * 100) / 100;
@@ -84,6 +91,22 @@ export function lineText(line) {
 }
 
 /**
+ * A line's words rebuilt from anything, in time order.
+ * @param {any} raw
+ * @returns {[number, string][]} empty when there is no timed word in it
+ */
+function cleanWords(raw) {
+  if (!Array.isArray(raw)) return [];
+  const words = [];
+  for (const word of raw.slice(0, MAX_WORDS_PER_LINE)) {
+    if (!Array.isArray(word) || !isTime(word[0]) || typeof word[1] !== "string") continue;
+    const text = word[1].replace(/\s+/g, " ").trim().slice(0, MAX_WORD_LENGTH);
+    if (text) words.push([round(word[0]), text]);
+  }
+  return words.sort((a, b) => a[0] - b[0]);
+}
+
+/**
  * Lyrics rebuilt from anything: only the parts the player uses are kept, in time order.
  * @param {any} raw
  * @returns {Lyrics | null} null when it is not lyrics: neither a timed word nor a breakpoint
@@ -92,17 +115,13 @@ export function cleanLyrics(raw) {
   if (!raw || raw.v !== LYRICS_VERSION || !Array.isArray(raw.lines)) return null;
   const lines = [];
   for (const line of raw.lines.slice(0, MAX_LINES)) {
-    if (!line || !Array.isArray(line.w)) continue;
-    const words = [];
-    for (const word of line.w.slice(0, MAX_WORDS_PER_LINE)) {
-      if (!Array.isArray(word) || !isTime(word[0]) || typeof word[1] !== "string") continue;
-      const text = word[1].replace(/\s+/g, " ").trim().slice(0, MAX_WORD_LENGTH);
-      if (text) words.push([round(word[0]), text]);
-    }
+    const words = cleanWords(line && line.w);
     if (!words.length) continue;
-    words.sort((a, b) => a[0] - b[0]);
     const last = words[words.length - 1][0];
-    lines.push({ w: words, e: round(Math.max(isTime(line.e) ? line.e : 0, last)) });
+    const clean = { w: words, e: round(Math.max(isTime(line.e) ? line.e : 0, last)) };
+    const readings = Array.isArray(line.o) ? line.o.slice(0, MAX_READINGS).map(cleanWords).filter((reading) => reading.length) : [];
+    if (readings.length) clean.o = readings;
+    lines.push(clean);
   }
   const breaks = cleanBreaks(raw.b);
   if (!lines.length && !breaks.length) return null;
@@ -111,7 +130,26 @@ export function cleanLyrics(raw) {
 }
 
 /**
- * The same lyrics with every line short enough for one row.
+ * The lyrics of one play: each line with other readings is given one of them.
+ * @param {Lyrics} lyrics
+ * @param {number} toss - this play's luck, from 0 up to 1 (Math.random())
+ * @returns {Lyrics} with no readings left to choose
+ */
+export function pickReadings(lyrics, toss) {
+  const lines = lyrics.lines.map((line, i) => {
+    if (!line.o) return line;
+    const readings = [line.w].concat(line.o);
+    // A whole multiple of the toss is as fair as the toss, and lets each line land its own way
+    const own = (toss * (i + 1)) % 1;
+    const words = readings[Math.floor(own * readings.length)];
+    return { w: words, e: Math.max(line.e, words[words.length - 1][0]) };
+  });
+  return { ...lyrics, lines };
+}
+
+/**
+ * The same lyrics with every line short enough for one row. A line that fits
+ * keeps its other readings; pick them first (pickReadings) to cut those too.
  * @param {Lyrics} lyrics
  * @param {number} [maxChars]
  * @returns {Lyrics}
@@ -119,6 +157,10 @@ export function cleanLyrics(raw) {
 export function splitLongLines(lyrics, maxChars = MAX_LINE_CHARS) {
   const lines = [];
   for (const line of lyrics.lines) {
+    if (lineText(line).length <= maxChars) {
+      lines.push(line);
+      continue;
+    }
     // Cut into pieces of about the same length, so no piece is one stray word
     const total = lineText(line).length;
     const target = total / Math.ceil(total / maxChars);

@@ -101,6 +101,7 @@
     const draw = () => {
       frame = requestAnimationFrame(draw);
       const now = songTime();
+      lyrics.follow(now);
       const index = lineOnScreen(current, now);
       if (index !== lineIndex) {
         lineIndex = index;
