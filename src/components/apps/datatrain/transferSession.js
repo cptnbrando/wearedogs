@@ -5,10 +5,12 @@ import {
 } from "./transferPieces.js";
 
 import { describeApp, describePacket } from "./sessionLog.js";
+import { SECURE_VERSION, guestHello, receiveBeforeSeal } from "./secureHandshake.js";
 
 export { MAX_FILE_BYTES };
 
-const PROTOCOL_VERSION = 1;
+/** v2: everything after pairing is sealed end to end (secureHandshake.js). A v1 device is told to reload. */
+const PROTOCOL_VERSION = SECURE_VERSION;
 const PEER_PREFIX = "dogs-train-";
 const CHANNEL_LABEL = "dogs-data-train-v1";
 const CODE_BYTES = 12;
@@ -56,7 +58,9 @@ const ACTIVE_STATUSES = ["queued", "waiting", "transferring"];
 /**
  * One approved WebRTC connection with a bounded, acknowledged file/text queue.
  * PeerServer exchanges connection details; payloads travel over the data channel.
- * The invitation secret is sent only after that encrypted channel opens.
+ * The invitation secret never crosses it: the two devices prove they hold it
+ * (secureHandshake.js), and every message after that is sealed with keys drawn
+ * from it, so the relay and the pairing service see only ciphertext.
  *
  * Small "app" messages ride the same channel for features that work across the
  * two devices (the tether, src/lib/tether.svelte.js). They go only to a device
@@ -87,6 +91,13 @@ export class TransferSession {
     this.peerCapabilities = [];
     this.peer = null;
     this.connection = null;
+    /** The sealed channel over this.connection, once the two devices have proved the secret (secureHandshake.js). */
+    this.channel = null;
+    /** This connection's pairing so far: nonce, keys, what the proofs are bound to. */
+    this.pairing = null;
+    /** Pairing steps run one at a time; this many are waiting. */
+    this.plainSteps = Promise.resolve();
+    this.plainPending = 0;
     this.role = null;
     this.generation = 0;
     this.destroyed = false;
@@ -269,12 +280,7 @@ export class TransferSession {
   sendApp(payload) {
     if (!this.canSendApp()) return false;
     const packet = JSON.stringify({ v: PROTOCOL_VERSION, type: "app", payload });
-    if (packet.length > MAX_CONTROL_LENGTH) return false;
-    try {
-      this.connection.send(packet);
-    } catch {
-      return false;
-    }
+    if (packet.length > MAX_CONTROL_LENGTH || !this.channel || !this.channel.send(packet)) return false;
     this._logPacket("out", { type: "app", payload });
     if (this.onActivity) this.onActivity();
     return true;
@@ -455,11 +461,9 @@ export class TransferSession {
     this.connection = connection;
     this._connectionDeadline(CONNECTION_TIMEOUT, ERRORS.timeout);
     connection.on("open", () => {
-      if (this.connection !== connection) return;
-      if (this.role === "guest") {
-        this._send({ type: "hello", secret: this.state.secret, name: this.state.selfName, caps: CAPABILITIES, resume: this.resumeKey });
-        this._connectionDeadline(APPROVAL_TIMEOUT, ERRORS.approval);
-      }
+      if (this.connection !== connection || this.role !== "guest") return;
+      guestHello(this);
+      this._connectionDeadline(APPROVAL_TIMEOUT, ERRORS.approval);
     });
     connection.on("data", (data) => {
       if (this.connection === connection) this._receive(data);
@@ -478,13 +482,24 @@ export class TransferSession {
     });
   }
 
+  /** Anything from the wire: the pairing steps until the channel is sealed, then the channel opens it. */
   _receive(data) {
     this.lastHeard = Date.now();
     this.missedBeats = 0;
-    if (data instanceof ArrayBuffer) {
-      this._receiveChunk(data);
+    if (this.channel && !this.plainPending) {
+      this.channel.receive(data);
       return;
     }
+    receiveBeforeSeal(this, data);
+  }
+
+  /** The guest's hello, sent sealed once both proofs are good (secureHandshake.js). */
+  _sendHello() {
+    this._send({ type: "hello", name: this.state.selfName, caps: CAPABILITIES, resume: this.resumeKey });
+  }
+
+  /** A control message the channel opened: JSON text, the session's own protocol. */
+  _receiveControl(data) {
     if (typeof data !== "string" || data.length > MAX_CONTROL_LENGTH) {
       this._endConnection("error", ERRORS.protocol);
       return;
@@ -554,8 +569,9 @@ export class TransferSession {
   }
 
   _handshake(packet) {
+    // Only a sealed hello gets here: the guest has already proved it holds the secret
     if (this.role === "host" && this.state.status === "waiting" && packet.type === "hello") {
-      if (packet.secret !== this.state.secret || typeof packet.name !== "string" || packet.name.length > MAX_DEVICE_LENGTH) {
+      if (typeof packet.name !== "string" || packet.name.length > MAX_DEVICE_LENGTH) {
         this._releaseCandidate();
         return;
       }
@@ -705,14 +721,13 @@ export class TransferSession {
       this._endConnection("disconnected", ERRORS.closed);
       return false;
     }
-    try {
-      this.connection.send(packet instanceof ArrayBuffer ? packet : JSON.stringify({ v: PROTOCOL_VERSION, ...packet }));
-      if (!(packet instanceof ArrayBuffer)) this._logPacket("out", packet);
-      return true;
-    } catch {
+    // Sealed, or not at all: nothing of the session's own goes in the clear
+    if (!this.channel || !this.channel.send(packet instanceof ArrayBuffer ? packet : JSON.stringify({ v: PROTOCOL_VERSION, ...packet }))) {
       this._endConnection("error", ERRORS.closed);
       return false;
     }
+    if (!(packet instanceof ArrayBuffer)) this._logPacket("out", packet);
+    return true;
   }
 
   _canSend() {
@@ -767,14 +782,10 @@ export class TransferSession {
 
   /** A message of the session's own, straight onto the channel. False when it could not go. */
   _sendKind(kind) {
-    if (!this.connection?.open) return false;
-    try {
-      this.connection.send(JSON.stringify({ v: PROTOCOL_VERSION, type: "app", payload: { k: kind } }));
-      this._logPacket("out", { type: "app", payload: { k: kind } });
-      return true;
-    } catch {
-      return false;
-    }
+    if (!this.connection?.open || !this.channel) return false;
+    if (!this.channel.send(JSON.stringify({ v: PROTOCOL_VERSION, type: "app", payload: { k: kind } }))) return false;
+    this._logPacket("out", { type: "app", payload: { k: kind } });
+    return true;
   }
 
   _sayBye() {
@@ -785,12 +796,22 @@ export class TransferSession {
   _closeSoon() {
     const connection = this.connection;
     const peer = this.peer;
+    // Sealing is asynchronous: the goodbye leaves once it is sealed, then the line closes
+    const sealed = this.channel ? this.channel.outgoing : Promise.resolve();
+    this._dropChannel();
     this.connection = null;
     this.peer = null;
-    setTimeout(() => {
+    sealed.then(() => setTimeout(() => {
       if (connection) connection.close();
       if (peer) peer.destroy();
-    }, CLOSE_DELAY);
+    }, CLOSE_DELAY));
+  }
+
+  /** Forget this connection's channel and pairing. What was already handed to the channel still leaves. */
+  _dropChannel() {
+    if (this.channel) this.channel.stop();
+    this.channel = null;
+    this.pairing = null;
   }
 
   /**
@@ -839,6 +860,7 @@ export class TransferSession {
   _releaseCandidate() {
     clearTimeout(this.connectionTimer);
     const connection = this.connection;
+    this._dropChannel();
     this.connection = null;
     this.peerCapabilities = [];
     this.state.pendingName = "";
@@ -886,6 +908,7 @@ export class TransferSession {
     this.queue = [];
     const connection = this.connection;
     const peer = this.peer;
+    this._dropChannel();
     this.connection = null;
     this.peer = null;
     this.peerCapabilities = [];
