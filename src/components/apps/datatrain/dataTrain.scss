@@ -26,6 +26,10 @@
 .dt-heading { flex-shrink: 0; display: flex; align-items: center; gap: 8px; color: t.$accent; h2 { color: t.$ink; font-size: 17px; font-weight: 650; } span { display: none; color: t.$muted; font-size: t.$small; } }
 .dt-connection { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: t.$muted; font-size: t.$small; i { display: inline-block; vertical-align: middle; margin-right: 7px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; } }
 .dt-online { color: t.$success; }
+// LAN / DIRECT / RELAYED beside the status. A relay still carries only encrypted data, so it is
+// a caution, not an error.
+.dt-path { flex-shrink: 0; padding: 1px 7px; border: 1px solid currentColor; border-radius: t.$radius; color: t.$success; font-size: t.$small; font-weight: 650; letter-spacing: .06em; line-height: 18px; white-space: nowrap; cursor: help; }
+.dt-path-relayed { color: t.$warning; }
 .dt-disconnect { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
 // The Tether switch: an outline when off, lit when both devices have it on,
 // pulsing while one side waits for the other. Phones show the icon alone.
