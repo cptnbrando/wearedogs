@@ -16,6 +16,10 @@ A home for debauchery, magic, and mischief
 * Paint - Draw paint and sketch.
 * Soundboard - Play some music.
 
+## Security
+
+* [Data Train threat model](docs/threat-model.md) - what Air Train, Drop Train and QR Train protect, what leaks, and the known limits.
+
 ## Network Dependencies
 
 * https://flagcdn.com - Flags for teams
