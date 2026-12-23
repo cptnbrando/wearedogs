@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1798000350,
+    "firstCommitTimestamp": 1798001262,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 280761
+    "averageLinesAltered": 280813
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-23",
-      "timestamp": 1798000391,
+      "timestamp": 1798001295,
       "commits": [
         {
-          "hash": "b375e80",
-          "message": "Batch Salty Beats spiral triangles into two WebGL draws",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/b375e80071f2a0dd43042a3a1337ca6c59f599f4",
-          "timestamp": 1798000350,
-          "linesChanged": 280761
+          "hash": "1e2787a",
+          "message": "Batch Sawtooth Grin polygon draws while retaining gradients and blend order",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/1e2787a4e527d56858230d5b4305cada01d71b9f",
+          "timestamp": 1798001262,
+          "linesChanged": 280813
         }
       ]
     },
