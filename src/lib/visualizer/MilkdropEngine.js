@@ -14,6 +14,7 @@
  * out a WebGL 1 context can never give a WebGL 2 one.
  */
 
+import { SALTY_BEATS, setSpiralBatch } from "./saltyBeats.js";
 import { RETIRED, pickPreset } from "./presetShuffle.js";
 
 const STARTUP_WAIT_MS = 500;
@@ -240,8 +241,14 @@ export class MilkdropEngine {
       this.history.push(this.current);
       if (this.history.length > MAX_HISTORY) this.history.shift();
     }
-    this.current = name;
+    const previous = this.current;
     this.visualizer.loadPreset(preset, blend);
+    this.current = name;
+    const renderer = this.visualizer.renderer;
+    if (renderer) {
+      setSpiralBatch(renderer.customShapes, name === SALTY_BEATS);
+      setSpiralBatch(renderer.prevCustomShapes, previous === SALTY_BEATS);
+    }
     this.onPreset(name);
     this.restartAuto();
   }
