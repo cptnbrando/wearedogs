@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1798001262,
+    "firstCommitTimestamp": 1798001927,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 280813
+    "averageLinesAltered": 280801
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-23",
-      "timestamp": 1798001295,
+      "timestamp": 1798001962,
       "commits": [
         {
-          "hash": "1e2787a",
-          "message": "Batch Sawtooth Grin polygon draws while retaining gradients and blend order",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/1e2787a4e527d56858230d5b4305cada01d71b9f",
-          "timestamp": 1798001262,
-          "linesChanged": 280813
+          "hash": "ae2a83c",
+          "message": "Start queued audio and retries without a metadata or timer gap in background playback",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/ae2a83cb314be2b2971a1de3cb7a1b6bd74644d6",
+          "timestamp": 1798001927,
+          "linesChanged": 280801
         }
       ]
     },
