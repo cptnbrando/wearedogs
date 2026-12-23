@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1797547312,
+    "firstCommitTimestamp": 1797999029,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 280590
+    "averageLinesAltered": 280685
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
-      "date": "2026-12-17",
-      "timestamp": 1797547356,
+      "date": "2026-12-23",
+      "timestamp": 1797999060,
       "commits": [
         {
-          "hash": "00b7f29",
-          "message": "feat(store): drop the Texas campaign's short links",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/00b7f2931766d3b0606d786ed0fc4ea69964db68",
-          "timestamp": 1797547312,
-          "linesChanged": 280590
+          "hash": "e935e32",
+          "message": "Balance local preset plays across music and lyric videos and curate the MilkDrop library",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/e935e32fcb779218d0fded42b5fd2e7725a0d834",
+          "timestamp": 1797999029,
+          "linesChanged": 280685
         }
       ]
     },
