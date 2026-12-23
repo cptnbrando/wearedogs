@@ -31,7 +31,6 @@ const RESTART_THRESHOLD_S = 3;
 // A lockup song downloads whole before it plays. A fetch frozen by a dead
 // network would otherwise hold the player in "loading" forever.
 const LOCKUP_FETCH_TIMEOUT_MS = 60000;
-const METADATA_WAIT_MS = 1500;
 const PROGRESS_TICK_MS = 150;
 const INST_DRIFT_TOLERANCE_S = 0.05;
 // Element events that move the lock-screen scrubber
@@ -90,8 +89,10 @@ export class AudioCore {
   progressInterval = null;
   trackGuard = null;
   instGuard = null;
-  // loadTrack() pauses while it swaps sources; this remembers it means to play
+  // A listener can cancel a pending start while a protected file is loading.
   autoplayPending = false;
+  // Carry auto-skip through asynchronous media errors until playback starts.
+  advancing = false;
   hiddenSkips = 0;
   skipTimer = null;
   library = [];
@@ -287,7 +288,10 @@ export class AudioCore {
     // drops them all the time); only a stream they can't revive lands here.
     // A dead vocal side falls back to the instrumental before the track dies. A follower only shows the time: it never retries.
     const wantsPlayback = () => (this.isPlaying || this.autoplayPending) && (!this.masterTabId || this.masterTabId === this.tabId);
-    this.trackGuard = new StreamGuard(this.trackAudio, wantsPlayback, () => this.failVocalSide());
+    const blocked = (el) => {
+      if (el === this.primaryAudio()) this.requestPause();
+    };
+    this.trackGuard = new StreamGuard(this.trackAudio, wantsPlayback, () => this.failVocalSide(), blocked);
     this.instGuard = new StreamGuard(this.instAudio, wantsPlayback, () => {
       const track = this.library[this.currentTrackIndex];
       if (track) {
@@ -300,15 +304,21 @@ export class AudioCore {
           this.applyCrossfade();
         }
       }
-    });
-    // Sound is coming out again, so the skip streak is over
-    this.trackAudio.addEventListener("playing", () => { this.hiddenSkips = 0; });
-    this.instAudio.addEventListener("playing", () => { this.hiddenSkips = 0; });
+    }, blocked);
+    // A secondary stream starting does not prove the primary stream recovered.
+    for (const el of [this.trackAudio, this.instAudio]) {
+      el.addEventListener("playing", () => {
+        if (el !== this.primaryAudio() || el.paused) return;
+        this.hiddenSkips = 0;
+        this.advancing = false;
+        this.resumeContextSoon();
+      });
+    }
 
     // Bind event listeners for ending and duration changes
     this.trackAudio.addEventListener("ended", () => {
       // Only handle ended from trackAudio if it has a src (not inst-only tracks)
-      if (this.trackAudio.src) this.onEnded();
+      if (this.trackAudio.src && this.trackAudio.ended) this.onEnded();
     });
     this.trackAudio.addEventListener("durationchange", () => {
       if (this.trackAudio.src && !isNaN(this.trackAudio.duration)) {
@@ -318,7 +328,7 @@ export class AudioCore {
     this.instAudio.addEventListener("ended", () => {
       // Handle ended from instAudio for inst-only tracks
       const track = this.library[this.currentTrackIndex];
-      if (track && this.isInstOnly(track) && track.instrumental) this.onEnded();
+      if (track && this.isInstOnly(track) && track.instrumental && this.instAudio.ended) this.onEnded();
     });
     this.instAudio.addEventListener("durationchange", () => {
       // Update duration from instAudio only for inst-only tracks
@@ -406,14 +416,13 @@ export class AudioCore {
    */
   handleDeadTrack() {
     const track = this.library[this.currentTrackIndex];
-    // Mid-load failures are picked up by loadTrack() itself once its
-    // metadata wait resolves
+    // The source handoff owns any failures until it finishes.
     if (this.isLoading) {
       if (track) this.fetchErrors[track.id] = true;
       return;
     }
     // Diamond mode means "this song, then silence": no skipping onward
-    if (this.repeatMode === REPEAT_DIAMOND || !this.shouldSkipDeadTrack(this.isPlaying)) {
+    if (this.repeatMode === REPEAT_DIAMOND || !this.shouldSkipDeadTrack(this.isPlaying, this.advancing)) {
       return this.failCurrentTrack();
     }
     if (track) this.fetchErrors[track.id] = true;
@@ -470,9 +479,17 @@ export class AudioCore {
     const seq = ++this.loadSeq;
 
     clearTimeout(this.skipTimer);
+    // A continuous queue is one media session. Advertising a pause between
+    // songs can cost the hidden page audio focus before the next play().
+    if (autoplay && this.isPlaying && !following) {
+      clearInterval(this.progressInterval);
+      this.trackAudio?.pause();
+      this.instAudio?.pause();
+    } else {
+      this.pause();
+    }
     this.autoplayPending = autoplay;
-    // Stop current playback immediately
-    this.pause();
+    this.advancing = !!opts.auto;
 
     this.shuffle.noteChange(index, this.currentTrackIndex, !!opts.fromHistory);
     this.currentTrackIndex = index;
@@ -504,8 +521,6 @@ export class AudioCore {
       resolvedTrackSrc = await this.getAudioSource(track.src, "track", track.hidden ? null : track.id);
     } catch (err) {
       console.error("Error loading vocal track:", err);
-      // (isPlaying is already false from the pause() above; setting it here
-      // could stop a newer load that's already playing)
       if (track.instrumental) {
         this.vocalFailed[track.id] = true;
       } else {
@@ -569,6 +584,8 @@ export class AudioCore {
     this.activeTrackBlobUrl = ownedBlobs[0];
     this.activeInstBlobUrl = ownedBlobs[1];
 
+    // durationchange supplies the length. Never wait for preload, metadata
+    // or a page timer to request playback from the browser's media stack.
     if (!loadFailed) {
       if (resolvedTrackSrc) {
         this.trackAudio.src = resolvedTrackSrc;
@@ -584,47 +601,22 @@ export class AudioCore {
         this.instAudio.removeAttribute("src");
         this.instAudio.load();
       }
-
-      // For inst-only tracks, resolve duration from instAudio; otherwise trackAudio
-      const durationSource = resolvedTrackSrc ? this.trackAudio : this.instAudio;
-      await new Promise((resolve) => {
-        const done = () => {
-          durationSource.removeEventListener("loadedmetadata", handler);
-          durationSource.removeEventListener("error", done);
-          resolve();
-        };
-        const handler = () => {
-          this.duration = durationSource.duration;
-          done();
-        };
-        if (durationSource.readyState >= 1) {
-          this.duration = durationSource.duration;
-          resolve();
-        } else {
-          durationSource.addEventListener("loadedmetadata", handler);
-          // a dead URL errors instead of loading — don't sit out the timeout
-          durationSource.addEventListener("error", done);
-          setTimeout(done, METADATA_WAIT_MS);
-        }
-      });
-      // A newer load swapped the source mid-wait and owns the player now
-      if (seq !== this.loadSeq) return;
-      // Streamed sources fail on the element, after the fetch step "succeeded"
-      if (this.fetchErrors[track.id]) loadFailed = true;
     }
 
     this.isLoading = false;
 
-    if (!loadFailed && autoplay) {
+    const shouldPlay = this.autoplayPending;
+    if (!loadFailed && shouldPlay) {
       this.play(opts.startAt || 0);
     }
     this.autoplayPending = false;
     // Auto-advancing (or screen off) into a track that won't load: keep the
     // music going with the next one
-    if (loadFailed && this.shouldSkipDeadTrack(autoplay, !!opts.auto)) {
+    if (loadFailed && this.shouldSkipDeadTrack(shouldPlay, !!opts.auto)) {
       this.skipDeadTrack();
       return;
     }
+    if (loadFailed) this.isPlaying = false;
     this.syncSession();
 
     // A load another tab asked for is not news to send back: by the time it
@@ -663,19 +655,8 @@ export class AudioCore {
         this.instAudio.currentTime = offset;
       }
 
-      // Play — only play elements that have a loaded source
-      if (this.trackAudio.src) {
-        this.trackAudio.play().catch((e) => {
-          console.error("Error playing trackAudio:", e);
-          // No decodable source (slow 404, bad file) — not an ordinary
-          // AbortError from a pause() landing mid-play. When the element
-          // itself errored, its StreamGuard already dealt with it.
-          if (e?.name === "NotSupportedError" && !this.trackAudio.error) this.failVocalSide();
-        });
-      }
-      if (this.instAudio && this.instAudio.src) {
-        this.instAudio.play().catch(e => console.error("Error playing instAudio:", e));
-      }
+      if (this.trackAudio.src) this.trackGuard.start();
+      if (this.instAudio.src) this.instGuard.start();
     }
 
     this.isPlaying = true;
@@ -688,6 +669,8 @@ export class AudioCore {
   }
 
   pause() {
+    this.autoplayPending = false;
+    this.advancing = false;
     clearInterval(this.progressInterval);
     if (this.trackAudio) this.trackAudio.pause();
     if (this.instAudio) this.instAudio.pause();
@@ -896,7 +879,7 @@ export class AudioCore {
     // The native ended event and the progress timer's currentTime check can
     // both land here for the same song — a second call while the next track
     // is already loading would skip a track.
-    if (this.isLoading) return;
+    if (this.isLoading || !this.isPlaying) return;
     if (this.repeatMode === REPEAT_ONE) {
       this.seek(0);
       this.play(0);

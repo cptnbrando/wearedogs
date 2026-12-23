@@ -24,17 +24,19 @@ export class StreamGuard {
    * @param {HTMLAudioElement} el the streaming element to watch
    * @param {() => boolean} wantsPlayback true while the player means to be playing (or about to)
    * @param {() => void} onDead called once the stream can't be recovered
+   * @param {(el: HTMLAudioElement) => void} onBlocked the browser requires a fresh user gesture
    */
-  constructor(el, wantsPlayback, onDead) {
+  constructor(el, wantsPlayback, onDead, onBlocked) {
     this.el = el;
     this.wantsPlayback = wantsPlayback;
     this.onDead = onDead;
+    this.onBlocked = onBlocked;
     this.attempts = 0;
     this.hasPlayed = false;
     this.lastTime = 0;
     this.stallTimer = null;
     this.retryTimer = null;
-    this.pendingResume = null;
+    this.playId = 0;
 
     el.addEventListener("error", () => this.onError());
     el.addEventListener("playing", () => {
@@ -56,7 +58,7 @@ export class StreamGuard {
     this.lastTime = 0;
     this.clearStall();
     clearTimeout(this.retryTimer);
-    this.dropPendingResume();
+    this.playId++;
   }
 
   onError() {
@@ -100,22 +102,25 @@ export class StreamGuard {
   reload() {
     if (!this.wantsPlayback() || !this.el.src) return;
     const el = this.el;
-    const resumeAt = this.lastTime;
-    this.dropPendingResume();
-    const resume = () => {
-      this.dropPendingResume();
-      if (resumeAt > 0) el.currentTime = resumeAt;
-      if (this.wantsPlayback()) el.play().catch(() => {});
-    };
-    this.pendingResume = resume;
-    el.addEventListener("loadedmetadata", resume);
     el.load();
+    // At HAVE_NOTHING this sets the default playback start position. Asking
+    // for playback now also starts the download when preload was ignored.
+    if (this.lastTime > 0) el.currentTime = this.lastTime;
+    this.start();
   }
 
-  /** A retry's seek-back belongs to its own track, never the next one. */
-  dropPendingResume() {
-    if (!this.pendingResume) return;
-    this.el.removeEventListener("loadedmetadata", this.pendingResume);
-    this.pendingResume = null;
+  /** Ignore promises from a superseded play, including a reload after an error. */
+  start() {
+    const id = ++this.playId;
+    clearTimeout(this.retryTimer);
+    const pending = this.el.play();
+    if (!pending || !pending.catch) return;
+    pending.catch((error) => {
+      if (id !== this.playId || !this.wantsPlayback() || this.el.error) return;
+      if (error.name === "AbortError") return;
+      // Changing songs cannot override an OS interruption or an autoplay policy.
+      if (error.name === "NotAllowedError") return this.onBlocked(this.el);
+      if (error.name === "NotSupportedError" || !this.retry()) this.onDead();
+    });
   }
 }
