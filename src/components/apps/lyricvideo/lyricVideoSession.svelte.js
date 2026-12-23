@@ -240,7 +240,10 @@ class LyricVideoSession {
   #stage() {
     if (this.stage) return this.stage;
     this.stage = new LyricVideoStage((ctx, width, height) => this.#drawOverlay(ctx, width, height), {
-      onPreset: (name) => (this.presetOn = name),
+      onPreset: (name) => {
+        if (name !== this.presetOn) presetDeck.rememberPreset(name);
+        this.presetOn = name;
+      },
       onNames: (names) => (this.presetNames = names),
     });
     return this.stage;
@@ -272,6 +275,7 @@ class LyricVideoSession {
   }
 
   #setUpEngine(engine) {
+    presetDeck.shareHistory(engine);
     engine.resume = this.settings.preset || presetDeck.current;
     this.#applyDeck(engine);
     // The picture changes at the song's moments (#follow), never by the engine's own wall clock

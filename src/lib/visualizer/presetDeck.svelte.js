@@ -23,6 +23,7 @@ import { audioCore } from "../AudioCore.svelte.js";
 import { lyrics } from "../lyrics.svelte.js";
 import { breakBetween } from "../lyricsFormat.js";
 import { songTime, songTimeIsExact } from "../songClock.js";
+import { RETIRED, readViews, recordView } from "./presetShuffle.js";
 import { MAX_RECENT } from "./MilkdropEngine.js";
 
 const STORAGE_KEY = "milkdrop_deck_v1";
@@ -67,7 +68,7 @@ function readRecent() {
   try {
     const stored = JSON.parse(localStorage.getItem(RECENT_STORAGE_KEY) || "null");
     if (!Array.isArray(stored)) return [];
-    return stored.filter((name) => typeof name === "string" && name.length <= MAX_NAME_LENGTH).slice(-MAX_RECENT);
+    return stored.filter((name) => typeof name === "string" && !RETIRED.has(name) && name.length <= MAX_NAME_LENGTH).slice(-MAX_RECENT);
   } catch {
     // Storage blocked or corrupt: nothing counts as shown lately
     return [];
@@ -106,20 +107,24 @@ class PresetDeck {
   #fromPeer = "";
   /** The presets shown lately, oldest first (MilkdropEngine.recent), from this visit and the ones before. */
   #recent = readRecent();
+  #views = readViews(this.#recent);
 
   constructor() {
     const stored = readStored();
     if (Array.isArray(stored.favorites)) {
-      this.favorites = stored.favorites.filter((name) => typeof name === "string").slice(0, MAX_FAVORITES);
+      this.favorites = stored.favorites.filter((name) => typeof name === "string" && !RETIRED.has(name)).slice(0, MAX_FAVORITES);
     }
     if (Array.isArray(stored.disliked)) {
-      this.disliked = stored.disliked.filter((name) => typeof name === "string").slice(0, MAX_DISLIKED);
+      this.disliked = stored.disliked.filter((name) => typeof name === "string" && !RETIRED.has(name)).slice(0, MAX_DISLIKED);
     }
     this.favoritesOnly = stored.favoritesOnly === true;
     this.shuffle = stored.shuffle !== false;
     // Before there was a choice of three, this was "auto": on or off
     if (TIMER_MODES.includes(stored.timer)) this.timer = stored.timer;
     else if (stored.auto === false) this.timer = TIMER_OFF;
+    if ([stored.favorites, stored.disliked].some((list) => Array.isArray(list) && list.some((name) => RETIRED.has(name)))) {
+      this.#save();
+    }
   }
 
   /** @returns {string | null} the id of the song playing, as the player has it */
@@ -154,14 +159,23 @@ class PresetDeck {
   }
 
   /** Keeps what the engine has shown lately, for the next engine and the next visit. */
-  #saveRecent() {
-    if (!this.#engine) return;
-    this.#recent = this.#engine.recent;
+  rememberPreset(name) {
+    recordView(this.#views, name);
+    const index = this.#recent.indexOf(name);
+    if (index >= 0) this.#recent.splice(index, 1);
+    this.#recent.push(name);
+    if (this.#recent.length > MAX_RECENT) this.#recent.shift();
     try {
       localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(this.#recent));
     } catch {
       // Not kept: the next visit starts with nothing shown lately
     }
+  }
+
+  /** Both visualizers read the same in-memory history, even when storage is blocked. */
+  shareHistory(engine) {
+    engine.recent = this.#recent;
+    engine.views = this.#views;
   }
 
   /** Hands the engine the listener's choices. */
@@ -185,8 +199,8 @@ class PresetDeck {
   listeners() {
     return {
       onPreset: (name) => {
+        if (name !== this.current) this.rememberPreset(name);
         this.current = name;
-        this.#saveRecent();
         if (name === this.#fromPeer) {
           this.#fromPeer = "";
           return;
@@ -203,7 +217,7 @@ class PresetDeck {
     // The show carries on from the preset the last engine left on
     engine.resume = this.current;
     // A new engine starts from what the last one, or the last visit, had shown
-    engine.recent = this.#recent;
+    this.shareHistory(engine);
     engine.auto = this.mode === TIMER_CLOCK;
     engine.shuffle = this.shuffle;
     engine.setPool(this.favoritesOnly ? this.favorites : null);
@@ -290,7 +304,7 @@ class PresetDeck {
    * @param {unknown} name
    */
   showFromPeer(name) {
-    if (typeof name !== "string" || !name || name.length > MAX_NAME_LENGTH || name === this.current) return;
+    if (RETIRED.has(name) || typeof name !== "string" || !name || name.length > MAX_NAME_LENGTH || name === this.current) return;
     const engine = this.#engine;
     if (engine && engine.presets[name]) {
       this.#fromPeer = name;

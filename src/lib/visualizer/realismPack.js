@@ -1,20 +1,7 @@
-/**
- * realismPack.js
- * The "real" MilkDrop pack: 47 presets hand-picked from the converted
- * presets butterchurn-presets ships but leaves out of its four packs.
- * Every one of the 1,360 left out was rendered against a beat, and only the
- * ones that look like a real place or a real material made it: Martin's
- * raymarched seas, lakes, forests and fractal metals, Flexi's glass under open
- * sky, Geiss's chrome clouds, fire, bokeh and a sun's face. Each was watched
- * through a full auto-advance (30 s) at HD and none goes dark or breaks up.
- *
- * Same shape as a butterchurn-presets pack (getPresets), so MilkdropEngine
- * loads it as one of its PACKS, in its own chunk, only once MilkDrop is on.
- */
+/** Additional MilkDrop presets selected from the converted library outside the four stock packs. */
 import preset00 from "butterchurn-presets/presets/converted/Eo.S. - nematodes E daemon.json";
 import preset01 from "butterchurn-presets/presets/converted/Eo.S. + Phat - chasers 11 sentinel C_poltergeist_mix response daemon.json";
 import preset02 from "butterchurn-presets/presets/converted/flexi - 3d mosaic glass test - mash0000 - 9d tuscan slop ram.json";
-import preset03 from "butterchurn-presets/presets/converted/flexi - alien canvas.json";
 import preset04 from "butterchurn-presets/presets/converted/flexi - black holes [sucking fractals for breakfast].json";
 import preset05 from "butterchurn-presets/presets/converted/Flexi - dawn has broken.json";
 import preset06 from "butterchurn-presets/presets/converted/Flexi - gold plated maelstrom of chaos.json";
@@ -39,7 +26,6 @@ import preset24 from "butterchurn-presets/presets/converted/martin - mandelbulb 
 import preset25 from "butterchurn-presets/presets/converted/martin - moonlight splash.json";
 import preset26 from "butterchurn-presets/presets/converted/martin - night in the forest.json";
 import preset27 from "butterchurn-presets/presets/converted/martin - on silent paths.json";
-import preset28 from "butterchurn-presets/presets/converted/martin - orbit trap playground.json";
 import preset29 from "butterchurn-presets/presets/converted/martin - pendulum in brass ps3.json";
 import preset30 from "butterchurn-presets/presets/converted/Martin - QBikal - Surface Turbulence.json";
 import preset31 from "butterchurn-presets/presets/converted/Martin - QBikal - Surface Turbulence II.json";
@@ -59,11 +45,37 @@ import preset44 from "butterchurn-presets/presets/converted/Stahlregen & bdrv + 
 import preset45 from "butterchurn-presets/presets/converted/Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2).json";
 import preset46 from "butterchurn-presets/presets/converted/suksma - sick star bloat.json";
 
+import fractalJellyfish from "butterchurn-presets/presets/converted/Flexi - fractal jellyfish [moebius mix].json";
+import jellyfishJam from "butterchurn-presets/presets/converted/Flexi - jellyfish jam.json";
+import coralReef from "butterchurn-presets/presets/converted/Flexi - evolution 3 - mash0000 - orbiting satellite coral reef time lapse.json";
+import fractalSeafood from "butterchurn-presets/presets/converted/flexi - fractal seafood.json";
+import shaderFractal from "butterchurn-presets/presets/converted/Flexi - intensive shader fractal.json";
+import infusedSpiral from "butterchurn-presets/presets/converted/flexi - infused with the spiral (bc cn jelly V4).json";
+import crystalGlasses from "butterchurn-presets/presets/converted/fiShbRaiN - crystal glasses.json";
+import digitunnel from "butterchurn-presets/presets/converted/Geiss - Digitunnel.json";
+import nightCathedral from "butterchurn-presets/presets/converted/martin - night cathedral.json";
+import diamondCutter from "butterchurn-presets/presets/converted/martin - diamond cutter.json";
+import discoMixFive from "butterchurn-presets/presets/converted/martin - disco mix 5.json";
+import electricPool from "butterchurn-presets/presets/converted/martin - electric pool.json";
+import neonSpace from "butterchurn-presets/presets/converted/martin - neon space ps3.json";
+
 const PRESETS = {
+  "martin - neon space ps3": neonSpace,
+  "martin - electric pool": electricPool,
+  "martin - disco mix 5": discoMixFive,
+  "martin - diamond cutter": diamondCutter,
+  "martin - night cathedral": nightCathedral,
+  "Geiss - Digitunnel": digitunnel,
+  "fiShbRaiN - crystal glasses": crystalGlasses,
+  "flexi - infused with the spiral (bc cn jelly V4)": infusedSpiral,
+  "Flexi - intensive shader fractal": shaderFractal,
+  "flexi - fractal seafood": fractalSeafood,
+  "Flexi - evolution 3 - mash0000 - orbiting satellite coral reef time lapse": coralReef,
+  "Flexi - jellyfish jam": jellyfishJam,
+  "Flexi - fractal jellyfish [moebius mix]": fractalJellyfish,
   "Eo.S. - nematodes E daemon": preset00,
   "Eo.S. + Phat - chasers 11 sentinel C_poltergeist_mix response daemon": preset01,
   "flexi - 3d mosaic glass test - mash0000 - 9d tuscan slop ram": preset02,
-  "flexi - alien canvas": preset03,
   "flexi - black holes [sucking fractals for breakfast]": preset04,
   "Flexi - dawn has broken": preset05,
   "Flexi - gold plated maelstrom of chaos": preset06,
@@ -88,7 +100,6 @@ const PRESETS = {
   "martin - moonlight splash": preset25,
   "martin - night in the forest": preset26,
   "martin - on silent paths": preset27,
-  "martin - orbit trap playground": preset28,
   "martin - pendulum in brass ps3": preset29,
   "Martin - QBikal - Surface Turbulence": preset30,
   "Martin - QBikal - Surface Turbulence II": preset31,

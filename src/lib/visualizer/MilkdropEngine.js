@@ -14,6 +14,10 @@
  * out a WebGL 1 context can never give a WebGL 2 one.
  */
 
+import { RETIRED, pickPreset } from "./presetShuffle.js";
+
+const STARTUP_WAIT_MS = 500;
+
 /** Seconds one preset takes to melt into the next. */
 const BLEND_SECONDS = 2.7;
 /** How long a preset plays before the next one, with auto-advance on. */
@@ -79,6 +83,7 @@ export class MilkdropEngine {
   history = [];
   /** Names shown lately, oldest first: a random pick keeps away from them. presetDeck hands in what earlier visits saw. */
   recent = [];
+  views = Object.create(null);
   auto = true;
   /** Auto-advance and "next" pick at random; off, they walk the list in order. */
   shuffle = true;
@@ -131,9 +136,15 @@ export class MilkdropEngine {
       });
       this.visualizer.connectAudio(this.analyser);
       this.addPack(firstPack);
-      if (!this.resumePreset()) this.random(0);
-      this.draw();
+      this.resumePreset();
       this.allPacks = this.loadRemainingPacks();
+      // Let later packs compete for the opening pick, without blocking on a slow chunk.
+      if (!this.current && this.shuffle) {
+        await Promise.race([this.allPacks, new Promise((resolve) => setTimeout(resolve, STARTUP_WAIT_MS))]);
+      }
+      if (this.destroyed) return;
+      if (!this.current) this.random(0);
+      this.draw();
     } catch (e) {
       console.warn("MilkDrop could not start:", e);
     }
@@ -154,7 +165,9 @@ export class MilkdropEngine {
 
   addPack(module) {
     const pack = unwrap(module, "getPresets").getPresets();
-    for (const name of Object.keys(pack)) this.presets[name] = pack[name];
+    for (const name of Object.keys(pack)) {
+      if (!RETIRED.has(name)) this.presets[name] = pack[name];
+    }
     this.names = Object.keys(this.presets).sort((a, b) => a.localeCompare(b));
     this.onNames(this.names);
   }
@@ -228,7 +241,6 @@ export class MilkdropEngine {
       if (this.history.length > MAX_HISTORY) this.history.shift();
     }
     this.current = name;
-    this.recent = this.recent.filter((shown) => shown !== name).concat(name).slice(-MAX_RECENT);
     this.visualizer.loadPreset(preset, blend);
     this.onPreset(name);
     this.restartAuto();
@@ -271,7 +283,7 @@ export class MilkdropEngine {
     lately.add(this.current);
     const fresh = list.filter((name) => !lately.has(name));
     const from = fresh.length ? fresh : list;
-    this.loadPreset(from[Math.floor(Math.random() * from.length)], blend);
+    this.loadPreset(pickPreset(from, this.views), blend);
   }
 
   /**
