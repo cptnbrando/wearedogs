@@ -1,24 +1,24 @@
 {
   "metrics": {
     "inceptionTimestamp": 1782015530,
-    "firstCommitTimestamp": 1798264706,
+    "firstCommitTimestamp": 1798276079,
     "grossAverageDurationSeconds": 0,
     "averageInnerDurationSeconds": 0,
-    "averageLinesAltered": 280844
+    "averageLinesAltered": 280842
   },
   "entries": [
     {
       "version": "1.0.3",
       "name": "Master",
       "date": "2026-12-26",
-      "timestamp": 1798264746,
+      "timestamp": 1798276119,
       "commits": [
         {
-          "hash": "96c7c97",
-          "message": "Show each song's artist link as a gold i button in the music player",
-          "url": "https://github.com/cptnbrando/wearedogs/commit/96c7c97ac76956e932283acf38abf7a9759d0233",
-          "timestamp": 1798264706,
-          "linesChanged": 280844
+          "hash": "9426263",
+          "message": "Update Midnight logo to crescent moon and star only",
+          "url": "https://github.com/cptnbrando/wearedogs/commit/94262634525e7ec025e56b2e22019d9597cc7b27",
+          "timestamp": 1798276079,
+          "linesChanged": 280842
         }
       ]
     },
