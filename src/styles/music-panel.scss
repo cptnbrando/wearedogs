@@ -608,6 +608,7 @@
 
 .player-share-btn,
 .player-download-btn,
+.player-info-btn,
 .player-tip-btn {
   display: flex;
   align-items: center;
@@ -632,6 +633,16 @@
 // The tip badge (src/lib/tip.js) is a link: same badge as share and download
 .player-tip-btn {
   box-sizing: border-box;
+  text-decoration: none;
+}
+
+// The artist's own site: a bold "i", as in the track list. A link or a button.
+.player-info-btn {
+  box-sizing: border-box;
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 900;
+  line-height: 1;
   text-decoration: none;
 }
 

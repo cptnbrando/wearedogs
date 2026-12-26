@@ -70,6 +70,10 @@
   const title = "MUSIC";
 
   const ERROR_COVER = "/img/error_cover.png";
+  /** Names a track's `attrib` link: the artist's own site. */
+  const ARTIST_INFO_LABEL = "Artist info";
+  // Album names shown as typed; the player puts the rest in capitals
+  const AS_TYPED_ALBUMS = ["ye"];
   // How long a downloaded track's blob URL lives before it's freed
   const DOWNLOAD_REVOKE_DELAY_MS = 60000;
   // A song whose file was replaced swaps to the new one only this early in it;
@@ -1303,6 +1307,33 @@
                       <Download size={12} />
                     </button>
                   {/if}
+                  {#if currentTrack.attrib}
+                    {#if currentTrack.id === "arigato"}
+                      <button
+                        class="player-info-btn"
+                        onclick={(e) => {
+                          e.stopPropagation();
+                          showArigatoModal = true;
+                        }}
+                        title={ARTIST_INFO_LABEL}
+                        aria-label={ARTIST_INFO_LABEL}
+                      >
+                        i
+                      </button>
+                    {:else}
+                      <a
+                        class="player-info-btn"
+                        href={currentTrack.attrib}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onclick={(e) => e.stopPropagation()}
+                        title={ARTIST_INFO_LABEL}
+                        aria-label="{ARTIST_INFO_LABEL} (opens in a new tab)"
+                      >
+                        i
+                      </a>
+                    {/if}
+                  {/if}
                   <a
                     class="player-tip-btn"
                     href={TIP_URL}
@@ -1377,6 +1408,7 @@
                 >
                   <p
                     class="track-album scroll-text"
+                    style:text-transform={AS_TYPED_ALBUMS.indexOf(currentTrack.album) !== -1 ? "none" : null}
                     bind:clientWidth={albumTextWidth}
                     class:animate-scroll={albumTextWidth > albumContainerWidth}
                   >
